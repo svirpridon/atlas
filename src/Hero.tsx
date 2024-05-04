@@ -1,10 +1,13 @@
 import { useState } from "react";
-import DropdownList from "react-widgets/DropdownList";
 
 import Grid from "@mui/material/Unstable_Grid2";
 
 import data from "./data.json";
-import Archetype from "./Archetype.tsx";
+
+import Archetype from "./components/archetype.tsx";
+import PowerSet from "./components/powerset.tsx";
+
+import { Build } from "./serde/Build.tsx";
 
 // References:
 // * https://pierrehedkvist.com/posts/react-state-url
@@ -14,26 +17,11 @@ import Archetype from "./Archetype.tsx";
 // * import avro from "avro-js"; // to eliminate keys and handle schema revs
 // * import pako from "pako"; // for compression
 // * btoa() and atob() do base64 encode
-
-function powerset({item}) {
-  return (<span>{item.display_name}</span>);
-}
-
-function PowerSet({ sets, disabled, value, onChange }) {
-  return (
-    <DropdownList
-      disabled={disabled}
-      data={sets}
-      value={value}
-      onChange={onChange}
-      renderListItem={powerset}
-      renderValue={powerset}
-      placeholder="Select Powerset..."
-      textField="display_name"
-      filter="contains"
-    />
-  );
-}
+//
+// City of Heroes validation rules
+// * https://homecoming.wiki/wiki/Leveling_Chart
+// * https://homecoming.wiki/wiki/Enhancements
+// * https://homecoming.wiki/wiki/Enhancement_Diversification
 
 export default function Hero() {
   const [at, setAt] = useState();
@@ -41,18 +29,36 @@ export default function Hero() {
   const [sec, setSec] = useState();
   const [epic, setEpic] = useState();
   const [pools, setPools] = useState(Array(4).fill(null));
+  const [powers, setPowers] = useState(Array(24).fill(null));
+
+  const rec = {
+    archetype: at ? { Archetype: at.name } : null,
+    primary: pri ? { PowersetName: pri.name } : null,
+    secondary: sec ? { PowersetName: sec.name } : null,
+    epic: epic ? { EpicName: epic.name } : null,
+    pools: pools.filter(Boolean).map((pool) => pool.name),
+  };
+  const hero = Build.toBuffer(rec).toString('base64');
+
+  /*
+  var available = [];
+  if (pri) { available = available.concat(pri.available); }
+  if (sec) { available = available.concat(sec.available); }
+  if (epic) { available = available.concat(epic.available); }
+  pools.forEach((pool) => { if (pool) { available = available.concat(pool.available); } });
+  /* */
 
   return (
     <>
       <Grid container spacing={2}>
-        <Grid xs={12} sm={6}>
+        <Grid xs={12} sm={6} md={4} lg={3}>
           <Archetype 
             archetypes={data.archetypes}
             value={at}
             onChange={(value) => setAt(value)}
           />
         </Grid>
-        <Grid xs={12} sm={6}>
+        <Grid xs={12} sm={6} md={4} lg={3}>
           <PowerSet
             sets={at?.primaries}
             disabled={at === undefined}
@@ -60,7 +66,7 @@ export default function Hero() {
             onChange={(value) => setPri(value)}
           />
         </Grid>
-        <Grid xs={12} sm={6}>
+        <Grid xs={12} sm={6} md={4} lg={3}>
           <PowerSet
             sets={at?.secondaries}
             disabled={at === undefined}
@@ -68,20 +74,18 @@ export default function Hero() {
             onChange={(value) => setSec(value)}
           />
         </Grid>
-        <Grid xs={12} sm={6}>
+        <Grid xs={12} sm={6} md={4} lg={3}>
           <PowerSet
             sets={at?.epics}
-            disabled={at === undefined}
+            disabled={at === undefined || at.epics.length == 0}
             value={epic}
             onChange={(value) => setEpic(value)}
           />
         </Grid>
-      </Grid>
-      <Grid container spacing={2}>
         { 
           pools.map(
             (pool, idx: number) => (
-              <Grid xs={12} sm={6}>
+              <Grid xs={12} sm={6} md={4} lg={3} key={idx}>
                 <PowerSet
                   sets={at?.pools}
                   value={pools[idx]}
@@ -98,6 +102,11 @@ export default function Hero() {
           )
         }
       </Grid>
+      <div>
+        { hero.length }
+        :
+        { hero }
+      </div>
     </>
   );
 }

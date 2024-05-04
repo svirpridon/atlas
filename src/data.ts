@@ -17,7 +17,7 @@ function load_powersets(category: string): PowerSet[] {
 }
 
 class Power {
-  name: string;
+  name: string;  // TODO: need to replace any `:` or `-` with `_` for these to be valid avro enums
   display_name: string;
   display_help: string;
   display_short_help: string;
