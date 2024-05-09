@@ -16,6 +16,7 @@ const Enhancement = avro.parse({
   ]
 });
 
+/*
 const Power = avro.parse({
   name: "Power",
   type: "record",
@@ -24,6 +25,7 @@ const Power = avro.parse({
     {name: "slots", type: { type: "array", items: Enhancement }, default: [] },
   ]
 });
+/* */
 
 const Build = avro.parse({
   name: "Build",
@@ -34,7 +36,8 @@ const Build = avro.parse({
     {name: "secondary", type: ["null", PowersetName]},
     {name: "epic", type: ["null", EpicName]},
     {name: "pools", type: { type: "array", items: PoolName }, default: [] },
-    {name: "powers", type: { type: "array", items: Power }, default: [] },
+    {name: "powers", type: { type: "array", items: PowerName }, default: [] },
+    // {name: "enhancements", type: { type: "array", items: Enhancement }, default: [] },
   ]
 });
 export { Build };

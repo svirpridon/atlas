@@ -10,18 +10,25 @@ function load(path: string) {
 
 function load_powersets(category: string): PowerSet[] {
   const { powerset_names } = load(`powers/${category}/index.json`);
+  // TODO: Filter out fitness and utility_belt
   const sets = powerset_names.flatMap(
     (name: string) => (new PowerSet(category, name.split(".").slice(-1)))
   );
   return sets;
 }
 
+// TODO load inherents -- they need to class filter just like powersets so Tanks get Gauntlet
+// probably an inclusion not exclusion list for them
+
 class Power {
   name: string;  // TODO: need to replace any `:` or `-` with `_` for these to be valid avro enums
+  full_name: string;  // Same replacement strategy needed?
   display_name: string;
   display_help: string;
   display_short_help: string;
   available_level: number;
+
+  auto_issue: boolean;  // This power is auto-granted is the parent power is owned
 
   icon: string;
   type: string;  // should be an enum
@@ -52,6 +59,7 @@ class Power {
 
   boosts_allowed: string[];  // Regular SO/IOs
   allowed_boostset_cats: string[];  // IO Set Categories
+  max_boosts: number;  // How many slots the power will take
 
   // Need to process
   // effects: object[];  // What happens when it runs -- will I be able to reliably identify the main pve component?

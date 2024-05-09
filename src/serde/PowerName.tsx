@@ -5,6 +5,7 @@ import avro from "avro-js";
  * to the bottom of each list.
  */
 
+// FIXME: This should probably be the power's full_name.
 const PowerName = avro.parse({
   name: "PowerName",
   type: "enum",

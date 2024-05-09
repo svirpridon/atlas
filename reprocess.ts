@@ -1,2 +1,2 @@
-import { reprocess } from "./src/data.ts";
+import { reprocess } from "./src/models/city.ts";
 reprocess();

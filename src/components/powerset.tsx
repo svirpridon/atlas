@@ -9,7 +9,7 @@ export default function PowerSet({ sets, disabled, value, onChange }) {
     <DropdownList
       disabled={disabled}
       data={sets}
-      value={value}
+      value={value || null}
       onChange={onChange}
       renderListItem={powerset}
       renderValue={powerset}
