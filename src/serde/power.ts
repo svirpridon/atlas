@@ -1,4 +1,4 @@
-import avro from "avro-js";
+import avro from "avsc";
 
 /*
  * To make the avro enums work, note that new entries must always be added
@@ -6,8 +6,8 @@ import avro from "avro-js";
  */
 
 // FIXME: This should probably be the power's full_name.
-const PowerName = avro.parse({
-  name: "PowerName",
+export const powername = avro.Type.forSchema({
+  name: "powername",
   type: "enum",
   symbols: [
     "Ablative_Carapace",
@@ -1187,5 +1187,3 @@ const PowerName = avro.parse({
     "Zombie_Horde",
   ]
 });
-
-export { PowerName }

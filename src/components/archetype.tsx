@@ -25,7 +25,7 @@ export default function Archetype({ archetypes, value, onChange }) {
       onChange={onChange}
       renderListItem={display}
       renderValue={display}
-      placeholder="Select AT..."
+      placeholder="Archetype"
       textField="display_name"
       filter="contains"
     />

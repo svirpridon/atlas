@@ -4,10 +4,10 @@ function powerset({item}) {
   return (<span>{item.display_name}</span>);
 }
 
-export default function PowerSet({ sets, disabled, value, onChange }) {
+export default function PowerSet({ sets, value, onChange }) {
   return (
     <DropdownList
-      disabled={disabled}
+      disabled={sets.length == 0}
       data={sets}
       value={value || null}
       onChange={onChange}

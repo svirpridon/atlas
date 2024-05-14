@@ -30,7 +30,7 @@ class PowerSet extends Serde {
     return new PowerSet(data);
   }
 
-  static fromCityOfData(category: string): PowerSet[] {
+  static fromCityOfData(category: string): Dict<PowerSet> {
     // This method is weird because it loads a category of powersets
     // not an individual powerset.
     //
@@ -41,7 +41,7 @@ class PowerSet extends Serde {
     const avoid = ["pool.fitness", "pool.utility_belt"];
     const sets = powerset_names.filter(
       function (str) { return !avoid.includes(str); }
-    ).flatMap(
+    ).map(
       (name: string) => {
         const path = `powers/${category}/${name.split(".").slice(-1)}`;
         const data = load(`${path}/index.json`);
@@ -53,7 +53,7 @@ class PowerSet extends Serde {
         return new PowerSet({ ...data, "powers": powers});
       }
     );
-    return sets;
+    return Object.fromEntries(Array.from(sets, (ps: PowerSet) => [ps.name, ps]));
   }
 }
 
@@ -75,9 +75,9 @@ class Archetype extends Serde {
   public display_name: string;
   public icon: string;
   public display_help: string;
-  public primaries: PowerSet[];
-  public secondaries: PowerSet[];
-  public epics: PowerSet[];
+  public primaries: Dict<PowerSet>;
+  public secondaries: Dict<PowerSet>;
+  public epics: Dict<PowerSet>;
 
   constructor(data?: Archetype) {
     super();
@@ -87,9 +87,21 @@ class Archetype extends Serde {
   }
 
   static fromIntermediate(data: Archetype): Archetype {
-    data.primaries = data.primaries.map(PowerSet.fromIntermediate);
-    data.secondaries = data.secondaries.map(PowerSet.fromIntermediate);
-    data.epics = data.epics.map(PowerSet.fromIntermediate);
+    data.primaries = Object.fromEntries(
+      Object.entries(data.primaries).map(
+        ([k, v]) => [k, PowerSet.fromIntermediate(v)]
+      )
+    );
+    data.secondaries = Object.fromEntries(
+      Object.entries(data.secondaries).map(
+        ([k, v]) => [k, PowerSet.fromIntermediate(v)]
+      )
+    );
+    data.epics = Object.fromEntries(
+      Object.entries(data.epics).map(
+        ([k, v]) => [k, PowerSet.fromIntermediate(v)]
+      )
+    );
     return new Archetype(data);
   }
 
@@ -106,6 +118,7 @@ class Archetype extends Serde {
     const data = load(`archetypes/${name}.json`)
     data.primaries = PowerSet.fromCityOfData(data.primary_category.toLowerCase());
     data.secondaries = PowerSet.fromCityOfData(data.secondary_category.toLowerCase());
+    /*
     // Process spiders and widows to merge their 1-24 and 24+ powersets.
     for (const {src, dst, anti} of mergePowerSets) {
       Archetype.mergePowers(data.primaries, src, dst, anti);
@@ -115,17 +128,25 @@ class Archetype extends Serde {
       data.primaries = data.primaries.filter((ps: PowerSet) => ps.name != remove);
       data.secondaries = data.secondaries.filter((ps: PowerSet) => ps.name != remove);
     }
-    const tag = `$archetype == @Class_${data.display_name}`;
-    data.epics = epics.filter((set: PowerSet) => set.valid_for(tag));
+    /* */
+    const tag = `$archetype == @class_${data.name}`;
+    data.epics = Object.fromEntries(
+      epics.filter(v => v.valid_for(tag)).map(
+        (epic: PowerSet) => [epic.name, epic]
+      )
+    );
     return new Archetype(data);
   }
 }
 
 export class City extends Serde {
   public revision: string;
-  public archetypes: Archetype[];
-  public pools: PowerSet[];
-  public boosts: PowerSet[];
+  // FIXME: convert these to maps (and nested for pri/sec)
+  // so that access to what is needed is much easier
+  public archetypes: Dict<Archetype>;
+  /*
+  public pools: Dict<PowerSet> = {};
+  public boosts: Dict<PowerSet> = {};
 
   /*
   // incarnates: Dict<PowerSet> = {}; // incarnates
@@ -142,21 +163,38 @@ export class City extends Serde {
   }
 
   static fromIntermediate(data: City): City {
-    data.archetypes = data.archetypes.map(Archetype.fromIntermediate);
-    data.boosts = data.boosts.map(PowerSet.fromIntermediate);
-    data.pools = data.pools.map(PowerSet.fromIntermediate);
+    data.archetypes = Object.fromEntries(
+      Object.entries(data.archetypes).map(
+        ([k, v]) => [k, Archetype.fromIntermediate(v)]
+      )
+    );
+    //data.boosts = data.boosts.map(PowerSet.fromIntermediate);
+    //data.pools = data.pools.map(PowerSet.fromIntermediate);
     return new City(data);
   }
 
   static fromCityOfData(): City {
     const data = load("archetypes/index.json");
-    const epics = PowerSet.fromCityOfData("epic");
-    const archetypes = data.player_archetypes.map(
-      (at: string) => Archetype.fromCityOfData(at, epics)
+    const epics = Object.values(PowerSet.fromCityOfData("epic"));
+    const archetypes = Object.fromEntries(
+      data.player_archetypes.map(
+        (name: string) => [name, Archetype.fromCityOfData(name, epics)]
+      )
     );
-    const boosts = PowerSet.fromCityOfData("boosts");
-    const pools = PowerSet.fromCityOfData("pool");
+    return new City({ ...data, archetypes: archetypes });
+    /*
+    const boosts = new Map(
+      PowerSet.fromCityOfData("boosts").map(
+        (ps: PowerSet) => [ps.name, ps]
+      )
+    );
+    const pools = new Map(
+      PowerSet.fromCityOfData("pool").map(
+        (ps: PowerSet) => [ps.name, ps]
+      )
+    );
     return new City({ ...data, archetypes: archetypes, pools: pools, boosts: boosts });
+    /* */
   }
 }
 

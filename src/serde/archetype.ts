@@ -1,12 +1,13 @@
-import avro from "avro-js";
+import avro from "avsc";
+
 
 /*
  * To make the avro enums work, note that new entries must always be added
  * to the bottom of each list.
  */
 
-const Archetype = avro.parse({
-  name: "Archetype",
+export const archetype = avro.Type.forSchema({
+  name: "archetype",
   type: "enum",
   symbols: [
     "arachnos_soldier",
@@ -26,5 +27,3 @@ const Archetype = avro.parse({
     "warshade"
   ]
 });
-
-export { Archetype };

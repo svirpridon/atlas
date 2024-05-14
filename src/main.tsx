@@ -3,10 +3,10 @@ import "react-widgets/styles.css";
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-import Hero from "./Hero.tsx";
+import Builder from "./Builder.tsx";
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <Hero />
+    <Builder />
   </React.StrictMode>
 )
