@@ -33,21 +33,25 @@ export default function Builder() {
   // business rules.
   const [hero, setHero] = useHero();
 
-  // BUG: on picking a pri/sec use 1st/2nd power (and powerset itself)
-  //      to filter out other powersets that conflict (eg, shield/katana)
+  const {
+    archetype,
+    primary,
+    secondary,
+    epic,
+    archetypes,
+    primaries,
+    secondaries,
+    epics,
+  } = city.forHero(hero);
 
-  console.log(city.archetypes);
-
-  const archetype = city.archetypes[hero.archetype];
-  const primary = archetype.primaries[hero.primary];
-  const secondary = archetype.secondaries[hero.secondary];
-  const epic = archetype.epics[hero.epic];
-
-  const archetypes = Object.values(city.archetypes);
-  const primaries = Object.values(archetype?.primaries);
-  const secondaries = Object.values(archetype?.secondaries);
-  const epics = Object.values(archetype?.epics);
-
+  // FIXME: disable conflicting primaries/secondaries
+  //
+  // TODO: should all powersets be selected via multiselect and
+  // a very complicated disabling logic? Would need to use groupBy
+  // and deal with ordering the groups.
+  //  * it'd simplify the avro substantially -- just an array of powerset
+  //  * but is it hard to use? Or is hard to use acceptable since it is a
+  //    one-time cost as you set up a build?
   return (
     <>
       <Grid container spacing={2}>
@@ -92,6 +96,8 @@ export default function Builder() {
     </>
   );
         /*
+         * FIXME: use a Multiselect for the pools so they can pick up to 4?
+         *
         { 
           pools.map(
             (pool, idx: number) => (

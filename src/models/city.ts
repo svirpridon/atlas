@@ -162,6 +162,26 @@ export class City extends Serde {
     }
   }
 
+  public forHero({ archetype, primary, secondary, epic }) {
+    const at = this.archetypes[archetype];
+
+    return {
+      archetype: at,
+      primary: at.primaries[primary],
+      secondary: at.secondaries[secondary],
+      epic: at.epics[epic],
+
+      archetypes: Object.values(this.archetypes),
+      primaries: Object.values(at?.primaries),
+      secondaries: Object.values(at?.secondaries),
+      epics: Object.values(at?.epics),
+
+      // FIXME: return primaries_disabled and secondaries_disabled
+      // set to true if the lists are empty and set to conflicting
+      // entries for each other based on what is picked
+    }
+  }
+
   static fromIntermediate(data: City): City {
     data.archetypes = Object.fromEntries(
       Object.entries(data.archetypes).map(
