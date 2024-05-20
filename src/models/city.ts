@@ -200,12 +200,7 @@ export class City extends Serde implements CityType {
   }
 
   public forHero({ archetype, powersets }: Hero) {
-    if (!archetype) {
-      throw Error("Impossible for archetype to be null/undefined.");
-    }
-
-    const at: Archetype = this.archetypes[archetype];
-
+    const at = (archetype) ? this.archetypes[archetype] : null;
     const pools = Object.values(this.pools);
     const sets_available: PowerSet[] = (at) ? [...at.powersets, ...pools] : [];
     const sets_selected = sets_available.filter(

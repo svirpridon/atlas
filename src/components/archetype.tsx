@@ -26,7 +26,7 @@ interface IonChange {
 
 interface IArchetypeDropdown {
   archetypes: Archetype[];
-  value: Archetype;
+  value: Archetype | null;
   onChange: IonChange;
 }
 
