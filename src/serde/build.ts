@@ -1,45 +1,41 @@
 import avro from "avsc";
 
 import { archetype } from "./archetype.ts";
-import { epic, pool, powerset } from "./powerset.ts";
-// powers are fine but should be sorted pools, epics, pri/sec
-// because pools are more common picks (4 of 10) vs epics
-// (1 of 50) vs pri/sec (1 of 150) and that will have the
-// shortest encodings go to the most common powers.
-//import { powername } from "./power.ts";
+// import { enhancement } from "./enchnacement.ts";
+import { powerset } from "./powerset.ts";
+import { power } from "./power.ts";
 
-/*
 const slot = avro.Type.forSchema({
   name: "slot",
   type: "record",
   fields: [
-    {name: "enhancement", type: "int"}, // EnhancementName
+    // What power this slot goes in (by name)
+    {name: "power", type: power},
+    // What enhancement is in this slot
+    {name: "enhancement", type: "int"}, // enhancement
+    // What level is the enhancement
     {name: "level", type: "int"},
+    // What is the relative level; eg 50+5 for IOs
     {name: "relativelevel", type: "int"},
   ]
 });
-
-const power = avro.Type.forSchema({
-  name: "power",
-  type: "record",
-  fields: [
-    {name: "power", type: powername},
-    {name: "slots", type: { type: "array", items: slot }, default: [] },
-  ]
-});
-/* */
 
 export const build = avro.Type.forSchema({
   name: "build",
   type: "record",
   fields: [
     {name: "archetype", type: archetype},
-    {name: "primary", type: ["null", powerset], default: null},
-    {name: "secondary", type: ["null", powerset], default: null},
-    {name: "epic", type: ["null", epic], default: null},
-    /*
-    {name: "pools", type: { type: "array", items: pool }, default: [] },
-    {name: "picks", type: { type: "array", items: power }, default: [] },
-    /* */
+
+    // All powersets go here. They will get split out by the useHero code.
+    {name: "powersets", type: {type: "array", items: powerset}, default: []},
+
+    // All power picks go here. The order in the array is the order taken.
+    //
+    // This is only selected powers. Auto-granted powers are not stored in
+    // the build in order to reduce the build's size.
+    {name: "powers", type: {type: "array", items: power}, default: []},
+
+    // Slots filled go here. Order doesn't matter, slots
+    {name: "slots", type: {type: "array", items: slot}, default: []},
   ]
 });

@@ -1,13 +1,19 @@
 import avro from "avsc";
 
 /*
- * To make the avro enums work, note that new entries must always be added
- * to the bottom of each list.
+ * New powers must be added to the bottom of the list **ONLY**.
+ *
+ * Adding things in the middle or at the start of the list will
+ * corrupt existing builds.
  */
 
 // FIXME: This should probably be the power's full_name.
-export const powername = avro.Type.forSchema({
-  name: "powername",
+// FIXME: The power names should be sorted due to avro encoding:
+//  * pools
+//  * epics
+//  * pri/sec
+export const power = avro.Type.forSchema({
+  name: "power",
   type: "enum",
   symbols: [
     "Ablative_Carapace",

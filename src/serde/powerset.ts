@@ -1,14 +1,22 @@
 import avro from "avsc";
 
 /*
- * To make the avro enums work, note that new entries must always be added
- * to the bottom of each list.
+ * New powers must be added to the bottom of the list **ONLY**.
+ *
+ * Adding things in the middle (in their block) or at the start
+ * of the list will corrupt existing builds.
+ *
+ * The existing pool powers have been sorted first. Earlier entries use
+ * less bytes when serialized, so prioritizing the pool powers which
+ * everyone takes mulitple of them is best use of the early (1 byte)
+ * encoding vs powerset powers or epics.
  */
 
-export const pool = avro.Type.forSchema({
-  name: "pool",
+export const powerset = avro.Type.forSchema({
+  name: "powerset",
   type: "enum",
   symbols: [
+    // Pools
     "Experimentation",
     "Fighting",
     "Fitness",
@@ -23,14 +31,8 @@ export const pool = avro.Type.forSchema({
     "Sorcery",
     "Speed",
     "Teleportation",
-    "Utility_Belt"
-  ]
-});
-
-export const epic = avro.Type.forSchema({
-  name: "epic",
-  type: "enum",
-  symbols: [
+    "Utility_Belt",
+    // Epics
     "Arctic_Mastery",
     "Blaster_Dark_Mastery",
     "Blaster_Mace_Mastery",
@@ -107,14 +109,8 @@ export const epic = avro.Type.forSchema({
     "Tank_Dark_Mastery",
     "Tank_Psionic_Mastery",
     "Weapon_Mastery",
-    "Weapon_Mastery_Stalker"
-  ]
-});
-
-export const powerset = avro.Type.forSchema({
-  name: "powerset",
-  type: "enum",
-  symbols: [
+    "Weapon_Mastery_Stalker",
+    // Primary/secondary powersets
     "Arachnos_Soldier",
     "Archery",
     "Arsenal_Assault",

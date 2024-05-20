@@ -4,9 +4,7 @@ import { build, unset } from "../serde/build.ts";
 
 interface Hero {
   archetype: null | string;
-  primary: null | string;
-  secondary: null | string;
-  epic: null | string;
+  powersets: string[];
 }
 
 export default function useHero() {
@@ -15,13 +13,15 @@ export default function useHero() {
     setHash(window.location.hash);
   });
 
-  let hero: Hero = { archetype: null, primary: null, secondary: null, epic: null };
+  let hero: Hero = { archetype: null, powersets: [] };
 
   if (hash) {
     hero = build.fromBuffer(Buffer.from(hash.substring(1), "base64"));
   }
 
   function setHero(updates) {
+    console.log("setHero");
+    console.log(updates);
     const updated = { ...hero, ...updates };
     const buf = build.toBuffer(updated);
     window.location.href = "#" + buf.toString("base64");

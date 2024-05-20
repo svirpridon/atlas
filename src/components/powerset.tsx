@@ -1,21 +1,27 @@
-import DropdownList from "react-widgets/DropdownList";
+import Multiselect from "react-widgets/Multiselect";
+
+function group({ group }) {
+  return (<span>{group} Powerset</span>);
+}
 
 function powerset({item}) {
   return (<span>{item.display_name}</span>);
 }
 
-export default function PowerSet({ sets, value, onChange }) {
+export default function PowerSets({ available, selected, disabled, onChange }) {
   return (
-    <DropdownList
-      disabled={sets.length == 0}
-      data={sets}
-      value={value || null}
-      onChange={onChange}
-      renderListItem={powerset}
-      renderValue={powerset}
-      placeholder="Select Powerset..."
-      textField="display_name"
+    <Multiselect
+      data={available}
+      disabled={disabled}
       filter="contains"
+      groupBy="category"
+      onChange={onChange}
+      placeholder="Choose Powersets..."
+      renderListGroup={group}
+      renderListItem={powerset}
+      showSelectedItemsInList
+      textField="display_name"
+      value={selected}
     />
   );
 }

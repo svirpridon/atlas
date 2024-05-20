@@ -95,10 +95,7 @@ class Power extends PowerBase {
   }
 
   public valid_for(tag: string): boolean {
-    // This happens to work for epics because no epic power has an
-    // empty requires. Either they require at least one previous power
-    // or they require a class.
-    return (this.requires.length === 0) || this.requires.toLowerCase().includes(tag)
+    return this.requires.toLowerCase().includes(tag);
   }
 
   static fromIntermediate(data: Power): Power {
