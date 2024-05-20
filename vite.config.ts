@@ -9,4 +9,13 @@ export default defineConfig({
     nodePolyfills(),
   ],
   base: "/atlas",
+  // Fix github oom?
+  build: {
+    sourcemap: false
+  },
+  rollupOptions: {
+    maxParallelFileOps: 2,
+    cache: false,
+    external: ["react", "react-dom"],
+  }
 })
