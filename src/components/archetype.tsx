@@ -10,7 +10,7 @@ function display({ item }: { item: Archetype }) {
     return (
       <span>
         <img
-          src={`https://cod.uberguy.net/assets/ats/${item.name}.png`}
+          src={`/atlas/archetype/${item.icon}`}
           width={24}
           height={24}
         />
