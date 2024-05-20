@@ -8,4 +8,5 @@ export default defineConfig({
     react(),
     nodePolyfills(),
   ],
+  base: "/atlas",
 })
