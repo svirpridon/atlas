@@ -1,14 +1,27 @@
 import Multiselect from "react-widgets/Multiselect";
 
-function group({ group }) {
+import { PowerSet } from "../models/city.ts";
+
+function group({ group }: { group: string }) {
   return (<span>{group} Powerset</span>);
 }
 
-function powerset({item}) {
+function powerset({ item }: { item: PowerSet }) {
   return (<span>{item.display_name}</span>);
 }
 
-export default function PowerSets({ available, selected, disabled, onChange }) {
+interface IonChange {
+  (value: PowerSet[], dataItem: any): void;
+}
+
+interface IPowerSets {
+  available: PowerSet[];
+  selected: PowerSet[];
+  disabled: PowerSet[];
+  onChange: IonChange;
+}
+
+export default function PowerSets({ available, selected, disabled, onChange }: IPowerSets) {
   return (
     <Multiselect
       data={available}

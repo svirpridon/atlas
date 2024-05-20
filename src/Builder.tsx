@@ -1,21 +1,20 @@
 import Grid from "@mui/material/Unstable_Grid2";
 
-import Archetype from "./components/archetype.tsx";
+import ArchetypeDropdown from "./components/archetype.tsx";
 import PowerSets from "./components/powerset.tsx";
 
+import { Archetype, City, PowerSet } from "./models/city.ts";
+import { useHero } from "./models/hero.ts";
+
 // this needs a real loading method
-import { City } from "./models/city.ts";
 import data from "./data.json";
-
-const city = City.fromIntermediate(data);
-
-import useHero from "./models/hero.ts";
+const city = City.fromIntermediate(data as unknown as City);
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
 //
 // Libraries I picked:
-// * import pako from "pako"; // for compression
+// * import pako from "pako"; // for compression, if needed
 //
 // City of Heroes validation rules
 // * https://homecoming.wiki/wiki/Leveling_Chart
@@ -37,16 +36,10 @@ export default function Builder() {
     <>
       <Grid container spacing={2}>
         <Grid xs={12} sm={5} md={3} lg={3} xl={2}>
-          <Archetype 
+          <ArchetypeDropdown
             archetypes={archetypes}
             value={archetype}
-            // type: model.Archetype
-            onChange={value => setHero({
-              archetype: value.name,
-              primary: null,
-              secondary: null,
-              epic: null,
-            })}
+            onChange={(value: Archetype) => setHero({ archetype: value.name })}
           />
         </Grid>
         <Grid xs={12} sm={7} md={9} lg={9} xl={10}>
@@ -56,7 +49,7 @@ export default function Builder() {
             available={powersets_available}
             selected={powersets_selected}
             disabled={powersets_disabled}
-            onChange={value => setHero({ powersets: value.map((e) => e.name) })}
+            onChange={(value: PowerSet[]) => setHero({ powersets: value.map((e) => e.name) })}
           />
         </Grid>
       </Grid>

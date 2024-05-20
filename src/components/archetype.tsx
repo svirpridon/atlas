@@ -1,6 +1,9 @@
 import DropdownList from "react-widgets/DropdownList";
 
-function display({item}) {
+import { Archetype } from "../models/city.ts";
+
+
+function display({ item }: { item: Archetype }) {
   if (item.name === undefined) {
     return (<span>{item.display_name}</span>);
   } else {
@@ -17,7 +20,17 @@ function display({item}) {
   }
 }
 
-export default function Archetype({ archetypes, value, onChange }) {
+interface IonChange {
+  (value: Archetype, dataItem: any): void;
+}
+
+interface IArchetypeDropdown {
+  archetypes: Archetype[];
+  value: Archetype;
+  onChange: IonChange;
+}
+
+export default function ArchetypeDropdown({ archetypes, value, onChange }: IArchetypeDropdown) {
   return (
     <DropdownList
       data={archetypes}

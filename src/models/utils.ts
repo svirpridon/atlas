@@ -1,19 +1,19 @@
 import fs from "fs";
 
 export class Serde {
-  private deserialize(instanceData) {
-    const keys = Object.keys(this);
+  protected deserialize(instanceData: object): void {
+    const keys: string[] = Object.keys(this);
 
     for (let key of keys) {
-      if (instanceData.hasOwnProperty(key) && this[key] === undefined) {
-        this[key] = instanceData[key]
+      if (instanceData.hasOwnProperty(key) && this[key as keyof typeof this] === undefined) {
+        this[key as keyof typeof this] = instanceData[key as keyof typeof instanceData]
       }
     }
   }
 }
 
 export function load(path: string): object {
-  return JSON.parse(fs.readFileSync(`city_of_data/${path}`));
+  return JSON.parse(fs.readFileSync(`city_of_data/${path}`, "utf8"));
 }
 
 export function save(path: string, data: object): void {
