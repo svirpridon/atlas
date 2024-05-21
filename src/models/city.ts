@@ -58,12 +58,7 @@ const mergePowerSets = [
   },
 ];
 
-const removePowerSets = [
-  "Arachnos_Soldier",
-  "Training_and_Gadgets",
-  "Widow_Training",
-  "Teamwork",
-];
+const removePowerSets = ["Arachnos_Soldier", "Training_and_Gadgets", "Widow_Training", "Teamwork"];
 
 const skipPowerSets = ["pool.fitness", "pool.utility_belt"];
 
@@ -104,10 +99,7 @@ export class PowerSet extends Serde {
   }
 
   public valid_for(tag: string): boolean {
-    return (
-      this.requires.toLowerCase().includes(tag) ||
-      this.powers.some((pwr: Power) => pwr.valid_for(tag))
-    );
+    return this.requires.toLowerCase().includes(tag) || this.powers.some((pwr: Power) => pwr.valid_for(tag));
   }
 
   static fromIntermediate(data: PowerSet, category: string): PowerSet {
@@ -122,24 +114,16 @@ export class PowerSet extends Serde {
     // That category functionality should probably be a helper
     // function somewhere and this function should become pure
     // and just load a single powerset.
-    const { powerset_names }: { powerset_names: string[] } = load(
-      `powers/${category}/index.json`,
-    ) as any;
+    const { powerset_names }: { powerset_names: string[] } = load(`powers/${category}/index.json`) as any;
     const sets = powerset_names
       .filter((name) => !skipPowerSets.includes(name))
       .map((name: string) => {
         const path = `powers/${category}/${name.split(".").pop()}`;
         const data = load(`${path}/index.json`) as any;
         const powers = data.power_names.map((power: string) =>
-          Power.fromCityOfData(
-            path,
-            power.toLowerCase().split(".").pop() as string,
-          ),
+          Power.fromCityOfData(path, power.toLowerCase().split(".").pop() as string),
         );
-        return [
-          data.name,
-          new PowerSet({ ...data, tag: name, powers: powers }),
-        ];
+        return [data.name, new PowerSet({ ...data, tag: name, powers: powers })];
       });
     return Object.fromEntries(sets);
   }
@@ -175,59 +159,32 @@ export class Archetype extends Serde implements IArchetype {
     return [
       ...Object.values(this.primaries),
       ...Object.values(this.secondaries),
-      ...Object.values(this.epics).toSorted((a: any, b: any) =>
-        a.display_name < b.display_name ? -1 : 1,
-      ),
+      ...Object.values(this.epics).toSorted((a: any, b: any) => (a.display_name < b.display_name ? -1 : 1)),
     ];
   }
 
-  static fromIntermediate({
-    primaries,
-    secondaries,
-    epics,
-    ...kwargs
-  }: IArchetype): Archetype {
+  static fromIntermediate({ primaries, secondaries, epics, ...kwargs }: IArchetype): Archetype {
     return new Archetype({
-      primaries: apply(primaries, ([k, v]: any) => [
-        k,
-        PowerSet.fromIntermediate(v, "Primary"),
-      ]),
-      secondaries: apply(secondaries, ([k, v]: any) => [
-        k,
-        PowerSet.fromIntermediate(v, "Secondary"),
-      ]),
-      epics: apply(epics, ([k, v]: any) => [
-        k,
-        PowerSet.fromIntermediate(v, "Epic"),
-      ]),
+      primaries: apply(primaries, ([k, v]: any) => [k, PowerSet.fromIntermediate(v, "Primary")]),
+      secondaries: apply(secondaries, ([k, v]: any) => [k, PowerSet.fromIntermediate(v, "Secondary")]),
+      epics: apply(epics, ([k, v]: any) => [k, PowerSet.fromIntermediate(v, "Epic")]),
       ...kwargs,
     });
   }
 
-  static mergePowers(
-    sets: Dict<PowerSet>,
-    src: string,
-    dst: string,
-    anti: string,
-  ): void {
+  static mergePowers(sets: Dict<PowerSet>, src: string, dst: string, anti: string): void {
     const from = sets[src];
     const to = sets[dst];
     if (from && to) {
-      to.powers = [...from.powers, ...to.powers].sort(
-        (l, r) => l.available_level - r.available_level,
-      );
+      to.powers = [...from.powers, ...to.powers].sort((l, r) => l.available_level - r.available_level);
       to.requires = `!${anti}`.toLowerCase();
     }
   }
 
   static fromCityOfData(name: string, epics: PowerSet[]): Archetype {
     const data: any = load(`archetypes/${name}.json`);
-    data.primaries = PowerSet.fromCityOfData(
-      data.primary_category.toLowerCase(),
-    );
-    data.secondaries = PowerSet.fromCityOfData(
-      data.secondary_category.toLowerCase(),
-    );
+    data.primaries = PowerSet.fromCityOfData(data.primary_category.toLowerCase());
+    data.secondaries = PowerSet.fromCityOfData(data.secondary_category.toLowerCase());
     // Process spiders and widows to merge their 1-24 and 24+ powersets.
     for (const { src, dst, anti } of mergePowerSets) {
       Archetype.mergePowers(data.primaries, src, dst, anti);
@@ -281,9 +238,7 @@ export class City extends Serde implements CityType {
     const pools = Object.values(this.pools);
     const all_sets: PowerSet[] = at ? [...at.powersets, ...pools] : [];
     const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
-    const sets_available = all_sets.filter(
-      (el) => sets_selected.includes(el) || !el.conflicts(sets_selected),
-    );
+    const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
 
     return {
       archetypes: Object.values(this.archetypes) as Archetype[],
@@ -293,25 +248,11 @@ export class City extends Serde implements CityType {
     };
   }
 
-  static fromIntermediate({
-    archetypes,
-    pools,
-    boosts,
-    ...kwargs
-  }: City): City {
+  static fromIntermediate({ archetypes, pools, boosts, ...kwargs }: City): City {
     return new City({
-      archetypes: apply(archetypes, ([k, v]: any) => [
-        k,
-        Archetype.fromIntermediate(v),
-      ]),
-      pools: apply(pools, ([k, v]: any) => [
-        k,
-        PowerSet.fromIntermediate(v, "Pool"),
-      ]),
-      boosts: apply(boosts, ([k, v]: any) => [
-        k,
-        PowerSet.fromIntermediate(v, "Boosts"),
-      ]),
+      archetypes: apply(archetypes, ([k, v]: any) => [k, Archetype.fromIntermediate(v)]),
+      pools: apply(pools, ([k, v]: any) => [k, PowerSet.fromIntermediate(v, "Pool")]),
+      boosts: apply(boosts, ([k, v]: any) => [k, PowerSet.fromIntermediate(v, "Boosts")]),
       ...kwargs,
     });
   }
@@ -320,10 +261,7 @@ export class City extends Serde implements CityType {
     const data: any = load("archetypes/index.json");
     const epics = Object.values(PowerSet.fromCityOfData("epic"));
     const archetypes = Object.fromEntries(
-      data.player_archetypes.map((at: string) => [
-        at,
-        Archetype.fromCityOfData(at, epics),
-      ]),
+      data.player_archetypes.map((at: string) => [at, Archetype.fromCityOfData(at, epics)]),
     );
     const boosts = PowerSet.fromCityOfData("boosts");
     const pools = PowerSet.fromCityOfData("pool");

@@ -20,11 +20,7 @@ interface IPowerSets {
   onChange: IonChange;
 }
 
-export default function PowerSets({
-  available,
-  selected,
-  onChange,
-}: IPowerSets) {
+export default function PowerSets({ available, selected, onChange }: IPowerSets) {
   return (
     <Multiselect
       data={available}

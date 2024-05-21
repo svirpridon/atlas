@@ -8,12 +8,7 @@ function display({ item }: { item: Archetype }) {
   } else {
     return (
       <span>
-        <img
-          src={`/atlas/archetype/${item.icon}`}
-          width={24}
-          height={24}
-          alt={""}
-        />
+        <img src={`/atlas/archetype/${item.icon}`} width={24} height={24} alt={""} />
         {item.display_name}
       </span>
     );
@@ -30,11 +25,7 @@ interface IArchetypeDropdown {
   onChange: IonChange;
 }
 
-export default function ArchetypeDropdown({
-  archetypes,
-  value,
-  onChange,
-}: IArchetypeDropdown) {
+export default function ArchetypeDropdown({ archetypes, value, onChange }: IArchetypeDropdown) {
   return (
     <DropdownList
       data={archetypes}

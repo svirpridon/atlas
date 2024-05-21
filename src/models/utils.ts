@@ -5,12 +5,8 @@ export class Serde {
     const keys: string[] = Object.keys(this);
 
     for (const key of keys) {
-      if (
-        Object.hasOwn(instanceData, key) &&
-        this[key as keyof typeof this] === undefined
-      ) {
-        this[key as keyof typeof this] =
-          instanceData[key as keyof typeof instanceData];
+      if (Object.hasOwn(instanceData, key) && this[key as keyof typeof this] === undefined) {
+        this[key as keyof typeof this] = instanceData[key as keyof typeof instanceData];
       }
     }
   }
