@@ -110,6 +110,10 @@ export const powerset = avro.Type.forSchema({
     "Tank_Psionic_Mastery",
     "Weapon_Mastery",
     "Weapon_Mastery_Stalker",
+    "VEAT_Leviathan_Mastery",
+    "VEAT_Mace_Mastery",
+    "VEAT_Mu_Mastery",
+    "VEAT_Soul_Mastery",
     // Primary/secondary powersets
     "Arachnos_Soldier",
     "Archery",

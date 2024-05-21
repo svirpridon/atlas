@@ -4,7 +4,7 @@ import ArchetypeDropdown from "./components/archetype.tsx";
 import PowerSets from "./components/powerset.tsx";
 
 import { Archetype, City, PowerSet } from "./models/city.ts";
-import { useHero } from "./models/hero.ts";
+import { useHero } from "./hero.ts";
 
 // this needs a real loading method
 import data from "./data.json";
