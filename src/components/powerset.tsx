@@ -17,15 +17,13 @@ interface IonChange {
 interface IPowerSets {
   available: PowerSet[];
   selected: PowerSet[];
-  disabled: PowerSet[];
   onChange: IonChange;
 }
 
-export default function PowerSets({ available, selected, disabled, onChange }: IPowerSets) {
+export default function PowerSets({ available, selected, onChange }: IPowerSets) {
   return (
     <Multiselect
       data={available}
-      disabled={disabled}
       filter="contains"
       groupBy="category"
       onChange={onChange}

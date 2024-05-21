@@ -29,7 +29,6 @@ export default function Builder() {
     archetype,
     powersets_available,
     powersets_selected,
-    powersets_disabled,
   } = city.forHero(hero);
 
   return (
@@ -48,7 +47,6 @@ export default function Builder() {
           // the window to the secondaries, and similar secondary/epics
             available={powersets_available}
             selected={powersets_selected}
-            disabled={powersets_disabled}
             onChange={(value: PowerSet[]) => setHero({ powersets: value.map((e) => e.name) })}
           />
         </Grid>

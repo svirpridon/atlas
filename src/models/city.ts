@@ -209,18 +209,17 @@ export class City extends Serde implements CityType {
   public forHero({ archetype, powersets }: Hero) {
     const at = (archetype) ? this.archetypes[archetype] : null;
     const pools = Object.values(this.pools);
-    const sets_available: PowerSet[] = (at) ? [...at.powersets, ...pools] : [];
-    const sets_selected = sets_available.filter((el) => powersets.includes(el.name));
-    const sets_disabled = sets_available.filter(
-      (el) => !sets_selected.includes(el)
-    ).filter((el) => el.conflicts(sets_selected));
+    const all_sets: PowerSet[] = (at) ? [...at.powersets, ...pools] : [];
+    const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
+    const sets_available = all_sets.filter(
+      (el) => sets_selected.includes(el) || !el.conflicts(sets_selected)
+    );
 
     return {
       archetypes: Object.values(this.archetypes) as Archetype[],
       archetype: at,
       powersets_available: sets_available,
       powersets_selected: sets_selected,
-      powersets_disabled: sets_disabled,
     }
   }
 

@@ -27,6 +27,7 @@ export function useHero(): [Hero, IsetHero] {
 
   function setHero(updates: UpdateHero): void {
     const updated = { ...hero, ...updates };
+    // Need to do some sort of validator to drop powers that don't match this at
     const buf = build.toBuffer(updated);
     window.location.href = "#" + buf.toString("base64");
   }
