@@ -4,9 +4,13 @@ export class Serde {
   protected deserialize(instanceData: object): void {
     const keys: string[] = Object.keys(this);
 
-    for (let key of keys) {
-      if (instanceData.hasOwnProperty(key) && this[key as keyof typeof this] === undefined) {
-        this[key as keyof typeof this] = instanceData[key as keyof typeof instanceData]
+    for (const key of keys) {
+      if (
+        Object.hasOwn(instanceData, key) &&
+        this[key as keyof typeof this] === undefined
+      ) {
+        this[key as keyof typeof this] =
+          instanceData[key as keyof typeof instanceData];
       }
     }
   }

@@ -1,6 +1,5 @@
 import avro from "avsc";
 
-
 /*
  * To make the avro enums work, note that new entries must always be added
  * to the bottom of each list.
@@ -24,6 +23,6 @@ export const archetype = avro.Type.forSchema({
     "sentinel",
     "stalker",
     "tanker",
-    "warshade"
-  ]
+    "warshade",
+  ],
 });

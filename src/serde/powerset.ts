@@ -246,6 +246,6 @@ export const powerset = avro.Type.forSchema({
     "Widow_Teamwork",
     "Widow_Training",
     "Willpower",
-    "Wind_Control"
-  ]
+    "Wind_Control",
+  ],
 });

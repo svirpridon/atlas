@@ -1191,5 +1191,5 @@ export const power = avro.Type.forSchema({
     "Zapp",
     "Zapping_Bolt",
     "Zombie_Horde",
-  ]
+  ],
 });

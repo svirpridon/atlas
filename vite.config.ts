@@ -1,21 +1,18 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    nodePolyfills(),
-  ],
+  plugins: [react(), nodePolyfills()],
   base: "/atlas",
   // Fix github oom?
   build: {
-    sourcemap: false
+    sourcemap: false,
   },
   rollupOptions: {
     maxParallelFileOps: 2,
     cache: false,
     external: ["react", "react-dom"],
-  }
-})
+  },
+});

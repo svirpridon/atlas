@@ -24,12 +24,8 @@ const city = City.fromIntermediate(data as unknown as City);
 export default function Builder() {
   const [hero, setHero] = useHero();
 
-  const {
-    archetypes,
-    archetype,
-    powersets_available,
-    powersets_selected,
-  } = city.forHero(hero);
+  const { archetypes, archetype, powersets_available, powersets_selected } =
+    city.forHero(hero);
 
   return (
     <>
@@ -43,11 +39,13 @@ export default function Builder() {
         </Grid>
         <Grid xs={12} sm={7} md={9} lg={9} xl={10}>
           <PowerSets
-          // It'd be cool if when you picked a primary this would scroll
-          // the window to the secondaries, and similar secondary/epics
+            // It'd be cool if when you picked a primary this would scroll
+            // the window to the secondaries, and similar secondary/epics
             available={powersets_available}
             selected={powersets_selected}
-            onChange={(value: PowerSet[]) => setHero({ powersets: value.map((e) => e.name) })}
+            onChange={(value: PowerSet[]) =>
+              setHero({ powersets: value.map((e) => e.name) })
+            }
           />
         </Grid>
       </Grid>

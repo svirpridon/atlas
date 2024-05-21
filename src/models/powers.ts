@@ -42,8 +42,8 @@ class Effect extends Serde {
   constructor(data?: Effect) {
     super();
     if (data) {
-      data.child_effects = data.child_effects.map(entry => new Effect(entry));
-      data.templates = data.templates.map(entry => new Template(entry));
+      data.child_effects = data.child_effects.map((entry) => new Effect(entry));
+      data.templates = data.templates.map((entry) => new Template(entry));
       this.deserialize(data);
     }
   }
@@ -52,7 +52,7 @@ class Effect extends Serde {
 class PowerBase extends Serde {
   name!: string;
   full_name!: string;
-  type!: string;  // Click, Toggle, Enhancement
+  type!: string; // Click, Toggle, Enhancement
   display_name!: string;
   display_help!: string;
   display_short_help!: string;
@@ -63,8 +63,8 @@ class PowerBase extends Serde {
   constructor(data?: Power) {
     super();
     if (data) {
-      const effects = data.effects.map(entry => new Effect(entry));
-      this.deserialize({ ...data, "effects": effects });
+      const effects = data.effects.map((entry) => new Effect(entry));
+      this.deserialize({ ...data, effects: effects });
     }
   }
 }
@@ -114,7 +114,7 @@ class Power extends PowerBase {
         console.log(`Can't load power of type ${data.effect_area}`);
         console.log(JSON.stringify(data));
         throw new Error(`Can't load power of type ${data.effect_area}`);
-    };
+    }
   }
 
   static fromCityOfData(path: string, name: string): Power {
@@ -122,8 +122,7 @@ class Power extends PowerBase {
   }
 }
 
-class SingleTargetPower extends Power {
-}
+class SingleTargetPower extends Power {}
 
 class MultiTargetPower extends Power {
   max_targets_expression!: string;
@@ -148,8 +147,7 @@ class ConePower extends MultiTargetPower {
   }
 }
 
-class AreaPower extends MultiTargetPower {
-}
+class AreaPower extends MultiTargetPower {}
 
 class LocationPower extends MultiTargetPower {
   // radius for the entity it creates?
@@ -166,8 +164,8 @@ class ChainPower extends Power {
   chain_delay!: number;
   chain_effect_expr!: string;
   chain_forks!: number[]; // ??
-  chain_into_power_name!: any // ??
-  chain_into_optional!: any // ?
+  chain_into_power_name!: any; // ??
+  chain_into_optional!: any; // ?
 
   constructor(data?: ChainPower) {
     super(data);

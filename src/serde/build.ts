@@ -10,32 +10,36 @@ const slot = avro.Type.forSchema({
   type: "record",
   fields: [
     // What power this slot goes in (by name)
-    {name: "power", type: power},
+    { name: "power", type: power },
     // What enhancement is in this slot
-    {name: "enhancement", type: "int"}, // enhancement
+    { name: "enhancement", type: "int" }, // enhancement
     // What level is the enhancement
-    {name: "level", type: "int"},
+    { name: "level", type: "int" },
     // What is the relative level; eg 50+5 for IOs
-    {name: "relativelevel", type: "int"},
-  ]
+    { name: "relativelevel", type: "int" },
+  ],
 });
 
 export const build = avro.Type.forSchema({
   name: "build",
   type: "record",
   fields: [
-    {name: "archetype", type: archetype},
+    { name: "archetype", type: archetype },
 
     // All powersets go here. They will get split out by the useHero code.
-    {name: "powersets", type: {type: "array", items: powerset}, default: []},
+    {
+      name: "powersets",
+      type: { type: "array", items: powerset },
+      default: [],
+    },
 
     // All power picks go here. The order in the array is the order taken.
     //
     // This is only selected powers. Auto-granted powers are not stored in
     // the build in order to reduce the build's size.
-    {name: "powers", type: {type: "array", items: power}, default: []},
+    { name: "powers", type: { type: "array", items: power }, default: [] },
 
     // Slots filled go here. Order doesn't matter, slots
-    {name: "slots", type: {type: "array", items: slot}, default: []},
-  ]
+    { name: "slots", type: { type: "array", items: slot }, default: [] },
+  ],
 });

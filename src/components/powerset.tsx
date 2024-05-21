@@ -3,11 +3,11 @@ import Multiselect from "react-widgets/Multiselect";
 import { PowerSet } from "../models/city.ts";
 
 function group({ group }: { group: string }) {
-  return (<span>{group} Powerset</span>);
+  return <span>{group} Powerset</span>;
 }
 
 function powerset({ item }: { item: PowerSet }) {
-  return (<span>{item.display_name}</span>);
+  return <span>{item.display_name}</span>;
 }
 
 interface IonChange {
@@ -20,7 +20,11 @@ interface IPowerSets {
   onChange: IonChange;
 }
 
-export default function PowerSets({ available, selected, onChange }: IPowerSets) {
+export default function PowerSets({
+  available,
+  selected,
+  onChange,
+}: IPowerSets) {
   return (
     <Multiselect
       data={available}
