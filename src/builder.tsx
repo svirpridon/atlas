@@ -18,23 +18,6 @@ import { ruleset } from "./rules/data.ts";
 // * https://homecoming.wiki/wiki/Enhancement_Diversification
 
 // TODO
-// create a rules/ directory with base models that know how to calculate stuff
-//   archetypes
-//     primary powersets
-//     secondary powersets
-//     epic powersets
-//   pool powersets
-//   inherent powers (rest, etc)
-//   boosts
-// then add a rules/data directory where reprocessing can write out object trees
-// using those base models, which represent different versions of the game
-// eg "homecoming-20240227_5928" for when I may want to support different game
-// servers or different versions of servers.
-//
-// Most of the react component calculations should move to the rules -- so things
-// like power conflicts, etc.
-//
-// rules basically replaces models/ without the jank of marshalling all the data.
 // The question it leaves me is should it be avro. That'd serialize down smaller
 // because I can reuse all the enums that I will need to write out strings for
 // the build data itself.

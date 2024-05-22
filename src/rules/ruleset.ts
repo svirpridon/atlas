@@ -29,6 +29,10 @@ export class Power implements PowerType {
     this.available_level = available_level;
   }
 
+  public availableAt(level: number): boolean {
+    return !this.auto_issue && this.available_level <= level;
+  }
+
   public tag_match(tag: string): boolean {
     return this.requires.includes(tag);
   }
@@ -62,15 +66,20 @@ export class PowerSet implements PowerSetType {
     return 1;
   }
 
-  public conflicts(picks: Array<PowerSet>): boolean {
-    // Is this category (eg, type) out of picks?
-    const category = picks.filter((ps) => ps.category == this.category);
-    if (category.length >= this.maxSelected) {
+  public compatible(picks: Array<PowerSet>): boolean {
+    // If this is in the picks, it is obviously compatible
+    if (picks.includes(this)) {
       return true;
     }
 
-    // If not, do any powers selected conflict with another set?
-    return picks
+    // Is this category (eg, Primary) out of picks?
+    const category = picks.filter((ps) => ps.category == this.category);
+    if (category.length >= this.maxSelected) {
+      return false;
+    }
+
+    // If not, do any powers in a chosen set conflict with another set?
+    return !picks
       .flatMap((ps) => [...ps.powers.values()])
       .some(
         // A bit gross, this doesn't look for a negative because
@@ -142,8 +151,25 @@ export class Archetype implements ArchetectType {
     this.pools = pools;
   }
 
-  public get powersets(): PowerSet[] {
+  public get powersets(): Array<PowerSet> {
     return [...this.primaries.values(), ...this.secondaries.values(), ...this.epics.values(), ...this.pools.values()];
+  }
+
+  public forHero({ powersets, powers }: Hero) {
+    const all_sets: Array<PowerSet> = this.powersets;
+    const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
+    const sets_available = all_sets.filter((el) => el.compatible(sets_selected));
+    const all_powers = sets_selected.flatMap((ps) => [...ps.powers.values()]);
+    const powers_selected = powers.map((name) => all_powers.find((p) => p.name == name)) as Array<Power>;
+    const powers_available = all_powers.filter((p) => !powers_selected.includes(p));
+
+    return {
+      archetype_selected: this,
+      powersets: sets_available,
+      powersets_selected: sets_selected,
+      powers: powers_available,
+      powers_selected: powers_selected,
+    };
   }
 }
 
@@ -161,21 +187,17 @@ export class Ruleset implements RulesetType {
     this.archetypes = archetypes;
   }
 
-  public forHero({ archetype, powersets }: Hero) {
+  public forHero({ archetype, ...data }: Hero) {
     const at = archetype ? this.archetypes.get(archetype) || null : null;
-    const all_sets: PowerSet[] = at ? [...at.powersets] : [];
-    const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
-    const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
-    const powers = sets_selected ? sets_selected.flatMap((el) => [...el.powers.values()]) : [];
-    const powers_selected: Power[] = [];
 
     return {
       archetypes: [...this.archetypes.values()],
-      archetype_selected: at,
-      powersets: sets_available,
-      powersets_selected: sets_selected,
-      powers: powers,
-      powers_selected: powers_selected,
+      archetype_selected: null,
+      powersets: [],
+      powersets_selected: [],
+      powers: [],
+      powers_selected: [],
+      ...at?.forHero({ archetype: archetype, ...data }),
     };
   }
 }

@@ -25,10 +25,10 @@ function renderPowersetItem({ item }: { item: PowerSet }) {
 }
 
 interface IBasics {
-  archetypes: Archetype[];
+  archetypes: Array<Archetype>;
   archetype_selected: Archetype | null;
-  powersets: PowerSet[];
-  powersets_selected: PowerSet[];
+  powersets: Array<PowerSet>;
+  powersets_selected: Array<PowerSet>;
   setHero: any;
 }
 
@@ -53,7 +53,7 @@ export default function Basics({ archetypes, archetype_selected, powersets, powe
             data={powersets}
             filter="contains"
             groupBy="category"
-            onChange={(value: PowerSet[]) => setHero({ powersets: value.map((e) => e.name) })}
+            onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
             placeholder="Choose Powersets..."
             renderListGroup={renderPowersetGroup}
             renderListItem={renderPowersetItem}

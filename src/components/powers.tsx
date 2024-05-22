@@ -1,107 +1,112 @@
 import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
-import Multiselect from "react-widgets/Multiselect";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 import { Power } from "../rules/ruleset.ts";
 
-class PowerPick {
-  level: number;
-  category: string | null;
-
-  constructor(level: number, category: string | null = null) {
-    this.level = level;
-    this.category = category;
-  }
-
-  public placeholder(): string {
-    const category = this.category ? ` (${this.category})` : "";
-    return `Level ${this.level}${category} Power`;
-  }
-}
-
-const picks = [
-  new PowerPick(1, "Primary"),
-  new PowerPick(1, "Secondary"),
-  new PowerPick(2),
-  new PowerPick(4),
-  new PowerPick(6),
-  new PowerPick(8),
-  new PowerPick(10),
-  new PowerPick(12),
-  new PowerPick(14),
-  new PowerPick(16),
-  new PowerPick(18),
-  new PowerPick(20),
-  new PowerPick(22),
-  new PowerPick(24),
-  new PowerPick(26),
-  new PowerPick(28),
-  new PowerPick(30),
-  new PowerPick(32),
-  new PowerPick(35),
-  new PowerPick(38),
-  new PowerPick(41),
-  new PowerPick(44),
-  new PowerPick(47),
-  new PowerPick(49),
-];
-
 interface IPowers {
-  powers: Power[];
+  powers: Array<Power>;
   powers_selected: Power[];
   setHero: any;
 }
 
 function renderPower({ item }: { item: Power }) {
-  return <span>{item.display_name}</span>;
+  return (
+    <span>
+      {item.display_name} (available at level {item.available_level + 1})
+    </span>
+  );
 }
 
 export default function Powers({ powers, powers_selected, setHero }: IPowers) {
-  function Selector(pick: PowerPick, index: number) {
-    const available = powers.filter(function (power: Power): boolean {
-      // You can't select auto issued powers
-      if (power.auto_issue) {
-        return false;
-      }
-      // You can't select a power at level 1 that requires level 10
-      if (power.available_level >= pick.level) {
-        return false;
-      }
-      // FIXME: broken
-      /*
-      // You can't select a power that isn't part of this category
-      if (pick.category && !pick.category.includes(power?.category)) {
-        return false;
-      }
-      /* */
-      return true;
-    });
+  // Powers should render the currently selected powers
+  //   Each one exists to hang slots on
+  //   And have a "delete" button
+  //   May need to have dead space added to show "hey you need something here"
+  // Then at the end, the "add a new power" controls.
+  //   You can of course add too many powers and that's cool
+  //   We should post an error saying, "hey this build is busted
+  //     but its cool man you do you.
 
+  const reorder = (list: Array<Power>, startIndex: number, endIndex: number): Array<Power> => {
+    const result = Array.from(list);
+    const [removed] = result.splice(startIndex, 1);
+    result.splice(endIndex, 0, removed);
+
+    return result;
+  };
+
+  function Power({ power, index }: any) {
     return (
-      <Grid container key={index} spacing={2}>
-        <Grid xs={12} sm={5}>
-          <DropdownList
-            // filter me for pick's config...
-            data={available}
-            filter="contains"
-            placeholder={pick.placeholder()}
-            renderListItem={renderPower}
-            renderValue={renderPower}
-            textField="display_name"
-          />
-        </Grid>
-        <Grid xs={12} sm={7}>
-          <Multiselect data={["Accuracy", "Damage", "Endurance", "Recharge"]} placeholder="Slotting" />
-        </Grid>
-      </Grid>
+      <Draggable draggableId={power.name} index={index}>
+        {(provided) => (
+          <Grid
+            container
+            spacing={2}
+            ref={provided.innerRef}
+            {...provided.draggableProps}
+            {...provided.dragHandleProps}
+          >
+            <Grid xs={11}>
+              Index {index}: {power.display_name}
+            </Grid>
+            <Grid xs={1}>
+              <button onClick={() => setHero({ powers: powers_selected.toSpliced(index, 1).map((p) => p.name) })}>
+                ❌
+              </button>
+            </Grid>
+          </Grid>
+        )}
+      </Draggable>
     );
   }
 
-  // Fake out usage
-  console.log(powers_selected);
-  console.log(setHero);
+  function onDragEnd(result: any): void {
+    if (!result.destination) {
+      return;
+    }
 
-  // This needs to be smarter by dropping powers that were selected at a certain level from what
-  // can be selected at later levels.
-  return picks.map(Selector);
+    if (result.destination.index === result.source.index) {
+      return;
+    }
+
+    const reordered = reorder(powers_selected, result.source.index, result.destination.index);
+    setHero({ powers: reordered.map((value: Power) => value.name) });
+  }
+
+  return (
+    powers_selected && (
+      <>
+        <DragDropContext onDragEnd={onDragEnd}>
+          <Droppable droppableId="list">
+            {(provided) => (
+              <div ref={provided.innerRef} {...provided.droppableProps}>
+                {powers_selected.map((power: Power, index: number) => (
+                  <Power power={power} index={index} key={power.name} />
+                ))}
+                {provided.placeholder}
+              </div>
+            )}
+          </Droppable>
+        </DragDropContext>
+        {powers && (
+          <Grid container spacing={2}>
+            <Grid xs={12}>
+              <DropdownList
+                // filter me for pick's config...
+                data={powers}
+                filter="contains"
+                onChange={(value) => setHero({ powers: [...powers_selected, value].map((p) => p.name) })}
+                placeholder="Add power to build..."
+                renderListItem={renderPower}
+                renderValue={renderPower}
+                textField="display_name"
+                value={null}
+              />
+            </Grid>
+          </Grid>
+        )}
+      </>
+    )
+  );
 }
