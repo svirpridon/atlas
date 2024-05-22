@@ -240,7 +240,7 @@ export class City extends Serde implements CityType {
     const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
     const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
     const powers = sets_selected ? sets_selected.flatMap((el) => el.powers) : [];
-    const powers_selected = [];
+    const powers_selected: Power[] = [];
 
     return {
       archetypes: Object.values(this.archetypes) as Archetype[],

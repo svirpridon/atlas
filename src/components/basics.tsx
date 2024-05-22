@@ -26,7 +26,7 @@ function renderPowersetItem({ item }: { item: PowerSet }) {
 
 interface IBasics {
   archetypes: Archetype[];
-  archetype_selected: Archetype;
+  archetype_selected: Archetype | null;
   powersets: PowerSet[];
   powersets_selected: PowerSet[];
   setHero: any;
@@ -38,7 +38,7 @@ export default function Basics({
   powersets,
   powersets_selected,
   setHero,
-}: IBasics): void {
+}: IBasics) {
   return (
     <>
       <Grid container spacing={2}>

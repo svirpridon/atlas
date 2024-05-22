@@ -56,7 +56,7 @@ function renderPower({ item }: { item: Power }) {
   return <span>{item.display_name}</span>;
 }
 
-export default function Powers({ powers, powers_selected, setHero }: IPowers): void {
+export default function Powers({ powers, powers_selected, setHero }: IPowers) {
   function Selector(pick: PowerPick, index: number) {
     const available = powers.filter(function (power: Power): boolean {
       // You can't select auto issued powers
