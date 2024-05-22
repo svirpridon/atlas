@@ -2,7 +2,6 @@
 to: src/rules/data.ts
 ---
 
-/* eslint-disable */
 // @generated
 // FIXME: there has to be a way to DRY up these powersets.forEach loops
 
@@ -20,11 +19,13 @@ const epics: Array<EpicPowerSet> = [
 <% epics.forEach(function(epic){ -%>
   new EpicPowerSet({
     name: "<%- epic.name.toLowerCase() %>",
+    full_name: "<%- epic.display_fullname.replace(/ /g, '_') %>",
     display_name: "<%- epic.display_name %>",
     powers: new Map<string, Power>([
 <%    epic.powers.forEach(function(power){ -%>
       ["<%- power.name %>", new Power({
         name: "<%- power.name %>",
+        full_name: "<%- power.full_name %>",
         display_name: "<%- power.display_name %>",
         icon: "<%- power.icon %>",
         requires: "<%- power.requires %>",
@@ -41,11 +42,13 @@ const pools = new Map<string, PoolPowerSet>([
 <% pools.forEach(function(pool){ -%>
   ["<%- pool.name.toLowerCase() %>", new PoolPowerSet({
     name: "<%- pool.name.toLowerCase() %>",
+    full_name: "<%- pool.display_fullname.replace(/ /g, '_') %>",
     display_name: "<%- pool.display_name %>",
     powers: new Map<string, Power>([
 <%    pool.powers.forEach(function(power){ -%>
       ["<%- power.name %>", new Power({
         name: "<%- power.name %>",
+        full_name: "<%- power.full_name %>",
         display_name: "<%- power.display_name %>",
         icon: "<%- power.icon %>",
         requires: "<%- power.requires %>",
@@ -70,11 +73,13 @@ const archetypes = new Map<string, Archetype>([
         "<%- ps.name %>", 
         new PrimaryPowerSet({
           name: "<%- ps.name.toLowerCase() %>",
+          full_name: "<%- ps.display_fullname.replace(/ /g, '_') %>",
           display_name: "<%- ps.display_name %>",
           powers: new Map<string, Power>([
 <%          ps.powers.forEach(function(power){ -%>
             ["<%- power.name %>", new Power({
               name: "<%- power.name %>",
+              full_name: "<%- power.full_name %>",
               display_name: "<%- power.display_name %>",
               icon: "<%- power.icon %>",
               requires: "<%- power.requires %>",
@@ -93,11 +98,13 @@ const archetypes = new Map<string, Archetype>([
         "<%- ps.name %>", 
         new SecondaryPowerSet({
           name: "<%- ps.name.toLowerCase() %>",
+          full_name: "<%- ps.display_fullname.replace(/ /g, '_') %>",
           display_name: "<%- ps.display_name %>",
           powers: new Map<string, Power>([
 <%          ps.powers.forEach(function(power){ -%>
             ["<%- power.name %>", new Power({
               name: "<%- power.name %>",
+              full_name: "<%- power.full_name %>",
               display_name: "<%- power.display_name %>",
               icon: "<%- power.icon %>",
               requires: "<%- power.requires %>",
@@ -112,7 +119,7 @@ const archetypes = new Map<string, Archetype>([
     ]),
     epics: new Map<string, EpicPowerSet>(
       epics.filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_<%- at.display_name %>"))
+        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_<%- at.display_name.replace(' ', '_') %>"))
       ).map((epic) => [epic.name, epic])
     ),
     pools: pools,

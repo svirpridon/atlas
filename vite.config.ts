@@ -9,6 +9,7 @@ export default defineConfig({
   // Fix github oom?
   build: {
     sourcemap: false,
+    chunkSizeWarningLimit: 2000,
   },
   rollupOptions: {
     maxParallelFileOps: 2,

@@ -2,6 +2,7 @@ import { Hero } from "../hero.ts";
 
 interface PowerType {
   name: string;
+  full_name: string;
   display_name: string;
   icon: string;
   requires: string;
@@ -11,57 +12,102 @@ interface PowerType {
 
 export class Power implements PowerType {
   name: string;
+  full_name: string;
   display_name: string;
   icon: string;
   requires: string;
   auto_issue: boolean;
   available_level: number;
 
-  constructor({ name, display_name, icon, requires, auto_issue, available_level }: PowerType) {
+  constructor({ name, full_name, display_name, icon, requires, auto_issue, available_level }: PowerType) {
     this.name = name;
+    this.full_name = full_name;
     this.display_name = display_name;
     this.icon = icon;
     this.requires = requires;
     this.auto_issue = auto_issue;
     this.available_level = available_level;
   }
+
+  public tag_match(tag: string): boolean {
+    return this.requires.includes(tag);
+  }
 }
 
 interface PowerSetType {
   name: string;
+  full_name: string;
   display_name: string;
   powers: Map<string, Power>;
 }
 
 export class PowerSet implements PowerSetType {
   name: string;
+  full_name: string;
   display_name: string;
   powers: Map<string, Power>;
 
-  constructor({ name, display_name, powers }: PowerSetType) {
+  constructor({ name, full_name, display_name, powers }: PowerSetType) {
     this.name = name;
+    this.full_name = full_name;
     this.display_name = display_name;
     this.powers = powers;
+  }
+
+  public get category(): string {
+    throw Error("Not Implemented");
   }
 
   public get maxSelected(): number {
     return 1;
   }
+
+  public conflicts(picks: Array<PowerSet>): boolean {
+    // Is this category (eg, type) out of picks?
+    const category = picks.filter((ps) => ps.category == this.category);
+    if (category.length >= this.maxSelected) {
+      return true;
+    }
+
+    // If not, do any powers selected conflict with another set?
+    return picks
+      .flatMap((ps) => [...ps.powers.values()])
+      .some(
+        // A bit gross, this doesn't look for a negative because
+        // shield has requires `!(a || b || c)` so we'd need to
+        // actually evaluate the expression.
+        (power) => power.tag_match(this.full_name),
+      );
+  }
 }
 
 export class PrimaryPowerSet extends PowerSet {
+  public get category(): string {
+    return "Primary";
+  }
   // Override the "is this available to this pick" method
   // to allow primarypowerset powers (only) on slot 1
 }
 
 export class SecondaryPowerSet extends PowerSet {
+  public get category(): string {
+    return "Secondary";
+  }
   // Override the "is this available to this pick" method
   // to allow secondarypowerset powers (only) on slot 2
 }
 
-export class EpicPowerSet extends PowerSet {}
+export class EpicPowerSet extends PowerSet {
+  public get category(): string {
+    return "Epic";
+  }
+}
 
 export class PoolPowerSet extends PowerSet {
+  public get category(): string {
+    return "Pool";
+  }
+
   public get maxSelected(): number {
     return 4;
   }
@@ -119,9 +165,7 @@ export class Ruleset implements RulesetType {
     const at = archetype ? this.archetypes.get(archetype) || null : null;
     const all_sets: PowerSet[] = at ? [...at.powersets] : [];
     const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
-    // FIXME:
-    // const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
-    const sets_available = all_sets;
+    const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
     const powers = sets_selected ? sets_selected.flatMap((el) => [...el.powers.values()]) : [];
     const powers_selected: Power[] = [];
 

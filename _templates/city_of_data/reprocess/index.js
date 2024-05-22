@@ -3,18 +3,49 @@ module.exports = {
     const fs = require('fs');
     const last = (name) => name.toLowerCase().split(".").pop();
     const load = (file) => JSON.parse(fs.readFileSync(`city_of_data/${file}`));
-    const skipPowerSets = ["pool.fitness", "pool.utility_belt"];
+    let merge = [];
+    const skipPowerSets = [
+      "pool.fitness",
+      "pool.utility_belt",
+      "arachnos_soldiers.arachnos_soldier",
+      "training_gadgets.training_and_gadgets",
+      "widow_training.widow_training",
+      "teamwork.teamwork",
+    ];
     const toPath = (name) => name.toLowerCase().replace(/[.]/g, "/");
 
     // Load a single powerset
     const powerset = (path) => {
       // Path is "pool.experimentation"
       const index = load(`powers/${toPath(path)}/index.json`);
-      const powers = index.power_names.map(
+      let powers = index.power_names.map(
         (name) => load(`powers/${toPath(name)}.json`)
       );
+      for ([name, add, conflict] of merge) {
+        if (index.name == name) {
+          powers = [...powers, ...add.powers];
+          console.log(`Updating ${powers[0].full_name}'s requires to include !${conflict}`);
+          powers[0].requires = `!${conflict}`;
+        }
+      }
       return {...index, powers: powers};
     };
+
+    // We have to augment the bane/crab/fortunata/night widow powersets with the base powers
+    const arachnos_soldier = powerset("arachnos_soldiers/arachnos_soldier");
+    const training_and_gadgets = powerset("training_gadgets/training_and_gadgets");
+    const widow_training = powerset("widow_training/widow_training");
+    const teamwork = powerset("teamwork/teamwork");
+    merge = [
+      ["Bane_Spider_Soldier", arachnos_soldier, "Training_Gadgets.Crab_Spider_Training"],
+      ["Crab_Spider_Soldier", arachnos_soldier, "Training_Gadgets.Bane_Spider_Training"],
+      ["Bane_Spider_Training", training_and_gadgets, "Arachnos_Soldiers.Crab_Spider_Soldier"],
+      ["Crab_Spider_Training", training_and_gadgets, "Arachnos_Soldiers.Bane_Spider_Soldier"],
+      ["Fortunata_Training", widow_training, "Teamwork.Widow_Teamwork"],
+      ["Night_Widow_Training", widow_training, "Teamwork.Fortunata_Teamwork"],
+      ["Fortunata_Teamwork", teamwork, "Widow_Training.Night_Widow_Training"],
+      ["Widow_Teamwork", teamwork, "Widow_Training.Fortunata_Training"],
+    ];
 
     // Given a category, load and return an array of powersets.
     const powersets = (category) => {
@@ -23,20 +54,20 @@ module.exports = {
       ).map(powerset);
     };
 
-    const pools = powersets("pool");
-    const epics = powersets("epic");
-
     const archetypes = load(`archetypes/index.json`).player_archetypes.map(
       (name) => {
         const at = load(`archetypes/${name}.json`);
         return {
           ...at,
           primaries: powersets(at.primary_category.toLowerCase()),
-          secondaries: powersets(at.primary_category.toLowerCase()),
+          secondaries: powersets(at.secondary_category.toLowerCase()),
         }
       }
     );
+    const pools = powersets("pool");
+    const epics = powersets("epic");
 
+    // All the primary/secondary powerset names
     const main = archetypes.flatMap(
       (at) => [
         ...at.primaries.map((ps) => ps.name.toLowerCase()),
