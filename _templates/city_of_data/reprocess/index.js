@@ -37,12 +37,20 @@ module.exports = {
       }
     );
 
+    const main = archetypes.flatMap(
+      (at) => [
+        ...at.primaries.map((ps) => ps.name.toLowerCase()),
+        ...at.secondaries.map((ps) => ps.name.toLowerCase()),
+      ]
+    );
+
     return {
       ...args,
       ...load("index.json"), // revision: "whatever"
       archetypes: archetypes,
       epics: epics,
       pools: pools,
+      main: [...new Set(main)],
     }
   },
 }
