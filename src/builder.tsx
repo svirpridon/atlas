@@ -3,15 +3,8 @@ import { useMemo } from "react";
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
 
-import { City } from "./models/city.ts";
 import { useHero } from "./hero.ts";
-
-// this needs a real loading method
-import data from "./data.json";
-const city = City.fromIntermediate(data as unknown as City);
-
 import { ruleset } from "./rules/data.ts";
-console.log(ruleset);
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -52,7 +45,7 @@ export default function Builder() {
   const [hero, setHero] = useHero();
 
   const { archetypes, archetype_selected, powersets, powersets_selected, powers, powers_selected } = useMemo(
-    () => city.forHero(hero),
+    () => ruleset.forHero(hero),
     [hero],
   );
 

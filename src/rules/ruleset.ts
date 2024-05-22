@@ -1,3 +1,5 @@
+import { Hero } from "../hero.ts";
+
 interface PowerType {
   name: string;
   display_name: string;
@@ -93,6 +95,10 @@ export class Archetype implements ArchetectType {
     this.epics = epics;
     this.pools = pools;
   }
+
+  public get powersets(): PowerSet[] {
+    return [...this.primaries.values(), ...this.secondaries.values(), ...this.epics.values(), ...this.pools.values()];
+  }
 }
 
 interface RulesetType {
@@ -107,5 +113,25 @@ export class Ruleset implements RulesetType {
   constructor({ revision, archetypes }: RulesetType) {
     this.revision = revision;
     this.archetypes = archetypes;
+  }
+
+  public forHero({ archetype, powersets }: Hero) {
+    const at = archetype ? this.archetypes.get(archetype) || null : null;
+    const all_sets: PowerSet[] = at ? [...at.powersets] : [];
+    const sets_selected = all_sets.filter((el) => powersets.includes(el.name));
+    // FIXME:
+    // const sets_available = all_sets.filter((el) => sets_selected.includes(el) || !el.conflicts(sets_selected));
+    const sets_available = all_sets;
+    const powers = sets_selected ? sets_selected.flatMap((el) => [...el.powers.values()]) : [];
+    const powers_selected: Power[] = [];
+
+    return {
+      archetypes: [...this.archetypes.values()],
+      archetype_selected: at,
+      powersets: sets_available,
+      powersets_selected: sets_selected,
+      powers: powers,
+      powers_selected: powers_selected,
+    };
   }
 }

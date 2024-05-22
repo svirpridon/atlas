@@ -2,7 +2,7 @@ import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
 import Multiselect from "react-widgets/Multiselect";
 
-import { Power } from "../models/powers.ts";
+import { Power } from "../rules/ruleset.ts";
 
 class PowerPick {
   level: number;
@@ -67,10 +67,13 @@ export default function Powers({ powers, powers_selected, setHero }: IPowers) {
       if (power.available_level >= pick.level) {
         return false;
       }
+      // FIXME: broken
+      /*
       // You can't select a power that isn't part of this category
       if (pick.category && !pick.category.includes(power?.category)) {
         return false;
       }
+      /* */
       return true;
     });
 
