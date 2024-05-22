@@ -56,15 +56,18 @@ function renderPower({ item }: { item: Power }) {
   return <span>{item.display_name}</span>;
 }
 
-// export default function Powers({ powers, powers_selected, setHero }: IPowers): void {
-export default function Powers({ powers }: IPowers): void {
-  // FIXME: this should drop auto-granted powers from the available picks as that makes no sense
-
+export default function Powers({ powers, powers_selected, setHero }: IPowers): void {
   function Selector(pick: PowerPick, index: number) {
     const available = powers.filter(function (power: Power): boolean {
+      // You can't select auto issued powers
+      if (power.auto_issue) {
+        return false;
+      }
+      // You can't select a power at level 1 that requires level 10
       if (power.available_level >= pick.level) {
         return false;
       }
+      // You can't select a power that isn't part of this category
       if (pick.category && !pick.category.includes(power?.category)) {
         return false;
       }
@@ -77,11 +80,11 @@ export default function Powers({ powers }: IPowers): void {
           <DropdownList
             // filter me for pick's config...
             data={available}
+            filter="contains"
+            placeholder={pick.placeholder()}
             renderListItem={renderPower}
             renderValue={renderPower}
-            placeholder={pick.placeholder()}
             textField="display_name"
-            filter="contains"
           />
         </Grid>
         <Grid xs={12} sm={7}>
@@ -91,5 +94,11 @@ export default function Powers({ powers }: IPowers): void {
     );
   }
 
+  // Fake out usage
+  console.log(powers_selected);
+  console.log(setHero);
+
+  // This needs to be smarter by dropping powers that were selected at a certain level from what
+  // can be selected at later levels.
   return picks.map(Selector);
 }

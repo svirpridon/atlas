@@ -70,6 +70,8 @@ class PowerBase extends Serde {
 }
 
 class Power extends PowerBase {
+  category!: string;
+  auto_issue!: boolean;
   available_level!: number;
   accuracy!: number;
   effect_area!: string; // SingleTarget, ...
@@ -117,8 +119,8 @@ class Power extends PowerBase {
     }
   }
 
-  static fromCityOfData(path: string, name: string): Power {
-    return Power.fromIntermediate(load(`${path}/${name}.json`) as Power);
+  static fromCityOfData(path: string, name: string, category: string): Power {
+    return Power.fromIntermediate({ ...load(`${path}/${name}.json`), category: category } as Power);
   }
 }
 

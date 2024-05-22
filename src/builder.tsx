@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
 
@@ -22,7 +24,10 @@ const city = City.fromIntermediate(data as unknown as City);
 export default function Builder() {
   const [hero, setHero] = useHero();
 
-  const { archetypes, archetype_selected, powersets, powersets_selected, powers } = city.forHero(hero);
+  const { archetypes, archetype_selected, powersets, powersets_selected, powers, powers_selected } = useMemo(
+    () => city.forHero(hero),
+    [hero],
+  );
 
   return (
     <>
@@ -33,7 +38,7 @@ export default function Builder() {
         powersets_selected={powersets_selected}
         setHero={setHero}
       />
-      <Powers powers={powers} setHero={setHero} />
+      <Powers powers={powers} powers_selected={powers_selected} setHero={setHero} />
     </>
   );
 }
