@@ -12,7 +12,7 @@ const slot = avro.Type.forSchema({
     // What power this slot goes in (by name)
     { name: "power", type: power },
     // What enhancement is in this slot
-    { name: "enhancement", type: "int" }, // enhancement
+    { name: "enhancement", type: "int" },
     // What level is the enhancement
     { name: "level", type: "int" },
     // What is the relative level; eg 50+5 for IOs
@@ -38,7 +38,6 @@ export const build = avro.Type.forSchema({
     // This is only selected powers. Auto-granted powers are not stored in
     // the build in order to reduce the build's size.
     { name: "powers", type: { type: "array", items: power }, default: [] },
-
     // Slots filled go here. Order doesn't matter, slots
     { name: "slots", type: { type: "array", items: slot }, default: [] },
   ],

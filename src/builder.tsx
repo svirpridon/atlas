@@ -1,4 +1,5 @@
 import Basics from "./components/basics.tsx";
+import Powers from "./components/powers.tsx";
 
 import { City } from "./models/city.ts";
 import { useHero } from "./hero.ts";
@@ -32,11 +33,7 @@ export default function Builder() {
         powersets_selected={powersets_selected}
         setHero={setHero}
       />
-      <ul>
-        {powers.map((power) => (
-          <li key={power.name}>{power.display_name}</li>
-        ))}
-      </ul>
+      <Powers powers={powers} setHero={setHero} />
     </>
   );
 }

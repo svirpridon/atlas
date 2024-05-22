@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { build } from "./serde/build.ts";
 
@@ -20,17 +20,25 @@ export function useHero(): [Hero, IsetHero] {
   const [hash, setHash] = useState<string>(window.location.hash);
   window.addEventListener("hashchange", () => setHash(window.location.hash));
 
-  let hero: Hero = { archetype: null, powersets: [] };
-  if (hash) {
-    hero = build.fromBuffer(Buffer.from(hash.substring(1), "base64"));
-  }
+  const hero: Hero = useMemo(() => {
+    if (hash) {
+      return build.fromBuffer(Buffer.from(hash.substring(1), "base64"));
+    } else {
+      return { archetype: null, powersets: [] };
+    }
+  }, [hash]);
 
-  function setHero(updates: UpdateHero): void {
-    const updated = { ...hero, ...updates };
-    // Need to do some sort of validator to drop powers that don't match this at
-    const buf = build.toBuffer(updated);
-    window.location.href = "#" + buf.toString("base64");
-  }
+  const setHero = useCallback(
+    (updates: UpdateHero) => {
+      const updated = { ...hero, ...updates };
+      // Need to do some sort of validator to drop powers that don't match this at
+      // but that'd actually be better done on load as the hero is being examined
+      // from the avro that was loaded above in `if (hash)`
+      const buf = build.toBuffer(updated);
+      window.location.href = "#" + buf.toString("base64");
+    },
+    [hero],
+  );
 
   return [hero, setHero];
 }
