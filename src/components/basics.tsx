@@ -32,13 +32,7 @@ interface IBasics {
   setHero: any;
 }
 
-export default function Basics({
-  archetypes,
-  archetype_selected,
-  powersets,
-  powersets_selected,
-  setHero,
-}: IBasics) {
+export default function Basics({ archetypes, archetype_selected, powersets, powersets_selected, setHero }: IBasics) {
   return (
     <>
       <Grid container spacing={2}>

@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "data": "tsx ./reprocess.ts",
+    "data-old": "tsx ./reprocess.ts",
+    "data": "hygen city_of_data reprocess",
     "dev": "vite",
     "tsc": "tsc",
     "build": "tsc && vite build",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0 --fix",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0 --fix --ignore-pattern src/rules/data.ts",
     "preview": "vite preview",
     "precommit": "npm test",
     "prepare": "husky"
@@ -38,6 +39,7 @@
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.6",
     "husky": "^9.0.11",
+    "hygen": "^6.2.11",
     "typescript": "^5.2.2",
     "vite": "^5.2.0",
     "vite-plugin-node-polyfills": "^0.21.0"
