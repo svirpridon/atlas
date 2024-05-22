@@ -8,6 +8,7 @@
     "dev": "vite",
     "tsc": "tsc",
     "build": "tsc && vite build",
+    "fix": "eslint . --ext ts,tsx --fix",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "precommit": "npm test",
