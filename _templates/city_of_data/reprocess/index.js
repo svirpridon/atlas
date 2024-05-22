@@ -1,4 +1,16 @@
 module.exports = {
+  helpers: {
+    render: (path, data) => {
+      const fs = require('fs');
+      const ejs = require('ejs');
+      let template;
+      template = fs.readFileSync(path, "utf8");
+      template = template.replace(/^---\n(.*)\n---/g, "");
+
+      const output = ejs.render(template, data);
+      return output;
+    }
+  },
   params: ({ args }) => {
     const fs = require('fs');
     const last = (name) => name.toLowerCase().split(".").pop();
@@ -6,6 +18,7 @@ module.exports = {
     let merge = [];
     const skipPowerSets = [
       "pool.fitness",
+      "pool.gadgetry",
       "pool.utility_belt",
       "arachnos_soldiers.arachnos_soldier",
       "training_gadgets.training_and_gadgets",
@@ -24,7 +37,6 @@ module.exports = {
       for ([name, add, conflict] of merge) {
         if (index.name == name) {
           powers = [...powers, ...add.powers];
-          console.log(`Updating ${powers[0].full_name}'s requires to include !${conflict}`);
           powers[0].requires = `!${conflict}`;
         }
       }
@@ -75,6 +87,8 @@ module.exports = {
       ]
     );
 
+    const boosts = powersets("boosts");
+
     return {
       ...args,
       ...load("index.json"), // revision: "whatever"
@@ -82,6 +96,7 @@ module.exports = {
       epics: epics,
       pools: pools,
       main: [...new Set(main)],
+      boosts: boosts,
     }
   },
 }

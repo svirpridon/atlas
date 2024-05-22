@@ -21,7 +21,6 @@ export const powerset = avro.Type.forSchema({
     "fighting",
     "flight",
     "force_of_will",
-    "gadgetry",
     "invisibility",
     "leadership",
     "leaping",

@@ -176,15 +176,18 @@ export class Archetype implements ArchetectType {
 interface RulesetType {
   revision: string;
   archetypes: Map<string, Archetype>;
+  boosts: Map<string, PowerSet>;
 }
 
 export class Ruleset implements RulesetType {
   revision: string;
   archetypes: Map<string, Archetype>;
+  boosts: Map<string, PowerSet>;
 
-  constructor({ revision, archetypes }: RulesetType) {
+  constructor({ revision, archetypes, boosts }: RulesetType) {
     this.revision = revision;
     this.archetypes = archetypes;
+    this.boosts = boosts;
   }
 
   public forHero({ archetype, ...data }: Hero) {
