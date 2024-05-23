@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
@@ -31,6 +31,11 @@ export default function Builder() {
     () => ruleset.forHero(hero),
     [hero],
   );
+
+  useEffect(() => {
+    const [pri, sec, ] = powersets_selected;
+    document.title = `${pri?.display_name}/${sec?.display_name} ${archetype_selected?.display_name}`
+  });
 
   return (
     <>
