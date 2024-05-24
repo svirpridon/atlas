@@ -33,8 +33,8 @@ export default function Builder() {
   );
 
   useEffect(() => {
-    const [pri, sec, ] = powersets_selected;
-    document.title = `${pri?.display_name}/${sec?.display_name} ${archetype_selected?.display_name}`
+    const [pri, sec] = powersets_selected;
+    document.title = `${pri?.display_name}/${sec?.display_name} ${archetype_selected?.display_name}`;
   });
 
   return (

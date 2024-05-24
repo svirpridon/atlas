@@ -6,8 +6,18 @@ interface PowerType {
   display_name: string;
   icon: string;
   requires: string;
-  auto_issue: boolean;
+  auto_issue: string; // boolean;
   available_level: number;
+  accuracy: number;
+  range: number;
+  // What is range_secondary?
+  activation_time: number;
+  recharge_time: number;
+  endurance_cost: number;
+  boosts_allowed: string; // Array<string>;
+  allowed_boostset_cats: string; // Array<string>;
+  ignore_strength: string; // boolean;
+  strengths_disallowed: string; // Array<string>;
 }
 
 export class Power implements PowerType {
@@ -16,10 +26,36 @@ export class Power implements PowerType {
   display_name: string;
   icon: string;
   requires: string;
-  auto_issue: boolean;
+  auto_issue: string; // boolean;
   available_level: number;
+  accuracy: number;
+  range: number;
+  activation_time: number;
+  recharge_time: number;
+  endurance_cost: number;
+  boosts_allowed: string; // Array<string>;
+  allowed_boostset_cats: string; // Array<string>;
+  ignore_strength: string; // boolean;
+  strengths_disallowed: string; // Array<string>;
 
-  constructor({ name, full_name, display_name, icon, requires, auto_issue, available_level }: PowerType) {
+  constructor({
+    name,
+    full_name,
+    display_name,
+    icon,
+    requires,
+    auto_issue,
+    available_level,
+    accuracy,
+    range,
+    activation_time,
+    recharge_time,
+    endurance_cost,
+    boosts_allowed,
+    allowed_boostset_cats,
+    ignore_strength,
+    strengths_disallowed,
+  }: PowerType) {
     this.name = name;
     this.full_name = full_name;
     this.display_name = display_name;
@@ -27,6 +63,15 @@ export class Power implements PowerType {
     this.requires = requires;
     this.auto_issue = auto_issue;
     this.available_level = available_level;
+    this.accuracy = accuracy;
+    this.range = range;
+    this.activation_time = activation_time;
+    this.recharge_time = recharge_time;
+    this.endurance_cost = endurance_cost;
+    this.boosts_allowed = boosts_allowed;
+    this.allowed_boostset_cats = allowed_boostset_cats;
+    this.ignore_strength = ignore_strength;
+    this.strengths_disallowed = strengths_disallowed;
   }
 
   public availableAt(level: number): boolean {
@@ -35,6 +80,83 @@ export class Power implements PowerType {
 
   public tag_match(tag: string): boolean {
     return this.requires.includes(tag);
+  }
+}
+
+export class SingleTargetPower extends Power {}
+
+interface MultiTargetType extends PowerType {
+  max_targets_expression: string;
+  radius: number;
+}
+
+export class MultiTargetPower extends Power implements MultiTargetType {
+  max_targets_expression: string;
+  radius: number;
+
+  constructor({ max_targets_expression, radius, ...args }: MultiTargetType) {
+    super(args);
+    this.max_targets_expression = max_targets_expression;
+    this.radius = radius;
+  }
+}
+
+interface ConeType extends PowerType {
+  arc: number;
+}
+
+export class ConePower extends Power implements ConeType {
+  arc: number;
+
+  constructor({ arc, ...args }: ConeType) {
+    super(args);
+    this.arc = arc;
+  }
+}
+export class AreaPower extends Power {}
+export class LocationPower extends Power {
+  // radius for the entity it creates?
+  //
+  // Is this just an AreaPower that does
+  // a special lookup to the summoned
+  // entity to find the radius and damage
+  // it does, instead of it being directly
+  // listed?
+}
+
+interface ChainType extends PowerType {
+  chain_target_expr: string;
+  chain_delay: number;
+  chain_effect_expr: string;
+  chain_forks: string; // Array<number>;
+  chain_into_power_name: any;
+  chain_into_optional: any;
+}
+
+export class ChainPower extends Power implements ChainType {
+  chain_target_expr: string;
+  chain_delay: number;
+  chain_effect_expr: string;
+  chain_forks: string; // Array<number>;
+  chain_into_power_name: any;
+  chain_into_optional: any;
+
+  constructor({
+    chain_target_expr,
+    chain_delay,
+    chain_effect_expr,
+    chain_forks,
+    chain_into_power_name,
+    chain_into_optional,
+    ...args
+  }: ChainType) {
+    super(args);
+    this.chain_target_expr = chain_target_expr;
+    this.chain_delay = chain_delay;
+    this.chain_effect_expr = chain_effect_expr;
+    this.chain_forks = chain_forks;
+    this.chain_into_power_name = chain_into_power_name;
+    this.chain_into_optional = chain_into_optional;
   }
 }
 

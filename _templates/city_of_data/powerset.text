@@ -7,13 +7,13 @@
     powers: new Map<string, Power>([
 <%    ps.powers.forEach(function(power){ -%>
       ["<%- power.name %>", new Power({
-        name: "<%- power.name %>",
-        full_name: "<%- power.full_name %>",
-        display_name: "<%- power.display_name %>",
-        icon: "<%- power.icon %>",
-        requires: "<%- power.requires %>",
-        auto_issue: <%- power.auto_issue %>,
-        available_level: <%- power.available_level %>,
+<%      fields.forEach(function([field, is_str]){ -%>
+<%        if (is_str) { -%>
+        <%- field %>: "<%- power[field] %>",
+<%        } else { -%>
+        <%- field %>: <%- power[field] %>,
+<%        } -%>
+<%      }) -%>
       })],
 <%    }) -%>
     ]),

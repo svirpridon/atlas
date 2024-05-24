@@ -97,6 +97,24 @@ module.exports = {
       pools: pools,
       main: [...new Set(main)],
       boosts: boosts,
+      fields: [
+        ["name", true],
+        ["full_name", true],
+        ["display_name", true],
+        ["icon", true],
+        ["requires", true],
+        ["auto_issue", true],
+        ["available_level", false],
+        ["accuracy", false],
+        ["range", false],
+        ["activation_time", false],
+        ["recharge_time", false],
+        ["endurance_cost", false],
+        ["boosts_allowed", true],
+        ["allowed_boostset_cats", true],
+        ["ignore_strength", true],
+        ["strengths_disallowed", true]
+      ],
     }
   },
 }
