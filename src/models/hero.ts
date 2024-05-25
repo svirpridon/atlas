@@ -1,4 +1,11 @@
-import { Archetype, Power, PowerSet, Ruleset } from "../rules/ruleset.ts";
+import {
+  Archetype,
+  Power,
+  PowerSet,
+  PrimaryPowerSet,
+  SecondaryPowerSet,
+  Ruleset,
+} from "../rules/ruleset.ts";
 
 interface AvroSlot {
   power: string;
@@ -75,6 +82,27 @@ export class Hero {
     return this.powersets
       .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
       .filter((power: Power) => !this.powers.includes(power));
+  }
+
+  public get description(): string {
+    let desc = this.name || "Anonymous";
+    if (this.archetype instanceof Archetype) {
+      const sets = [this.primary?.display_name, this.secondary?.display_name];
+      desc += " (";
+      if (sets) {
+        desc += sets.join("/") + " ";
+      }
+      desc += `${this.archetype.display_name})`;
+    }
+    return desc;
+  }
+
+  public get primary(): null | PowerSet {
+    return this.powersets.find((powerset: PowerSet) => powerset instanceof PrimaryPowerSet) || null;
+  }
+
+  public get secondary(): null | PowerSet {
+    return this.powersets.find((powerset: PowerSet) => powerset instanceof SecondaryPowerSet) || null;
   }
 
   public powerCount(klass: any): number {

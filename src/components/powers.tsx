@@ -2,13 +2,8 @@ import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
+import { Hero } from "../models/hero.ts";
 import { Power } from "../rules/ruleset.ts";
-
-interface IPowers {
-  powers: Array<Power>;
-  powers_selected: Power[];
-  setHero: any;
-}
 
 function renderPower({ item }: { item: Power }) {
   return (
@@ -18,7 +13,12 @@ function renderPower({ item }: { item: Power }) {
   );
 }
 
-export default function Powers({ powers, powers_selected, setHero }: IPowers) {
+interface PowersType {
+  hero: Hero;
+  setHero: any;
+}
+
+export default function Powers({ hero, setHero }: PowersType) {
   // Powers should render the currently selected powers
   //   Each one exists to hang slots on
   //   And have a "delete" button
@@ -51,7 +51,7 @@ export default function Powers({ powers, powers_selected, setHero }: IPowers) {
               Index {index}: {power.display_name}
             </Grid>
             <Grid xs={1}>
-              <button onClick={() => setHero({ powers: powers_selected.toSpliced(index, 1).map((p) => p.name) })}>
+              <button onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}>
                 ❌
               </button>
             </Grid>
@@ -70,18 +70,18 @@ export default function Powers({ powers, powers_selected, setHero }: IPowers) {
       return;
     }
 
-    const reordered = reorder(powers_selected, result.source.index, result.destination.index);
+    const reordered = reorder(hero.powers, result.source.index, result.destination.index);
     setHero({ powers: reordered.map((value: Power) => value.name) });
   }
 
   return (
-    powers_selected && (
+    hero.powers && (
       <>
         <DragDropContext onDragEnd={onDragEnd}>
           <Droppable droppableId="list">
             {(provided) => (
               <div ref={provided.innerRef} {...provided.droppableProps}>
-                {powers_selected.map((power: Power, index: number) => (
+                {hero.powers.map((power: Power, index: number) => (
                   <Power power={power} index={index} key={power.name} />
                 ))}
                 {provided.placeholder}
@@ -89,14 +89,14 @@ export default function Powers({ powers, powers_selected, setHero }: IPowers) {
             )}
           </Droppable>
         </DragDropContext>
-        {powers && (
+        {hero.availablePowers && (
           <Grid container spacing={2}>
             <Grid xs={12}>
               <DropdownList
                 // filter me for pick's config...
-                data={powers}
+                data={hero.availablePowers}
                 filter="contains"
-                onChange={(value) => setHero({ powers: [...powers_selected, value].map((p) => p.name) })}
+                onChange={(value) => setHero({ powers: [...hero.powers, value].map((p) => p.name) })}
                 placeholder="Add power to build..."
                 renderListItem={renderPower}
                 renderValue={renderPower}

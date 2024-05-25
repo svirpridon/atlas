@@ -1,9 +1,11 @@
-// import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { build } from "./avro/build.ts";
+import { AvroHero, Hero } from "./models/hero.ts";
+import { ruleset } from "./rules/data.ts";
 
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
-
-import { useHero } from "./useHero.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -23,26 +25,44 @@ import { useHero } from "./useHero.ts";
 //
 // Might be reasonable to use getters and setters to store string values via the
 // avro enums using avro_enum.symbols[idx] and avro_enum.symbols.indexOf("str")
-export default function Builder() {
-  const [hero, setHero] = useHero();
 
-  /*
-  useEffect(() => {
-    const [pri, sec] = powersets_selected;
-    document.title = `${pri?.display_name}/${sec?.display_name} ${archetype_selected?.display_name}`;
-  });
-  /* */
+export default function Builder() {
+  const [hash, setHash] = useState<string>(window.location.hash);
+  window.addEventListener("hashchange", () => setHash(window.location.hash));
+
+  const hero: Hero = useMemo(() => {
+    if (hash) {
+      const data = Buffer.from(hash.substring(1), "base64");
+      const hero: AvroHero = build.fromBuffer(data);
+      return new Hero(ruleset, hero);
+    } else {
+      return new Hero(ruleset, {
+        name: "",
+        archetype: null,
+        powersets: [],
+        powers: [],
+        slots: [],
+      });
+    }
+  }, [hash]);
+
+  const setHero = useCallback(
+    (updates: Partial<AvroHero>) => {
+      console.log("setHero");
+      console.log(updates);
+      const updated = { ...hero.serialize(), ...updates };
+      const buf = build.toBuffer(updated);
+      window.location.href = "#" + buf.toString("base64");
+    },
+    [hero],
+  );
+
+  useEffect(() => { document.title = hero.description; }, [hero]);
 
   return (
     <>
-      <Basics
-        archetypes={hero.availableArchetypes}
-        archetype_selected={hero.archetype}
-        powersets={hero.availablePowerSets}
-        powersets_selected={hero.powersets}
-        setHero={setHero}
-      />
-      <Powers powers={hero.availablePowers} powers_selected={hero.powers} setHero={setHero} />
+      <Basics hero={hero} setHero={setHero} />
+      <Powers hero={hero} setHero={setHero} />
     </>
   );
 }
