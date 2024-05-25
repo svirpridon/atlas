@@ -1,10 +1,9 @@
-import { useEffect, useMemo } from "react";
+// import { useEffect } from "react";
 
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
 
-import { useHero } from "./hero.ts";
-import { ruleset } from "./rules/data.ts";
+import { useHero } from "./useHero.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -27,26 +26,23 @@ import { ruleset } from "./rules/data.ts";
 export default function Builder() {
   const [hero, setHero] = useHero();
 
-  const { archetypes, archetype_selected, powersets, powersets_selected, powers, powers_selected } = useMemo(
-    () => ruleset.forHero(hero),
-    [hero],
-  );
-
+  /*
   useEffect(() => {
     const [pri, sec] = powersets_selected;
     document.title = `${pri?.display_name}/${sec?.display_name} ${archetype_selected?.display_name}`;
   });
+  /* */
 
   return (
     <>
       <Basics
-        archetypes={archetypes}
-        archetype_selected={archetype_selected}
-        powersets={powersets}
-        powersets_selected={powersets_selected}
+        archetypes={hero.availableArchetypes}
+        archetype_selected={hero.archetype}
+        powersets={hero.availablePowerSets}
+        powersets_selected={hero.powersets}
         setHero={setHero}
       />
-      <Powers powers={powers} powers_selected={powers_selected} setHero={setHero} />
+      <Powers powers={hero.availablePowers} powers_selected={hero.powers} setHero={setHero} />
     </>
   );
 }

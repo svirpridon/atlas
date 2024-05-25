@@ -68339,7 +68339,7 @@ const boosts = new Map<string, PowerSet>([
   })],
 ])
 ;
-const pools = new Map<string, PoolPowerSet>([
+const pools = new Map<string, PowerSet>([
   ["experimentation", new PoolPowerSet({
     name: "experimentation",
     full_name: "Pool.Experimentation",
@@ -69632,7 +69632,7 @@ const pools = new Map<string, PoolPowerSet>([
   })],
 ])
 ;
-const epics = new Map<string, EpicPowerSet>([
+const epics = new Map<string, PowerSet>([
   ["arctic_mastery", new EpicPowerSet({
     name: "arctic_mastery",
     full_name: "Epic.Ice_Mastery",
@@ -77498,7 +77498,8 @@ const archetypes = new Map<string, Archetype>([
     name: "arachnos_soldier",
     display_name: "Arachnos Soldier",
     icon: "v_archetypeicon_arachnos_soldier.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["bane_spider_soldier", new PrimaryPowerSet({
     name: "bane_spider_soldier",
     full_name: "Arachnos_Soldiers.Bane_Spider_Soldier",
@@ -78163,7 +78164,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["bane_spider_training", new SecondaryPowerSet({
     name: "bane_spider_training",
     full_name: "Training_Gadgets.Bane_Spider_Training",
@@ -78612,18 +78613,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Arachnos_Soldier"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Arachnos_Soldier"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["arachnos_widow", new Archetype({
     name: "arachnos_widow",
     display_name: "Arachnos Widow",
     icon: "v_archetypeicon_arachnos_widow.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["fortunata_training", new PrimaryPowerSet({
     name: "fortunata_training",
     full_name: "Widow_Training.Fortunata_Training",
@@ -79216,7 +79219,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["fortunata_teamwork", new SecondaryPowerSet({
     name: "fortunata_teamwork",
     full_name: "Teamwork.Fortunata_Teamwork",
@@ -79719,18 +79722,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Arachnos_Widow"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Arachnos_Widow"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["blaster", new Archetype({
     name: "blaster",
     display_name: "Blaster",
     icon: "archetypeicon_blaster.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["archery", new PrimaryPowerSet({
     name: "archery",
     full_name: "Blaster_Ranged.Archery",
@@ -82340,7 +82345,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["darkness_manipulation", new SecondaryPowerSet({
     name: "darkness_manipulation",
     full_name: "Blaster_Support.Darkness_Manipulation",
@@ -84896,18 +84901,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Blaster"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Blaster"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["brute", new Archetype({
     name: "brute",
     display_name: "Brute",
     icon: "v_archetypeicon_brute.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["battle_axe", new PrimaryPowerSet({
     name: "battle_axe",
     full_name: "Brute_Melee.Battle_Axe",
@@ -88682,7 +88689,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["bio_organic_armor", new SecondaryPowerSet({
     name: "bio_organic_armor",
     full_name: "Brute_Defense.Bio_Armor",
@@ -90954,18 +90961,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Brute"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Brute"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["controller", new Archetype({
     name: "controller",
     display_name: "Controller",
     icon: "archetypeicon_controller.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["arsenal_control", new PrimaryPowerSet({
     name: "arsenal_control",
     full_name: "Controller_Control.Arsenal_Control",
@@ -93014,7 +93023,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["cold_domination", new SecondaryPowerSet({
     name: "cold_domination",
     full_name: "Controller_Buff.Cold_Domination",
@@ -95721,18 +95730,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Controller"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Controller"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["corruptor", new Archetype({
     name: "corruptor",
     display_name: "Corruptor",
     icon: "v_archetypeicon_corruptor.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["archery", new PrimaryPowerSet({
     name: "archery",
     full_name: "Corruptor_Ranged.Archery",
@@ -98342,7 +98353,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["cold_domination", new SecondaryPowerSet({
     name: "cold_domination",
     full_name: "Corruptor_Buff.Cold_Domination",
@@ -101049,18 +101060,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Corruptor"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Corruptor"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["defender", new Archetype({
     name: "defender",
     display_name: "Defender",
     icon: "archetypeicon_defender.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["cold_domination", new PrimaryPowerSet({
     name: "cold_domination",
     full_name: "Defender_Buff.Cold_Domination",
@@ -103767,7 +103780,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["archery", new SecondaryPowerSet({
     name: "archery",
     full_name: "Defender_Ranged.Archery",
@@ -106377,18 +106390,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Defender"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Defender"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["dominator", new Archetype({
     name: "dominator",
     display_name: "Dominator",
     icon: "v_archetypeicon_dominator.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["arsenal_control", new PrimaryPowerSet({
     name: "arsenal_control",
     full_name: "Dominator_Control.Arsenal_Control",
@@ -108437,7 +108452,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["arsenal_assault", new SecondaryPowerSet({
     name: "arsenal_assault",
     full_name: "Dominator_Assault.Arsenal_Assault",
@@ -110637,18 +110652,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Dominator"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Dominator"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["mastermind", new Archetype({
     name: "mastermind",
     display_name: "Mastermind",
     icon: "v_archetypeicon_mastermind.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["beast_mastery", new PrimaryPowerSet({
     name: "beast_mastery",
     full_name: "Mastermind_Summon.Beast_Mastery",
@@ -111834,7 +111851,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["cold_domination", new SecondaryPowerSet({
     name: "cold_domination",
     full_name: "Mastermind_Buff.Cold_Domination",
@@ -114541,18 +114558,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Mastermind"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Mastermind"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["peacebringer", new Archetype({
     name: "peacebringer",
     display_name: "Peacebringer",
     icon: "archetypeicon_peacebringer.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["luminous_blast", new PrimaryPowerSet({
     name: "luminous_blast",
     full_name: "Peacebringer_Offensive.Luminous_Blast",
@@ -114886,7 +114905,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["luminous_aura", new SecondaryPowerSet({
     name: "luminous_aura",
     full_name: "Peacebringer_Defensive.Luminous_Aura",
@@ -115292,18 +115311,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Peacebringer"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Peacebringer"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["scrapper", new Archetype({
     name: "scrapper",
     display_name: "Scrapper",
     icon: "archetypeicon_scrapper.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["battle_axe", new PrimaryPowerSet({
     name: "battle_axe",
     full_name: "Scrapper_Melee.Battle_Axe",
@@ -118909,7 +118930,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["bio_organic_armor", new SecondaryPowerSet({
     name: "bio_organic_armor",
     full_name: "Scrapper_Defense.Bio_Armor",
@@ -121350,18 +121371,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Scrapper"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Scrapper"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["sentinel", new Archetype({
     name: "sentinel",
     display_name: "Sentinel",
     icon: "archetypeicon_sentinel.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["archery", new PrimaryPowerSet({
     name: "archery",
     full_name: "Sentinel_Ranged.Archery",
@@ -123971,7 +123994,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["bio_organic_armor", new SecondaryPowerSet({
     name: "bio_organic_armor",
     full_name: "Sentinel_Defense.Bio_Armor",
@@ -126261,18 +126284,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Sentinel"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Sentinel"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["stalker", new Archetype({
     name: "stalker",
     display_name: "Stalker",
     icon: "v_archetypeicon_stalker.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["brawling", new PrimaryPowerSet({
     name: "brawling",
     full_name: "Stalker_Melee.Street_Justice",
@@ -129317,7 +129342,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["bio_organic_armor", new SecondaryPowerSet({
     name: "bio_organic_armor",
     full_name: "Stalker_Defense.Bio_Armor",
@@ -131758,18 +131783,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Stalker"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Stalker"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["tanker", new Archetype({
     name: "tanker",
     display_name: "Tanker",
     icon: "archetypeicon_tanker.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["bio_organic_armor", new PrimaryPowerSet({
     name: "bio_organic_armor",
     full_name: "Tanker_Defense.Bio_Armor",
@@ -133703,7 +133730,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["battle_axe", new SecondaryPowerSet({
     name: "battle_axe",
     full_name: "Tanker_Melee.Battle_Axe",
@@ -137478,18 +137505,20 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Tanker"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Tanker"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
   ["warshade", new Archetype({
     name: "warshade",
     display_name: "Warshade",
     icon: "archetypeicon_warshade.png",
-primaries: new Map<string, PrimaryPowerSet>([
+    powersets: new Map<string, PowerSet>([
+      ...new Map<string, PowerSet>([
   ["umbral_blast", new PrimaryPowerSet({
     name: "umbral_blast",
     full_name: "Warshade_Offensive.Umbral_Blast",
@@ -137823,7 +137852,7 @@ primaries: new Map<string, PrimaryPowerSet>([
   })],
 ])
 ,
-secondaries: new Map<string, SecondaryPowerSet>([
+      ...new Map<string, PowerSet>([
   ["umbral_aura", new SecondaryPowerSet({
     name: "umbral_aura",
     full_name: "Warshade_Defensive.Umbral_Aura",
@@ -138211,12 +138240,13 @@ secondaries: new Map<string, SecondaryPowerSet>([
   })],
 ])
 ,
-    epics: new Map<string, EpicPowerSet>(
-      [...epics.values()].filter(
-        (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Warshade"))
-      ).map((epic) => [epic.name, epic])
-    ),
-    pools: pools,
+      ...new Map<string, EpicPowerSet>(
+        [...epics.values()].filter(
+          (epic) => [...epic.powers.values()].some((power) => power.requires.includes("$archetype == @Class_Warshade"))
+        ).map((epic) => [epic.name, epic])
+      ),
+      ...pools,
+    ]),
   })],
 ]);
 

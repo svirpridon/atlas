@@ -16,7 +16,7 @@ const slot = avro.Type.forSchema({
     // What level is the enhancement
     { name: "level", type: "int" },
     // What is the relative level; eg 50+5 for IOs
-    { name: "relativelevel", type: "int" },
+    { name: "relativeLevel", type: "int" },
   ],
 });
 
@@ -24,6 +24,7 @@ export const build = avro.Type.forSchema({
   name: "build",
   type: "record",
   fields: [
+    { name: "name", type: "string", default: "" },
     { name: "archetype", type: archetype },
 
     // All powersets go here. They will get split out by the useHero code.

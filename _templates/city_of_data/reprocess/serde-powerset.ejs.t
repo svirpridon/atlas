@@ -1,5 +1,5 @@
 ---
-to: src/serde/powerset.ts
+to: src/avro/powerset.ts
 ---
 
 import avro from "avsc";

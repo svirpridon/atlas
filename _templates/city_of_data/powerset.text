@@ -1,4 +1,4 @@
-<%- variable %> new Map<string, <%- klass %>>([
+new Map<string, PowerSet>([
 <% data.forEach(function(ps){ -%>
   ["<%- ps.name.toLowerCase() %>", new <%- klass %>({
     name: "<%- ps.name.toLowerCase() %>",
