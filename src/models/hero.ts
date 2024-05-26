@@ -1,11 +1,4 @@
-import {
-  Archetype,
-  Power,
-  PowerSet,
-  PrimaryPowerSet,
-  SecondaryPowerSet,
-  Ruleset,
-} from "../rules/ruleset.ts";
+import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules/ruleset.ts";
 
 interface AvroSlot {
   power: string;
@@ -55,7 +48,9 @@ export class Hero {
     }
     if (this.archetype instanceof Archetype) {
       // This sorts the selected powersets as pri->sec->epic->pool
-      this.powersets = this.availablePowerSets.filter((powerset: PowerSet) => powersets.includes(powerset.name));
+      this.powersets = [...this.archetype.powersets.values()].filter((powerset: PowerSet) =>
+        powersets.includes(powerset.name),
+      );
       // This maintains the power selection order from the build
       this.powers = powers.map((name: string) => this.archetype!.powers.get(name) as Power);
       this.slots = slots.map((data: AvroSlot) => new Slot(this.archetype!, data));
@@ -72,7 +67,7 @@ export class Hero {
 
   public get availablePowerSets(): Array<PowerSet> {
     if (this.archetype instanceof Archetype) {
-      return [...this.archetype.powersets.values()];
+      return [...this.archetype.powersets.values()].filter((powerset: PowerSet) => powerset.compatible(this.powersets));
     } else {
       return [];
     }

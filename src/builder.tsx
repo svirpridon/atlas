@@ -57,7 +57,9 @@ export default function Builder() {
     [hero],
   );
 
-  useEffect(() => { document.title = hero.description; }, [hero]);
+  useEffect(() => {
+    document.title = hero.description;
+  }, [hero]);
 
   return (
     <>
