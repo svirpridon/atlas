@@ -1,4 +1,5 @@
 import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules/ruleset.ts";
+import { evaluate } from "../rules/requires.ts";
 
 interface AvroSlot {
   power: string;
@@ -37,6 +38,7 @@ export class Hero {
   readonly powersets: Array<PowerSet>;
   readonly powers: Array<Power>;
   readonly slots: Array<Slot>;
+  [key: string]: any;
 
   constructor(rules: Ruleset, { name, archetype, powersets, powers, slots }: AvroHero) {
     this.rules = rules;
@@ -67,16 +69,49 @@ export class Hero {
 
   public get availablePowerSets(): Array<PowerSet> {
     if (this.archetype instanceof Archetype) {
-      return [...this.archetype.powersets.values()].filter((powerset: PowerSet) => powerset.compatible(this.powersets));
+      const isAvailable = evaluate(this);
+
+      return [...this.archetype.powersets.values()].filter((powerset: PowerSet) => {
+        // Anything we already picked qualifies
+        if (this.powersets.includes(powerset)) {
+          return true;
+        }
+
+        // Limit the number of picks withing a category
+        const picked = this.powersets.filter((picked: PowerSet) => picked.category === powerset.category);
+        if (picked.length >= powerset.maxSelected) {
+          return false;
+        }
+
+        // Find the character creation powers of the powerset -- do any conflict with a selected set?
+        const first = [...powerset.powers.values()].filter((power: Power) => power.availableAt(0));
+        if (first.some((power: Power) => !isAvailable(power))) {
+          return false;
+        }
+
+        return true;
+      });
     } else {
       return [];
     }
   }
 
   public get availablePowers(): Array<Power> {
-    return this.powersets
-      .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
-      .filter((power: Power) => !this.powers.includes(power));
+    if (this.archetype instanceof Archetype) {
+      // Should this filter down to what powers can be picked based on what has been picked?
+      // Or should it be left open and just handle it with validations to flag powers that
+      // are not supported by the build?
+      //
+      // Probably it should be the latter, but for now this filters availability.
+      const isAvailable = evaluate(this);
+      return this.powersets
+        .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
+        .filter((power: Power) => {
+          return !this.powers.includes(power) && isAvailable(power);
+        });
+    } else {
+      return [];
+    }
   }
 
   public get description(): string {
@@ -100,16 +135,8 @@ export class Hero {
     return this.powersets.find((powerset: PowerSet) => powerset instanceof SecondaryPowerSet) || null;
   }
 
-  public powerCount(klass: any): number {
-    return this.powers.filter((power: Power) => power instanceof klass).length;
-  }
-
-  public get powerTags(): Array<string> {
-    // Include the powerset and power tags
-    return [
-      ...this.powersets.map((powerset: PowerSet) => powerset.tag),
-      ...this.powers.map((power: Power) => power.tag),
-    ];
+  public powersByType(type: string): Array<Power> {
+    return this.powers.filter((power: Power) => power.type === type);
   }
 
   public serialize(): AvroHero {
@@ -120,5 +147,12 @@ export class Hero {
       powers: this.powers.map((power: Power) => power.name),
       slots: [],
     };
+  }
+
+  public get tags(): Array<string> {
+    return [
+      ...this.powersets.map((powerset: PowerSet) => powerset.tag),
+      ...this.powers.map((power: Power) => power.tag),
+    ];
   }
 }

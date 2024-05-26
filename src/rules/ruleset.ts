@@ -4,6 +4,7 @@
 // reflection means specify the parameters once
 
 interface PowerType {
+  type: string;
   name: string;
   full_name: string;
   display_name: string;
@@ -24,6 +25,7 @@ interface PowerType {
 }
 
 export class Power implements PowerType {
+  type: string;
   name: string;
   full_name: string;
   display_name: string;
@@ -42,6 +44,7 @@ export class Power implements PowerType {
   strengths_disallowed: string; // Array<string>;
 
   constructor({
+    type,
     name,
     full_name,
     display_name,
@@ -59,6 +62,7 @@ export class Power implements PowerType {
     ignore_strength,
     strengths_disallowed,
   }: PowerType) {
+    this.type = type;
     this.name = name;
     this.full_name = full_name;
     this.display_name = display_name;
@@ -78,15 +82,11 @@ export class Power implements PowerType {
   }
 
   public availableAt(level: number): boolean {
-    return !this.auto_issue && this.available_level <= level;
+    return !(this.auto_issue === "true") && this.available_level <= level;
   }
 
   public get tag(): string {
     return this.full_name;
-  }
-
-  public tag_match(tag: string): boolean {
-    return this.requires.includes(tag);
   }
 }
 
@@ -197,29 +197,6 @@ export class PowerSet implements PowerSetType {
 
   public get maxSelected(): number {
     return 1;
-  }
-
-  public compatible(picks: Array<PowerSet>): boolean {
-    // If this is in the picks, it is obviously compatible
-    if (picks.includes(this)) {
-      return true;
-    }
-
-    // Is this category (eg, Primary) out of picks?
-    const category = picks.filter((ps) => ps.category == this.category);
-    if (category.length >= this.maxSelected) {
-      return false;
-    }
-
-    // If not, do any powers in a chosen set conflict with another set?
-    return !picks
-      .flatMap((ps) => [...ps.powers.values()])
-      .some(
-        // A bit gross, this doesn't look for a negative because
-        // shield has requires `!(a || b || c)` so we'd need to
-        // actually evaluate the expression.
-        (power) => power.tag_match(this.full_name),
-      );
   }
 }
 
