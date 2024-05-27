@@ -2,8 +2,8 @@ import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
 import Multiselect from "react-widgets/Multiselect";
 
-import { Hero } from "../models/hero.ts";
-import { Archetype, PowerSet } from "../rules/ruleset.ts";
+import { Hero } from "../models";
+import { Archetype, PowerSet } from "../rules";
 
 function renderArchetype({ item }: { item: Archetype }) {
   // The image should just be inlined into Archetype and used from there

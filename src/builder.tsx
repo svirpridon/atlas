@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deflate, inflate } from "pako";
 
-import { build } from "./avro/build.ts";
-import { AvroHero, Hero } from "./models/hero.ts";
-import { ruleset } from "./rules/data.ts";
+import { build } from "./avro";
+import { AvroHero, Hero } from "./models";
+import { ruleset } from "./data";
 
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";

@@ -1,4 +1,4 @@
-import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules/ruleset.ts";
+import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
 import { evaluate } from "../rules/requires.ts";
 
 interface AvroSlot {

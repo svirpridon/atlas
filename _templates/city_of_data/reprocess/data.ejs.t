@@ -1,5 +1,5 @@
 ---
-to: src/rules/data.ts
+to: src/data/index.ts
 ---
 
 // @generated
@@ -13,7 +13,7 @@ import {
   EpicPowerSet,
   PoolPowerSet,
   Power,
-} from "./ruleset.ts";
+} from "../rules";
 
 const boosts = <%- include(`${templates}/city_of_data/powerset.text`, {klass: "PowerSet", data: boosts, type: "Enhancement"}); %>;
 const pools = <%- include(`${templates}/city_of_data/powerset.text`, {klass: "PoolPowerSet", data: pools, type: "Pool"}); %>;

@@ -9,7 +9,7 @@ import {
   EpicPowerSet,
   PoolPowerSet,
   Power,
-} from "./ruleset.ts";
+} from "../rules";
 
 const boosts = new Map<string, PowerSet>([
   ["attuned_achilles_heel_a", new PowerSet({

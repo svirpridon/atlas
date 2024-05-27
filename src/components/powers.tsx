@@ -2,8 +2,8 @@ import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
-import { Hero, Slot } from "../models/hero.ts";
-import { Power } from "../rules/ruleset.ts";
+import { Hero, Slot } from "../models";
+import { Power } from "../rules";
 
 function renderPower({ item }: { item: Power }) {
   return (

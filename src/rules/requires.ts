@@ -1,7 +1,7 @@
 import * as ohm from "ohm-js";
 
-import { Power } from "./ruleset.ts";
-import { Hero } from "../models/hero.ts";
+import { Power } from "./powers.ts";
+import { Hero } from "../models";
 
 export const requires = ohm.grammar(String.raw`
   Requires {
