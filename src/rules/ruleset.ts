@@ -3,6 +3,8 @@
 // load the city of data into the classes using reflection if possible
 // reflection means specify the parameters once
 
+import { Cacheable } from "typescript-cacheable";
+
 interface PowerType {
   type: string;
   name: string;
@@ -244,16 +246,17 @@ export class Archetype implements ArchetectType {
   display_name: string;
   icon: string;
   powersets: Map<string, PowerSet>;
-  powers: Map<string, Power>;
 
   constructor({ name, display_name, icon, powersets }: ArchetectType) {
     this.name = name;
     this.display_name = display_name;
     this.icon = icon;
     this.powersets = powersets;
-    // FIXME: do all powers within an at have unique names? Or do I need to store fullnames?
-    // if I had to store fullnames you can't flip between a tank and brute.
-    this.powers = new Map<string, Power>([...powersets.values()].flatMap((powerset: PowerSet) => [...powerset.powers]));
+  }
+
+  @Cacheable()
+  public get powers(): Map<string, Power> {
+    return new Map<string, Power>([...this.powersets.values()].flatMap((powerset: PowerSet) => [...powerset.powers]));
   }
 }
 
@@ -272,5 +275,9 @@ export class Ruleset implements RulesetType {
     this.revision = revision;
     this.archetypes = archetypes;
     this.boosts = boosts;
+  }
+
+  public get allBoosts(): Array<Power> {
+    return [...this.boosts.values()].flatMap((boost: PowerSet) => [...boost.powers.values()]);
   }
 }

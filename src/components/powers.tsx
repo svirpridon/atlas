@@ -37,8 +37,6 @@ export default function Powers({ hero, setHero }: PowersType) {
   };
 
   function Enhancement({ slot }: any) {
-    console.log(`Enhancment was passed`);
-    console.log(slot);
     return `${slot.enhancement}(${slot.level})`;
   }
 
@@ -64,8 +62,6 @@ export default function Powers({ hero, setHero }: PowersType) {
 
   function Power({ power, index }: any) {
     const slots = hero.slots.filter((slot: Slot) => slot.power === power);
-    console.log(`Rendering ${power.name} have slots`);
-    console.log(slots);
 
     return (
       <Draggable draggableId={power.name} index={index}>

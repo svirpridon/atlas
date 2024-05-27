@@ -1,6 +1,5 @@
 import avro from "avsc";
 
-// eslint-disable-next-line  @typescript-eslint/no-unused-vars
 import { archetype } from "./archetype.ts";
 // import { enhancement } from "./enchnacement.ts";
 import { powerset } from "./powerset.ts";
@@ -26,7 +25,7 @@ export const build = avro.Type.forSchema({
   type: "record",
   fields: [
     { name: "name", type: "string", default: "" },
-    { name: "archetype", type: ["null", "archetype"], default: null },
+    { name: "archetype", type: ["null", archetype as any], default: null },
 
     // All powersets go here. They will get split out by the useHero code.
     {
