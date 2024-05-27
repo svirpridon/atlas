@@ -34,7 +34,10 @@ export default function Basics({ hero, setHero }: BasicsType) {
   return (
     <>
       <Grid container spacing={2}>
-        <Grid xs={12} sm={5} md={3} lg={3} xl={2}>
+        <Grid xs={12} sm={6}>
+          <input onChange={(e) => setHero({ name: e.target.value })} maxLength={20} value={hero.name} />
+        </Grid>
+        <Grid xs={12} sm={6}>
           <DropdownList
             data={hero.availableArchetypes}
             filter="contains"
@@ -46,7 +49,7 @@ export default function Basics({ hero, setHero }: BasicsType) {
             value={hero.archetype}
           />
         </Grid>
-        <Grid xs={12} sm={7} md={9} lg={9} xl={10}>
+        <Grid xs={12}>
           <Multiselect
             data={hero.availablePowerSets}
             filter="contains"

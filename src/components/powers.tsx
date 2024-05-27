@@ -2,7 +2,7 @@ import Grid from "@mui/material/Unstable_Grid2";
 import DropdownList from "react-widgets/DropdownList";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
-import { Hero } from "../models/hero.ts";
+import { Hero, Slot } from "../models/hero.ts";
 import { Power } from "../rules/ruleset.ts";
 
 function renderPower({ item }: { item: Power }) {
@@ -36,7 +36,37 @@ export default function Powers({ hero, setHero }: PowersType) {
     return result;
   };
 
+  function Enhancement({ slot }: any) {
+    console.log(`Enhancment was passed`);
+    console.log(slot);
+    return `${slot.enhancement}(${slot.level})`;
+  }
+
+  function AddEnhancement({ power }: any) {
+    return (
+      <DropdownList
+        data={[...hero.rules.boosts.values()]}
+        filter="contains"
+        onChange={(value) =>
+          setHero({
+            slots: [
+              ...hero.slots.map((slot: Slot) => slot.serialize()),
+              { power: power.name, enhancement: value ? 0 : 0, level: 0, relativeLevel: 0 },
+            ],
+          })
+        }
+        placeholder="Add enhancement..."
+        textField="display_name"
+        value={null}
+      />
+    );
+  }
+
   function Power({ power, index }: any) {
+    const slots = hero.slots.filter((slot: Slot) => slot.power === power);
+    console.log(`Rendering ${power.name} have slots`);
+    console.log(slots);
+
     return (
       <Draggable draggableId={power.name} index={index}>
         {(provided) => (
@@ -47,8 +77,14 @@ export default function Powers({ hero, setHero }: PowersType) {
             {...provided.draggableProps}
             {...provided.dragHandleProps}
           >
-            <Grid xs={11}>
+            <Grid xs={4}>
               Index {index}: {power.display_name}
+            </Grid>
+            <Grid xs={7}>
+              {slots.map((slot, index) => (
+                <Enhancement slot={slot} key={index} />
+              ))}
+              {slots.length < 6 ? <AddEnhancement power={power} /> : null}
             </Grid>
             <Grid xs={1}>
               <button onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}>

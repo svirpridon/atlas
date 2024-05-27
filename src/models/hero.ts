@@ -8,7 +8,7 @@ interface AvroSlot {
   relativeLevel: number;
 }
 
-class Slot {
+export class Slot {
   power: Power;
   enhancement: number; // eventually an object from the ruleset
   level: number;
@@ -19,6 +19,15 @@ class Slot {
     this.enhancement = enhancement;
     this.level = level;
     this.relativeLevel = relativeLevel;
+  }
+
+  public serialize(): AvroSlot {
+    return {
+      power: this.power.name,
+      enhancement: this.enhancement,
+      level: this.level,
+      relativeLevel: this.relativeLevel,
+    };
   }
 }
 
@@ -145,7 +154,7 @@ export class Hero {
       archetype: this.archetype ? this.archetype.name : null,
       powersets: this.powersets.map((powerset: PowerSet) => powerset.name),
       powers: this.powers.map((power: Power) => power.name),
-      slots: [],
+      slots: this.slots.map((slot: Slot) => slot.serialize()),
     };
   }
 

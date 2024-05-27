@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { deflate, inflate } from "pako";
 
 import { build } from "./avro/build.ts";
 import { AvroHero, Hero } from "./models/hero.ts";
@@ -33,7 +34,7 @@ export default function Builder() {
   const hero: Hero = useMemo(() => {
     if (hash) {
       const data = Buffer.from(hash.substring(1), "base64");
-      const hero: AvroHero = build.fromBuffer(data);
+      const hero: AvroHero = build.fromBuffer(Buffer.from(inflate(data)));
       return new Hero(ruleset, hero);
     } else {
       return new Hero(ruleset, {
@@ -51,7 +52,7 @@ export default function Builder() {
       console.log("setHero");
       console.log(updates);
       const updated = { ...hero.serialize(), ...updates };
-      const buf = build.toBuffer(updated);
+      const buf = Buffer.from(deflate(build.toBuffer(updated)));
       window.location.href = "#" + buf.toString("base64");
     },
     [hero],
