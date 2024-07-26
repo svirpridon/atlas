@@ -11,9 +11,6 @@ import Powers from "./components/powers.tsx";
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
 //
-// Libraries I picked:
-// * import pako from "pako"; // for compression, if needed
-//
 // City of Heroes validation rules
 // * https://homecoming.wiki/wiki/Leveling_Chart
 // * https://homecoming.wiki/wiki/Enhancements
@@ -26,6 +23,11 @@ import Powers from "./components/powers.tsx";
 //
 // Might be reasonable to use getters and setters to store string values via the
 // avro enums using avro_enum.symbols[idx] and avro_enum.symbols.indexOf("str")
+//
+// There should be an encoding version in the URL. Then if the encoding
+// ever needs to change, a new version can be rolled out and migrated from
+// the old encoding to the new encoding. Doing so would require maintaining
+// the old encoding forever, or abandoning saved links which is a bit annoying.
 
 export default function Builder() {
   const [hash, setHash] = useState<string>(window.location.hash);

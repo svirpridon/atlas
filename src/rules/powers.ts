@@ -1,82 +1,25 @@
 // import { Cacheable } from "typescript-cacheable";
 
-interface PowerType {
-  type: string;
-  name: string;
-  full_name: string;
-  display_name: string;
-  icon: string;
-  requires: string;
-  auto_issue: string; // boolean;
-  available_level: number;
-  accuracy: number;
-  range: number;
-  // What is range_secondary?
-  activation_time: number;
-  recharge_time: number;
-  endurance_cost: number;
-  boosts_allowed: string; // Array<string>;
-  allowed_boostset_cats: string; // Array<string>;
-  ignore_strength: string; // boolean;
-  strengths_disallowed: string; // Array<string>;
-}
-
-export class Power implements PowerType {
-  type: string;
-  name: string;
-  full_name: string;
-  display_name: string;
-  icon: string;
-  requires: string;
-  auto_issue: string; // boolean;
-  available_level: number;
-  accuracy: number;
-  range: number;
-  activation_time: number;
-  recharge_time: number;
-  endurance_cost: number;
-  boosts_allowed: string; // Array<string>; // TODO load and filter the boosts
-  allowed_boostset_cats: string; // Array<string>; // TODO load and filter the sets
-  ignore_strength: string; // boolean;
-  strengths_disallowed: string; // Array<string>;
-
-  constructor({
-    type,
-    name,
-    full_name,
-    display_name,
-    icon,
-    requires,
-    auto_issue,
-    available_level,
-    accuracy,
-    range,
-    activation_time,
-    recharge_time,
-    endurance_cost,
-    boosts_allowed,
-    allowed_boostset_cats,
-    ignore_strength,
-    strengths_disallowed,
-  }: PowerType) {
-    this.type = type;
-    this.name = name;
-    this.full_name = full_name;
-    this.display_name = display_name;
-    this.icon = icon;
-    this.requires = requires;
-    this.auto_issue = auto_issue;
-    this.available_level = available_level;
-    this.accuracy = accuracy;
-    this.range = range;
-    this.activation_time = activation_time;
-    this.recharge_time = recharge_time;
-    this.endurance_cost = endurance_cost;
-    this.boosts_allowed = boosts_allowed;
-    this.allowed_boostset_cats = allowed_boostset_cats;
-    this.ignore_strength = ignore_strength;
-    this.strengths_disallowed = strengths_disallowed;
-  }
+export class Power {
+  constructor(
+    public readonly type: string,
+    public readonly name: string,
+    public readonly full_name: string,
+    public readonly display_name: string,
+    public readonly icon: string,
+    public readonly requires: string,
+    public readonly auto_issue: string, // boolean,
+    public readonly available_level: number,
+    public readonly accuracy: number,
+    public readonly range: number,
+    public readonly activation_time: number,
+    public readonly recharge_time: number,
+    public readonly endurance_cost: number,
+    public readonly boosts_allowed: string, // Array<string>, // TODO load and filter the boosts
+    public readonly allowed_boostset_cats: string, // Array<string>, // TODO load and filter the sets
+    public readonly ignore_strength: string, // boolean,
+    public readonly strengths_disallowed: string, // Array<string>,
+  ) {}
 
   public availableAt(level: number): boolean {
     return !(this.auto_issue === "true") && this.available_level <= level;
@@ -87,34 +30,26 @@ export class Power implements PowerType {
   }
 }
 
+type PowerParams = ConstructorParameters<typeof Power>;
+
 export class SingleTargetPower extends Power {}
 
-interface MultiTargetType extends PowerType {
-  max_targets_expression: string;
-  radius: number;
-}
-
-export class MultiTargetPower extends Power implements MultiTargetType {
-  max_targets_expression: string;
-  radius: number;
-
-  constructor({ max_targets_expression, radius, ...args }: MultiTargetType) {
-    super(args);
-    this.max_targets_expression = max_targets_expression;
-    this.radius = radius;
+export class MultiTargetPower extends Power {
+  constructor(
+    public readonly max_targets_expression: string,
+    public readonly radius: number,
+    ...args: PowerParams
+  ) {
+    super(...args);
   }
 }
 
-interface ConeType extends PowerType {
-  arc: number;
-}
-
-export class ConePower extends Power implements ConeType {
-  arc: number;
-
-  constructor({ arc, ...args }: ConeType) {
-    super(args);
-    this.arc = arc;
+export class ConePower extends Power {
+  constructor(
+    public readonly arc: number,
+    ...args: PowerParams
+  ) {
+    super(...args);
   }
 }
 export class AreaPower extends Power {}
@@ -128,38 +63,16 @@ export class LocationPower extends Power {
   // listed?
 }
 
-interface ChainType extends PowerType {
-  chain_target_expr: string;
-  chain_delay: number;
-  chain_effect_expr: string;
-  chain_forks: string; // Array<number>;
-  chain_into_power_name: any;
-  chain_into_optional: any;
-}
-
-export class ChainPower extends Power implements ChainType {
-  chain_target_expr: string;
-  chain_delay: number;
-  chain_effect_expr: string;
-  chain_forks: string; // Array<number>;
-  chain_into_power_name: any;
-  chain_into_optional: any;
-
-  constructor({
-    chain_target_expr,
-    chain_delay,
-    chain_effect_expr,
-    chain_forks,
-    chain_into_power_name,
-    chain_into_optional,
-    ...args
-  }: ChainType) {
-    super(args);
-    this.chain_target_expr = chain_target_expr;
-    this.chain_delay = chain_delay;
-    this.chain_effect_expr = chain_effect_expr;
-    this.chain_forks = chain_forks;
-    this.chain_into_power_name = chain_into_power_name;
-    this.chain_into_optional = chain_into_optional;
+export class ChainPower extends Power {
+  constructor(
+    public readonly chain_target_expr: string,
+    public readonly chain_delay: number,
+    public readonly chain_effect_expr: string,
+    public readonly chain_forks: string, // Array<number>,
+    public readonly chain_into_power_name: any,
+    public readonly chain_into_optional: any,
+    ...args: PowerParams
+  ) {
+    super(...args);
   }
 }

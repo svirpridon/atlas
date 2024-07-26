@@ -1,23 +1,23 @@
 new Map<string, PowerSet>([
 <% data.forEach(function(ps){ -%>
-  ["<%- ps.name.toLowerCase() %>", new <%- klass %>({
-    name: "<%- ps.name.toLowerCase() %>",
-    full_name: "<%- ps.display_fullname.replace(/ /g, '_') %>",
-    display_name: "<%- ps.display_name %>",
-    powers: new Map<string, Power>([
+  ["<%- ps.name.toLowerCase() %>", new <%- klass %>(
+    "<%- ps.name.toLowerCase() %>",
+    "<%- ps.display_fullname.replace(/ /g, '_') %>",
+    "<%- ps.display_name %>",
+    new Map<string, Power>([
 <%    ps.powers.forEach(function(power){ -%>
-      ["<%- power.name %>", new Power({
-        type: "<%- type %>",
+      ["<%- power.name %>", new Power(
+        "<%- type %>",
 <%      fields.forEach(function([field, is_str]){ -%>
 <%        if (is_str) { -%>
-        <%- field %>: "<%- power[field] %>",
+        "<%- power[field] %>",
 <%        } else { -%>
-        <%- field %>: <%- power[field] %>,
+        <%- power[field] %>,
 <%        } -%>
 <%      }) -%>
-      })],
+      )],
 <%    }) -%>
     ]),
-  })],
+  )],
 <% }); -%>
 ])

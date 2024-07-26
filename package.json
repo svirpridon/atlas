@@ -21,6 +21,7 @@
     "avsc": "^5.7.7",
     "ohm-js": "^17.1.0",
     "pako": "^2.1.0",
+    "pythonic": "^2.0.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-widgets": "^5.8.4",

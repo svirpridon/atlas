@@ -9,22 +9,12 @@ import { Archetype } from "./archetypes.ts";
 import { Power } from "./powers.ts";
 import { PowerSet } from "./powersets.ts";
 
-interface RulesetType {
-  revision: string;
-  archetypes: Map<string, Archetype>;
-  boosts: Map<string, PowerSet>;
-}
-
-export class Ruleset implements RulesetType {
-  revision: string;
-  archetypes: Map<string, Archetype>;
-  boosts: Map<string, PowerSet>;
-
-  constructor({ revision, archetypes, boosts }: RulesetType) {
-    this.revision = revision;
-    this.archetypes = archetypes;
-    this.boosts = boosts;
-  }
+export class Ruleset {
+  constructor(
+    public readonly revision: string,
+    public readonly archetypes: Map<string, Archetype>,
+    public readonly boosts: Map<string, PowerSet>,
+  ) {}
 
   @Cacheable()
   public get allBoosts(): Array<Power> {

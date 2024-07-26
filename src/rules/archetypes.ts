@@ -3,25 +3,13 @@ import { Cacheable } from "typescript-cacheable";
 import { Power } from "./powers.ts";
 import { PowerSet } from "./powersets.ts";
 
-interface ArchetypeType {
-  name: string;
-  display_name: string;
-  icon: string;
-  powersets: Map<string, PowerSet>;
-}
-
-export class Archetype implements ArchetypeType {
-  name: string;
-  display_name: string;
-  icon: string;
-  powersets: Map<string, PowerSet>;
-
-  constructor({ name, display_name, icon, powersets }: ArchetypeType) {
-    this.name = name;
-    this.display_name = display_name;
-    this.icon = icon;
-    this.powersets = powersets;
-  }
+export class Archetype {
+  constructor(
+    public readonly name: string,
+    public readonly display_name: string,
+    public readonly icon: string,
+    public readonly powersets: Map<string, PowerSet>,
+  ) {}
 
   @Cacheable()
   public get powers(): Map<string, Power> {

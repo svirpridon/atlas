@@ -21,11 +21,11 @@ const epics = <%- include(`${templates}/city_of_data/powerset.text`, {klass: "Ep
 
 const archetypes = new Map<string, Archetype>([
 <% archetypes.forEach(function(at){ -%>
-  ["<%- at.name %>", new Archetype({
-    name: "<%- at.name.toLowerCase() %>",
-    display_name: "<%- at.display_name %>",
-    icon: "<%- at.icon %>",
-    powersets: new Map<string, PowerSet>([
+  ["<%- at.name %>", new Archetype(
+    "<%- at.name.toLowerCase() %>",
+    "<%- at.display_name %>",
+    "<%- at.icon %>",
+    new Map<string, PowerSet>([
       ...<%- include(`${templates}/city_of_data/powerset.text`, {variable: "primaries:", klass: "PrimaryPowerSet", data: at.primaries, type: "Primary"}); -%>,
       ...<%- include(`${templates}/city_of_data/powerset.text`, {variable: "secondaries:", klass: "SecondaryPowerSet", data: at.secondaries, type: "Secondary"}); -%>,
       ...new Map<string, EpicPowerSet>(
@@ -35,12 +35,8 @@ const archetypes = new Map<string, Archetype>([
       ),
       ...pools,
     ]),
-  })],
+  )],
 <% }) -%>
 ]);
 
-export const ruleset = new Ruleset({
-  revision: "<%- revision %>",
-  archetypes: archetypes,
-  boosts: boosts,
-});
+export const ruleset = new Ruleset("<%- revision %>", archetypes, boosts);
