@@ -8,21 +8,21 @@ export class Power {
     public readonly display_name: string,
     public readonly icon: string,
     public readonly requires: string,
-    public readonly auto_issue: string, // boolean,
+    public readonly auto_issue: boolean,
     public readonly available_level: number,
     public readonly accuracy: number,
     public readonly range: number,
     public readonly activation_time: number,
     public readonly recharge_time: number,
     public readonly endurance_cost: number,
-    public readonly boosts_allowed: string, // Array<string>, // TODO load and filter the boosts
-    public readonly allowed_boostset_cats: string, // Array<string>, // TODO load and filter the sets
-    public readonly ignore_strength: string, // boolean,
-    public readonly strengths_disallowed: string, // Array<string>,
+    public readonly boosts_allowed: number, // BoostFlag
+    public readonly allowed_boostset_cats: number, // BoostsetFlag
+    public readonly ignore_strength: boolean,
+    public readonly strengths_disallowed: number, // StrengthFlag
   ) {}
 
   public availableAt(level: number): boolean {
-    return !(this.auto_issue === "true") && this.available_level <= level;
+    return !this.auto_issue && this.available_level <= level;
   }
 
   public get tag(): string {
@@ -68,7 +68,7 @@ export class ChainPower extends Power {
     public readonly chain_target_expr: string,
     public readonly chain_delay: number,
     public readonly chain_effect_expr: string,
-    public readonly chain_forks: string, // Array<number>,
+    public readonly chain_forks: Array<number>,
     public readonly chain_into_power_name: any,
     public readonly chain_into_optional: any,
     ...args: PowerParams

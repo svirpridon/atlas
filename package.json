@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "data": "hygen city_of_data reprocess",
+    "data": "tsx src/rules/data.ts",
+    "hygen": "hygen city_of_data reprocess",
     "dev": "vite",
     "tsc": "tsc",
     "build": "tsc && vite build",
