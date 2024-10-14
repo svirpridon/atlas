@@ -3,7 +3,6 @@
 export class Power {
   constructor(
     public readonly type: string,
-    public readonly name: string,
     public readonly full_name: string,
     public readonly display_name: string,
     public readonly icon: string,
@@ -23,6 +22,11 @@ export class Power {
 
   public availableAt(level: number): boolean {
     return !this.auto_issue && this.available_level <= level;
+  }
+
+  public get name(): string {
+    // Can't be undefined; full_name always contains a "."
+    return this.full_name.split(".").at(-1)!;
   }
 
   public get tag(): string {

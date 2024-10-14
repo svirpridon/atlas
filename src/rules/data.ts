@@ -20,69 +20,98 @@ function toFlag(klass: EnumType, names: string[]): number {
   return names.reduce((acc: number, cur: string) => acc + klass[toEnum(cur) as keyof typeof klass], 0);
 }
 
+const add_requires = [
+  // This power here                                          gets this new requierments
+  ["Arachnos_Soldiers.Bane_Spider_Soldier.BS_Bash", "!Training_Gadgets.Crab_Spider_Training"],
+  ["Arachnos_Soldiers.Crab_Spider_Soldier.Channelgun", "!Training_Gadgets.Bane_Spider_Training"],
+  ["Training_Gadgets.Bane_Spider_Training.Bane_Spider_Armor", "!Arachnos_Soldiers.Crab_Spider_Soldier"],
+  ["Training_Gadgets.Crab_Spider_Training.Crab_Spider_Armor", "!Arachnos_Soldiers.Bane_Spider_Soldier"],
+  ["Widow_Training.Fortunata_Training.FRT_Mental_Blast", "!Teamwork.Widow_Teamwork"],
+  ["Widow_Training.Night_Widow_Training.NW_Mental_Blast", "!Teamwork.Fortunata_Teamwork"],
+  ["Teamwork.Fortunata_Teamwork.Fate_Sealed", "!Widow_Training.Night_Widow_Training"],
+  ["Teamwork.Widow_Teamwork.Pain_Tolerance", "!Widow_Training.Fortunata_Training"],
+];
+
 // these should be static functions on the classes themselves and we can do the filesystem ninja and provide
 // the full path to the json that gets loaded by the class, plus any extra arguments like powers for powerset
 // or powersets for archetype.
 async function load_power(power: string): Promise<string> {
-  const {
-    type,
-    name,
-    full_name,
-    display_name,
-    icon,
-    requires,
-    auto_issue,
-    available_level,
-    accuracy,
-    range,
-    activation_time,
-    recharge_time,
-    endurance_cost,
-    boosts_allowed,
-    allowed_boostset_cats,
-    ignore_strength,
-    strengths_disallowed,
-    max_targets_expression,
-    radius,
-    arc,
-    chain_target_expr,
-    chain_delay,
-    chain_effect_expr,
-    chain_forks,
-    chain_into_power_name,
-    chain_into_optional,
-  } = await import(`${path}/powers/${power}.json`);
+  const data = await import(`${path}/powers/${power}.json`);
+  let { full_name, requires, boosts_allowed, allowed_boostset_cats, strengths_disallowed } = data;
 
-  const basePowerArgs = `"${type}", "${name.toLowerCase()}", "${full_name}", "${display_name}", "${icon}", "${requires}", ${auto_issue}, ${available_level}, ${accuracy}, ${range}, ${activation_time}, ${recharge_time}, ${endurance_cost}, ${toFlag(BoostFlag, boosts_allowed)}, ${toFlag(BoostsetFlag, allowed_boostset_cats)}, ${ignore_strength}, ${toFlag(StrengthFlag, strengths_disallowed)}`;
+  full_name = full_name.replace(/ /g, "_");
 
-  if (chain_delay > 0) {
+  const add_req = add_requires.find((el: Array<string>) => el[0] === full_name);
+  if (add_req && !requires) {
+    console.log(`Adding ${add_req[1]} to ${full_name} power`);
+    requires = add_req[1];
+  }
+
+  boosts_allowed = toFlag(BoostFlag, boosts_allowed);
+  allowed_boostset_cats = toFlag(BoostsetFlag, allowed_boostset_cats);
+  strengths_disallowed = toFlag(StrengthFlag, strengths_disallowed);
+
+  const basePowerArgs = `"${data.type}", "${full_name}", "${data.display_name}", "${data.icon}", "${requires}", ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${data.ignore_strength}, ${strengths_disallowed}`;
+
+  if (data.chain_delay > 0) {
     // Needs work here
-    return `["${name.toLowerCase()}", new ChainPower("${chain_target_expr}", ${chain_delay}, "${chain_effect_expr}", ${JSON.stringify(chain_forks)}, "${chain_into_power_name}", ${chain_into_optional}, ${basePowerArgs})]`;
-  } else if (arc > 0) {
-    return `["${name.toLowerCase()}", new ConePower(${arc}, ${basePowerArgs})]`;
-  } else if (radius > 0) {
-    return `["${name.toLowerCase()}", new MultiTargetPower("${max_targets_expression}", ${radius}, ${basePowerArgs})]`;
+    return `new ChainPower("${data.chain_target_expr}", ${data.chain_delay}, "${data.chain_effect_expr}", ${JSON.stringify(data.chain_forks)}, "${data.chain_into_power_name}", ${data.chain_into_optional}, ${basePowerArgs})`;
+  } else if (data.arc > 0) {
+    return `new ConePower(${data.arc}, ${basePowerArgs})`;
+  } else if (data.radius > 0) {
+    return `new MultiTargetPower("${data.max_targets_expression}", ${data.radius}, ${basePowerArgs})`;
   } else {
-    return `["${name.toLowerCase()}", new SingleTargetPower(${basePowerArgs})]`;
+    return `new SingleTargetPower(${basePowerArgs})`;
   }
   // AreaPower
   // LocationPower
 }
 
+const merge_powersets = [
+  // if this powerset                       then add these powers too
+  ["Arachnos_Soldiers.Bane_Spider_Soldier", "arachnos_soldiers/arachnos_soldier"],
+  ["Arachnos_Soldiers.Crab_Spider_Soldier", "arachnos_soldiers/arachnos_soldier"],
+  ["Training_Gadgets.Bane_Spider_Training", "training_gadgets/training_and_gadgets"],
+  ["Training_Gadgets.Crab_Spider_Training", "training_gadgets/training_and_gadgets"],
+  ["Widow_Training.Fortunata_Training", "widow_training/widow_training"],
+  ["Widow_Training.Night_Widow_Training", "widow_training/widow_training"],
+  ["Teamwork.Fortunata_Teamwork", "teamwork/teamwork"],
+  ["Teamwork.Widow_Teamwork", "teamwork/teamwork"],
+];
+
 async function load_powerset(powerset: string, klass: string): Promise<string> {
   const { name, display_name, display_fullname, power_names } = await import(`${path}/powers/${powerset}/index.json`);
-  const powers = await Promise.all(power_names.map(async (power: string) => await load_power(toPath(power))));
-  const powermap = `new Map<string, Power>([\n      ${powers.join(",\n      ")}\n    ])`;
-  return `["${name.toLowerCase()}", new ${klass}("${name}", "${display_fullname}", "${display_name}", ${powermap})]`;
+  const fullname = display_fullname.replace(/ /g, "_");
+  let powers = await Promise.all(power_names.map(async (power: string) => await load_power(toPath(power))));
+  const merge = merge_powersets.find((el: Array<string>) => el[0] === fullname);
+  if (merge) {
+    const base_powerset = await import(`${path}/powers/${merge[1]}/index.json`);
+    const base_powers = await Promise.all(
+      base_powerset.power_names.map(async (power: string) => await load_power(toPath(power))),
+    );
+    powers = [...base_powers, ...powers];
+  }
+  const list = `[\n      ${powers.join(",\n      ")}\n    ]`;
+  return `new ${klass}("${name.toLowerCase()}", "${fullname}", "${display_name}", ${list})`;
 }
+
+const base_powersets = [
+  "arachnos_soldiers.arachnos_soldier",
+  "training_gadgets.training_and_gadgets",
+  "widow_training.widow_training",
+  "teamwork.teamwork",
+];
 
 async function load_category(category: string, klass: string): Promise<string[]> {
   const { powerset_names } = await import(`${path}/powers/${category}/index.json`);
-  return await Promise.all(
-    powerset_names.map(async function (powerset: string): Promise<string> {
-      return await load_powerset(toPath(powerset), klass);
-    }),
+  const powersets = await Promise.all(
+    powerset_names
+      .filter((powerset: string) => !base_powersets.includes(powerset))
+      .map(async function (powerset: string): Promise<string> {
+        return await load_powerset(toPath(powerset), klass);
+      }),
   );
+  return powersets;
 }
 
 async function archetype(at: string): Promise<string> {
@@ -92,19 +121,19 @@ async function archetype(at: string): Promise<string> {
   const primary = await load_category(toPath(primary_category), "PrimaryPowerSet");
   const secondary = await load_category(toPath(secondary_category), "SecondaryPowerSet");
   const powersets = [...primary, ...secondary];
-  const map = `new Map<string, PowerSet>([\n    ${powersets.join(",\n    ")}\n  ])`;
-  return `new Archetype("${name.toLowerCase()}", "${display_name}", "${icon}", ${map})`;
+  const list = `[\n    ${powersets.join(",\n    ")}\n  ]`;
+  return `new Archetype("${name.toLowerCase()}", "${display_name}", "${icon}", ${list})`;
 }
 
 async function archetypes(): Promise<string> {
   const { player_archetypes } = await import(`${path}/archetypes/index.json`);
-  const ats = await Promise.all(player_archetypes.map(async (at: string) => `["${at}", ${await archetype(at)}]`));
-  return `const archetypes = new Map<string, Archetype>([\n  ${ats.join(",\n  ")}\n]);`;
+  const ats = await Promise.all(player_archetypes.map(async (at: string) => await archetype(at)));
+  return `const archetypes = [\n  ${ats.join(",\n  ")}\n];`;
 }
 
 async function ruleset(): Promise<string> {
   const { revision } = await import(`${path}/index.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, undefined);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, []);`;
 }
 
 fs.writeFileSync(
@@ -115,8 +144,7 @@ import {
   ChainPower,
   ConePower,
   MultiTargetPower,
-  Power,
-  PowerSet,
+  // Power,
   PrimaryPowerSet,
   Ruleset,
   SecondaryPowerSet,

@@ -12,9 +12,19 @@ import { PowerSet } from "./powersets.ts";
 export class Ruleset {
   constructor(
     public readonly revision: string,
-    public readonly archetypes: Map<string, Archetype>,
-    public readonly boosts: Map<string, PowerSet>,
+    public readonly _archetypes: Array<Archetype>,
+    public readonly _boosts: Array<PowerSet>,
   ) {}
+
+  @Cacheable()
+  public get archetypes(): Map<string, Archetype> {
+    return new Map<string, Archetype>(this._archetypes.map((at: Archetype) => [at.name, at]));
+  }
+
+  @Cacheable()
+  public get boosts(): Map<string, PowerSet> {
+    return new Map<string, PowerSet>(this._boosts.map((ps: PowerSet) => [ps.name, ps]));
+  }
 
   @Cacheable()
   public get allBoosts(): Array<Power> {

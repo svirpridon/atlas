@@ -8,11 +8,17 @@ export class Archetype {
     public readonly name: string,
     public readonly display_name: string,
     public readonly icon: string,
-    public readonly powersets: Map<string, PowerSet>,
+    public readonly sets: Array<PowerSet>,
   ) {}
 
   @Cacheable()
+  public get powersets(): Map<string, PowerSet> {
+    return new Map<string, PowerSet>(this.sets.map((powerset: PowerSet) => [powerset.name, powerset]));
+  }
+
+  @Cacheable()
   public get powers(): Map<string, Power> {
-    return new Map<string, Power>([...this.powersets.values()].flatMap((powerset: PowerSet) => [...powerset.powers]));
+    const powers = this.sets.flatMap((powerset: PowerSet) => [...powerset.powers]);
+    return new Map<string, Power>(powers);
   }
 }

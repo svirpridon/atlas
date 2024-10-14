@@ -1,3 +1,5 @@
+import { Cacheable } from "typescript-cacheable";
+
 import { Power } from "./powers.ts";
 
 export class PowerSet {
@@ -5,8 +7,13 @@ export class PowerSet {
     public readonly name: string,
     public readonly full_name: string,
     public readonly display_name: string,
-    public readonly powers: Map<string, Power>,
+    public readonly _powers: Array<Power>,
   ) {}
+
+  @Cacheable()
+  public get powers(): Map<string, Power> {
+    return new Map<string, Power>(this._powers.map((power: Power) => [power.name, power]));
+  }
 
   public get tag(): string {
     return this.full_name;
