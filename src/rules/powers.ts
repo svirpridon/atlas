@@ -18,6 +18,7 @@ export class Power {
     public readonly allowed_boostset_cats: number, // BoostsetFlag
     public readonly ignore_strength: boolean,
     public readonly strengths_disallowed: number, // StrengthFlag
+    // ADD: target_type
   ) {}
 
   public availableAt(level: number): boolean {
@@ -38,7 +39,7 @@ type PowerParams = ConstructorParameters<typeof Power>;
 
 export class SingleTargetPower extends Power {}
 
-export class MultiTargetPower extends Power {
+export class AreaPower extends Power {
   constructor(
     public readonly max_targets_expression: string,
     public readonly radius: number,
@@ -55,16 +56,6 @@ export class ConePower extends Power {
   ) {
     super(...args);
   }
-}
-export class AreaPower extends Power {}
-export class LocationPower extends Power {
-  // radius for the entity it creates?
-  //
-  // Is this just an AreaPower that does
-  // a special lookup to the summoned
-  // entity to find the radius and damage
-  // it does, instead of it being directly
-  // listed?
 }
 
 export class ChainPower extends Power {

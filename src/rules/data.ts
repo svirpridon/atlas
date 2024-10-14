@@ -21,7 +21,7 @@ function toFlag(klass: EnumType, names: string[]): number {
 }
 
 const add_requires = [
-  // This power here                                          gets this new requierments
+  // ["This power here", "gets this new requierments"]
   ["Arachnos_Soldiers.Bane_Spider_Soldier.BS_Bash", "!Training_Gadgets.Crab_Spider_Training"],
   ["Arachnos_Soldiers.Crab_Spider_Soldier.Channelgun", "!Training_Gadgets.Bane_Spider_Training"],
   ["Training_Gadgets.Bane_Spider_Training.Bane_Spider_Armor", "!Arachnos_Soldiers.Crab_Spider_Soldier"],
@@ -32,9 +32,8 @@ const add_requires = [
   ["Teamwork.Widow_Teamwork.Pain_Tolerance", "!Widow_Training.Fortunata_Training"],
 ];
 
-// these should be static functions on the classes themselves and we can do the filesystem ninja and provide
-// the full path to the json that gets loaded by the class, plus any extra arguments like powers for powerset
-// or powersets for archetype.
+// FIXME:
+//   type should be an enum.
 async function load_power(power: string): Promise<string> {
   const data = await import(`${path}/powers/${power}.json`);
   let { full_name, requires, boosts_allowed, allowed_boostset_cats, strengths_disallowed } = data;
@@ -43,7 +42,6 @@ async function load_power(power: string): Promise<string> {
 
   const add_req = add_requires.find((el: Array<string>) => el[0] === full_name);
   if (add_req && !requires) {
-    console.log(`Adding ${add_req[1]} to ${full_name} power`);
     requires = add_req[1];
   }
 
@@ -56,15 +54,19 @@ async function load_power(power: string): Promise<string> {
   if (data.chain_delay > 0) {
     // Needs work here
     return `new ChainPower("${data.chain_target_expr}", ${data.chain_delay}, "${data.chain_effect_expr}", ${JSON.stringify(data.chain_forks)}, "${data.chain_into_power_name}", ${data.chain_into_optional}, ${basePowerArgs})`;
-  } else if (data.arc > 0) {
+  } else if (data.effect_area === "Cone") {
     return `new ConePower(${data.arc}, ${basePowerArgs})`;
-  } else if (data.radius > 0) {
-    return `new MultiTargetPower("${data.max_targets_expression}", ${data.radius}, ${basePowerArgs})`;
-  } else {
+  } else if (data.effect_area === "AoE") {
+    return `new AreaPower("${data.max_targets_expression}", ${data.radius}, ${basePowerArgs})`;
+  } else if (data.effect_area === "Location") {
+    // Should this be specialized to handle the summoned pseudopet?
+    return `new AreaPower("${data.max_targets_expression}", ${data.radius}, ${basePowerArgs})`;
+  } else if (data.effect_area === "SingleTarget") {
     return `new SingleTargetPower(${basePowerArgs})`;
+  } else {
+    console.log(`Don't know how to classify power: ${data.name} / ${full_name} with ${data.effect_area} effect area`);
+    throw new Error("Failed to classify power");
   }
-  // AreaPower
-  // LocationPower
 }
 
 const merge_powersets = [
@@ -141,9 +143,9 @@ fs.writeFileSync(
   `\
 import {
   Archetype,
+  AreaPower,
   ChainPower,
   ConePower,
-  MultiTargetPower,
   // Power,
   PrimaryPowerSet,
   Ruleset,
