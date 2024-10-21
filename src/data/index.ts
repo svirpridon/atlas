@@ -9,6 +9,8 @@ import {
   SecondaryPowerSet,
   SingleTargetPower
 } from "../rules";
+const epics = [];
+const pools = [];
 const archetypes = [
   new Archetype("arachnos_soldier", "Arachnos Soldier", "v_archetypeicon_arachnos_soldier.png", [
     new PrimaryPowerSet("bane_spider_soldier", "Arachnos_Soldiers.Bane_Spider_Soldier", "Bane Spider Soldier", [
@@ -78,7 +80,8 @@ const archetypes = [
       new SingleTargetPower("Toggle", "Training_Gadgets.Crab_Spider_Training.Fortification", "Fortification", "crabspidertraining_fortification.png", "", false, 23, 1, 0, 2.33, 3, 0.104, 16908304, 1073741824, true, 0),
       new SingleTargetPower("Click", "Training_Gadgets.Crab_Spider_Training.Serum", "Serum", "crabspidertraining_serum.png", "", false, 23, 1, 0, 1.3, 360, 10.4, 16910336, 65536, false, 0),
       new AreaPower("", 0, "Click", "Training_Gadgets.Crab_Spider_Training.Summon_Spiderlings", "Summon Spiderlings", "crabspidertraining_summonspiderlings.png", "", false, 27, 1, 60, 2.03, 600, 26, 16973898, 603996160, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("arachnos_widow", "Arachnos Widow", "v_archetypeicon_arachnos_widow.png", [
     new PrimaryPowerSet("fortunata_training", "Widow_Training.Fortunata_Training", "Fortunata Training", [
@@ -147,7 +150,8 @@ const archetypes = [
       new AreaPower("", 15, "Click", "Teamwork.Widow_Teamwork.Placate", "Placate", "widowteamwork_placate.png", "", false, 23, 1, 60, 0.8, 35, 2.6, 19070976, 2048, false, 0),
       new AreaPower("", 100, "Click", "Teamwork.Widow_Teamwork.NW_Tactical_Training:_Vengeance", "Tactical Training: Vengeance", "widowteamwork_tacticaltrainingvengeance.png", "", false, 27, 1, 60, 1.17, 300, 0, 4261920, 71680, false, 0),
       new SingleTargetPower("Click", "Teamwork.Widow_Teamwork.Elude", "Elude", "widowteamwork_elude.png", "", false, 29, 1, 0, 2, 1000, 2.6, 17170720, 2048, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("blaster", "Blaster", "archetypeicon_blaster.png", [
     new PrimaryPowerSet("archery", "Blaster_Ranged.Archery", "Archery", [
@@ -484,7 +488,8 @@ const archetypes = [
       new SingleTargetPower("Click", "Blaster_Support.Time_Manipulation.Future_Pain", "Future Pain", "timemanipulation_futurepain.png", "", false, 23, 1, 7, 1.67, 18, 16.848, 16908810, 33587216, false, 8),
       new AreaPower("", 20, "Click", "Blaster_Support.Time_Manipulation.Time_Shift", "Time Shift", "timemanipulation_timeshift.png", "", false, 27, 0.8, 70, 2.03, 90, 20.18, 26411138, NaN, false, 0),
       new SingleTargetPower("Auto", "Blaster_Support.Time_Manipulation.Time_Lord", "Time Lord", "timemanipulation_timelord.png", "", false, 29, 1, 0, 0, 0, 0, 16, 1073741824, true, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("brute", "Brute", "v_archetypeicon_brute.png", [
     new PrimaryPowerSet("battle_axe", "Brute_Melee.Battle_Axe", "Battle Axe", [
@@ -878,7 +883,8 @@ const archetypes = [
       new SingleTargetPower("Toggle", "Brute_Defense.Willpower.Heightened_Senses", "Heightened Senses", "willpower_heightenedsenses.png", "", false, 23, 1, 0, 0.67, 2, 0.104, 16908320, 2048, false, 0),
       new SingleTargetPower("Click", "Brute_Defense.Willpower.Resurgence", "Resurgence", "willpower_resurgence.png", "", false, 27, 1, 0, 1.5, 300, 0, 16908544, 8192, false, 0),
       new SingleTargetPower("Click", "Brute_Defense.Willpower.Strength_of_Will", "Strength of Will", "willpower_strengthofwill.png", "", false, 29, 1, 0, 3.1, 300, 2.6, 16777232, 1073741824, true, 16)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("controller", "Controller", "archetypeicon_controller.png", [
     new PrimaryPowerSet("arsenal_control", "Controller_Control.Arsenal_Control", "Arsenal Control", [
@@ -1189,7 +1195,8 @@ const archetypes = [
       new AreaPower("", 0, "Click", "Controller_Buff.Trick_Arrow.Disruption_Arrow", "Disruption Arrow", "trickarrow_debuffdamres.png", "", false, 23, 1, 70, 1.16, 30, 14.56, 16974080, 8192, false, 0),
       new AreaPower("", 0, "Click", "Controller_Buff.Trick_Arrow.Oil_Slick_Arrow", "Oil Slick Arrow", "trickarrow_knockdown.png", "", false, 27, 1, 70, 1.16, 180, 15.6, 18022472, 134235152, false, 0),
       new AreaPower("", 35, "Click", "Controller_Buff.Trick_Arrow.EMP_Arrow", "EMP Arrow", "trickarrow_stun.png", "", false, 29, 1, 70, 1.83, 300, 23.4, 16978178, 139392, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("corruptor", "Corruptor", "v_archetypeicon_corruptor.png", [
     new PrimaryPowerSet("archery", "Corruptor_Ranged.Archery", "Archery", [
@@ -1536,7 +1543,8 @@ const archetypes = [
       new AreaPower("", 0, "Click", "Corruptor_Buff.Trick_Arrow.Disruption_Arrow", "Disruption Arrow", "trickarrow_debuffdamres.png", "", false, 23, 1, 70, 1.16, 30, 14.56, 16974080, 8192, false, 0),
       new AreaPower("", 0, "Click", "Corruptor_Buff.Trick_Arrow.Oil_Slick_Arrow", "Oil Slick Arrow", "trickarrow_knockdown.png", "", false, 27, 1, 70, 1.16, 180, 15.6, 18022472, 134235408, false, 0),
       new AreaPower("", 35, "Click", "Corruptor_Buff.Trick_Arrow.EMP_Arrow", "EMP Arrow", "trickarrow_stun.png", "", false, 29, 1, 70, 1.83, 300, 23.4, 16978178, 139264, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("defender", "Defender", "archetypeicon_defender.png", [
     new PrimaryPowerSet("cold_domination", "Defender_Buff.Cold_Domination", "Cold Domination", [
@@ -1883,7 +1891,8 @@ const archetypes = [
       new SingleTargetPower("Click", "Defender_Ranged.Water_Blast.Water_Jet", "Water Jet", "waterblast_waterjet.png", "", false, 23, 1, 80, 1.43, 10, 10.192, 18022410, 268452368, false, 0),
       new ConePower(0.8727, "Click", "Defender_Ranged.Water_Blast.Steam_Spray", "Steam Spray", "waterblast_steamspray.png", "", false, 27, 1.2, 40, 2.53, 20, 18.512, 16973898, 134235650, false, 0),
       new AreaPower("", 25, "Click", "Defender_Ranged.Water_Blast.Geyser", "Geyser", "waterblast_geyser.png", "", false, 29, 1.4, 80, 2.93, 125, 20.8, 18055306, 135283472, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("dominator", "Dominator", "v_archetypeicon_dominator.png", [
     new PrimaryPowerSet("arsenal_control", "Dominator_Control.Arsenal_Control", "Arsenal Control", [
@@ -2161,7 +2170,8 @@ const archetypes = [
       new AreaPower("", 0, "Click", "Dominator_Assault.Thorny_Assault.Thorntrops", "Thorntrops", "thornyassault_thorntrops.png", "", false, 23, 1, 25, 1.63, 45, 7.8, 18022408, 134234128, false, 0),
       new ConePower(1.0472, "Click", "Dominator_Assault.Thorny_Assault.Ripper", "Ripper", "thornyassault_ripper.png", "", false, 27, 1, 7, 2.33, 15, 14.352, 16941130, 17843202, false, 8),
       new SingleTargetPower("Click", "Dominator_Assault.Thorny_Assault.Thorn_Barrage", "Thorn Barrage", "thornyassault_thornbarrage.png", "", false, 29, 1, 80, 2, 18, 15.5765, 17006666, 269501442, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("mastermind", "Mastermind", "v_archetypeicon_mastermind.png", [
     new PrimaryPowerSet("beast_mastery", "Mastermind_Summon.Beast_Mastery", "Beast Mastery", [
@@ -2416,7 +2426,8 @@ const archetypes = [
       new AreaPower("", 0, "Click", "Mastermind_Buff.Trick_Arrow.Disruption_Arrow", "Disruption Arrow", "trickarrow_debuffdamres.png", "", false, 23, 1, 70, 1.16, 30, 18.2, 16974080, 8192, false, 0),
       new AreaPower("", 0, "Click", "Mastermind_Buff.Trick_Arrow.Oil_Slick_Arrow", "Oil Slick Arrow", "trickarrow_knockdown.png", "", false, 27, 1, 70, 1.16, 180, 19.5, 18022472, 134235152, false, 0),
       new AreaPower("", 35, "Click", "Mastermind_Buff.Trick_Arrow.EMP_Arrow", "EMP Arrow", "trickarrow_stun.png", "", false, 29, 1, 70, 1.83, 300, 29.25, 16978178, 139264, false, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("peacebringer", "Peacebringer", "archetypeicon_peacebringer.png", [
     new PrimaryPowerSet("luminous_blast", "Peacebringer_Offensive.Luminous_Blast", "Luminous Blast", [
@@ -2462,7 +2473,8 @@ const archetypes = [
       new SingleTargetPower("Toggle", "Peacebringer_Defensive.Luminous_Aura.Quantum_Flight", "Quantum Flight", "luminousaura_quantumflight.png", "", false, 27, 1, 0, 0, 60, 0.325, 16908288, 0, false, 0),
       new SingleTargetPower("Click", "Peacebringer_Defensive.Luminous_Aura.Restore_Essence", "Restore Essence", "luminousaura_restoreessence.png", "", false, 29, 1, 0, 1.5, 300, 0, 133120, 65536, false, 0),
       new SingleTargetPower("Click", "Peacebringer_Defensive.Luminous_Aura.Light_Form", "Light Form", "luminousaura_lightform.png", "", false, 31, 1, 0, 1.67, 300, 2.6, 16908560, 1073750016, true, 0)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("scrapper", "Scrapper", "archetypeicon_scrapper.png", [
     new PrimaryPowerSet("battle_axe", "Scrapper_Melee.Battle_Axe", "Battle Axe", [
@@ -2856,7 +2868,8 @@ const archetypes = [
       new SingleTargetPower("Toggle", "Scrapper_Defense.Willpower.Heightened_Senses", "Heightened Senses", "willpower_heightenedsenses.png", "", false, 23, 1, 0, 0.67, 2, 0.104, 16908320, 2048, false, 0),
       new SingleTargetPower("Click", "Scrapper_Defense.Willpower.Resurgence", "Resurgence", "willpower_resurgence.png", "", false, 27, 1, 0, 1.5, 300, 0, 16908544, 8192, false, 0),
       new SingleTargetPower("Click", "Scrapper_Defense.Willpower.Strength_of_Will", "Strength of Will", "willpower_strengthofwill.png", "", false, 29, 1, 0, 3.1, 300, 2.6, 16777232, 1073741824, true, 16)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("sentinel", "Sentinel", "archetypeicon_sentinel.png", [
     new PrimaryPowerSet("archery", "Sentinel_Ranged.Archery", "Archery", [
@@ -3175,7 +3188,8 @@ const archetypes = [
       new SingleTargetPower("Toggle", "Sentinel_Defense.Willpower.Heightened_Senses", "Heightened Senses", "willpower_heightenedsenses.png", "", false, 23, 1, 0, 0.67, 2, 0.104, 16908320, 2048, false, 0),
       new SingleTargetPower("Click", "Sentinel_Defense.Willpower.Resurgence", "Resurgence", "willpower_resurgence.png", "", false, 27, 1, 0, 1.5, 300, 0, 16908544, 8192, false, 0),
       new SingleTargetPower("Click", "Sentinel_Defense.Willpower.Strength_of_Will", "Strength of Will", "willpower_strengthofwill.png", "", false, 29, 1, 0, 3.1, 300, 2.6, 16777232, 1073741824, true, 16)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("stalker", "Stalker", "v_archetypeicon_stalker.png", [
     new PrimaryPowerSet("brawling", "Stalker_Melee.Street_Justice", "Street Justice", [
@@ -3533,7 +3547,8 @@ const archetypes = [
       new SingleTargetPower("Auto", "Stalker_Defense.Willpower.Fast_Healing", "Fast Healing", "willpower_fasthealing.png", "", false, 23, 1, 0, 0, 0, 0, 2048, 65536, false, 0),
       new SingleTargetPower("Click", "Stalker_Defense.Willpower.Resurgence", "Resurgence", "willpower_resurgence.png", "", false, 27, 1, 0, 1.5, 300, 0, 16908544, 8192, false, 0),
       new SingleTargetPower("Click", "Stalker_Defense.Willpower.Strength_of_Will", "Strength of Will", "willpower_strengthofwill.png", "", false, 29, 1, 0, 3.1, 300, 2.6, 16777232, 1073741824, true, 16)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("tanker", "Tanker", "archetypeicon_tanker.png", [
     new PrimaryPowerSet("bio_organic_armor", "Tanker_Defense.Bio_Armor", "Bio Armor", [
@@ -3905,7 +3920,8 @@ const archetypes = [
       new SingleTargetPower("Click", "Tanker_Melee.War_Mace.Clobber", "Clobber", "mace_clobber.png", "", false, 23, 1.05, 7, 1.23, 16, 15.184, 19005578, 33573632, false, 8),
       new ConePower(0.7854, "Click", "Tanker_Melee.War_Mace.Shatter", "Shatter", "mace_shatter.png", "", false, 27, 1.05, 8, 2.33, 12, 11.856, 19038218, 17844736, false, 8),
       new ConePower(3.1416, "Click", "Tanker_Melee.War_Mace.Crowd_Control", "Crowd Control", "mace_crowdcontrol.png", "", false, 29, 1.05, 8, 2, 12, 11.856, 19038218, 17844736, false, 10)
-    ])
+    ]),
+    ...pools
   ]),
   new Archetype("warshade", "Warshade", "archetypeicon_warshade.png", [
     new PrimaryPowerSet("umbral_blast", "Warshade_Offensive.Umbral_Blast", "Umbral Blast", [
@@ -3950,7 +3966,9 @@ const archetypes = [
       new AreaPower("", 8, "Toggle", "Warshade_Defensive.Umbral_Aura.Inky_Aspect", "Inky Aspect", "umbralaura_inkyaspect.png", "", false, 27, 1, 0, 1.17, 8, 0.156, 16908418, 256, false, 0),
       new AreaPower("", 25, "Click", "Warshade_Defensive.Umbral_Aura.Stygian_Return", "Stygian Return", "umbralaura_stygianreturn.png", "", false, 29, 1, 0, 1.17, 300, 0, 133128, 17383424, false, 0),
       new AreaPower("", 15, "Click", "Warshade_Defensive.Umbral_Aura.Eclipse", "Eclipse", "umbralaura_eclipse.png", "", false, 31, 1, 0, 1.03, 300, 0.52, 16908562, 1073750016, true, 0)
-    ])
+    ]),
+    ...pools
   ])
 ];
-export const ruleset = new Ruleset("homecoming-20240227_5928", archetypes, []);
+const boosts = [];
+export const ruleset = new Ruleset("homecoming-20240227_5928", archetypes, boosts);

@@ -97,7 +97,10 @@ async function load_powerset(powerset: string, klass: string): Promise<string> {
   return `new ${klass}("${name.toLowerCase()}", "${fullname}", "${display_name}", ${list})`;
 }
 
-const base_powersets = [
+const skip_powersets = [
+  "pool.fitness",
+  "pool.gadgetry",
+  "pool.utility_belt",
   "arachnos_soldiers.arachnos_soldier",
   "training_gadgets.training_and_gadgets",
   "widow_training.widow_training",
@@ -108,7 +111,7 @@ async function load_category(category: string, klass: string): Promise<string[]>
   const { powerset_names } = await import(`${path}/powers/${category}/index.json`);
   const powersets = await Promise.all(
     powerset_names
-      .filter((powerset: string) => !base_powersets.includes(powerset))
+      .filter((powerset: string) => !skip_powersets.includes(powerset))
       .map(async function (powerset: string): Promise<string> {
         return await load_powerset(toPath(powerset), klass);
       }),
@@ -123,8 +126,16 @@ async function archetype(at: string): Promise<string> {
   const primary = await load_category(toPath(primary_category), "PrimaryPowerSet");
   const secondary = await load_category(toPath(secondary_category), "SecondaryPowerSet");
   const powersets = [...primary, ...secondary];
-  const list = `[\n    ${powersets.join(",\n    ")}\n  ]`;
+  const list = `[\n    ${powersets.join(",\n    ")},\n    ...pools\n  ]`;
   return `new Archetype("${name.toLowerCase()}", "${display_name}", "${icon}", ${list})`;
+}
+
+async function epics(): Promise<string> {
+  return `const epics = [];`;
+}
+
+async function pools(): Promise<string> {
+  return `const pools = [];`;
 }
 
 async function archetypes(): Promise<string> {
@@ -133,9 +144,13 @@ async function archetypes(): Promise<string> {
   return `const archetypes = [\n  ${ats.join(",\n  ")}\n];`;
 }
 
+async function boosts(): Promise<string> {
+  return `const boosts = [];`;
+}
+
 async function ruleset(): Promise<string> {
   const { revision } = await import(`${path}/index.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, []);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, boosts);`;
 }
 
 fs.writeFileSync(
@@ -152,7 +167,10 @@ import {
   SecondaryPowerSet,
   SingleTargetPower
 } from "../rules";
+${await epics()}
+${await pools()}
 ${await archetypes()}
+${await boosts()}
 ${await ruleset()}
 `,
 );
