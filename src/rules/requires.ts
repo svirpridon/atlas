@@ -52,7 +52,11 @@ export const requires = ohm.grammar(String.raw`
   }
 `);
 
-export function evaluate(hero: Hero) {
+export function isAvailableForHero(hero: Hero) {
+  return isAvailableFor(hero.archetype?.name || "", hero.tags, hero.powers);
+}
+
+export function isAvailableFor(archetype: string, tags: Array<string>, powers: Array<Power>) {
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const semantics = requires.createSemantics();
   semantics.addOperation("evaluate", {
@@ -67,7 +71,7 @@ export function evaluate(hero: Hero) {
       const func: string = name.evaluate();
 
       if (func === "ownPowerNum?") {
-        return hero.powersByPool(arg.evaluate()).length;
+        return powers.filter((power: Power) => power.pool === arg.evaluate()).length;
       } else if (func === "Owned?") {
         // Owned is for badges, we just assume it is true
         return true;
@@ -77,71 +81,7 @@ export function evaluate(hero: Hero) {
       }
     },
     AttrRef_attr(_attrref, _dot, _ident) {
-      return hero.tags.includes(this.sourceString);
-    },
-    HeroRef: (_dollar, exp) => {
-      const attr: string = exp.evaluate();
-
-      if (attr === "archetype") {
-        return hero.archetype?.name;
-      } else {
-        console.warn(`Variable of '${exp}' not implemented!`);
-        return "";
-      }
-    },
-    ClassRef(_class, exp) {
-      return exp.evaluate().toLowerCase();
-    },
-    identifier(_, _exp) {
-      return this.sourceString;
-    },
-    number(_) {
-      return parseInt(this.sourceString);
-    },
-  });
-  /* eslint-enable @typescript-eslint/no-unused-vars */
-
-  return (power: Power): boolean => {
-    if (power.requires) {
-      const matchResult = requires.match(power.requires);
-      if (matchResult.succeeded()) {
-        return semantics(matchResult).evaluate();
-      } else {
-        return false;
-      }
-    } else {
-      // No requirements, can be used
-      return true;
-    }
-  };
-}
-
-export function filterEpics(archetype: string) {
-  /* eslint-disable @typescript-eslint/no-unused-vars */
-  const semantics = requires.createSemantics();
-  semantics.addOperation("evaluate", {
-    Addition_plus: (left, _, right) => left.evaluate() + right.evaluate(),
-    Boolean_and: (left, _, right) => left.evaluate() && right.evaluate(),
-    Boolean_or: (left, _, right) => left.evaluate() || right.evaluate(),
-    Negation_boolean: (_, exp) => !exp.evaluate(),
-    Compare_gt: (left, _, right) => left.evaluate() > right.evaluate(),
-    Compare_eq: (left, _, right) => left.evaluate() === right.evaluate(),
-    Primary_parens: (_left, exp, _right) => exp.evaluate(),
-    Call(name, _left, _arg, _right) {
-      const func: string = name.evaluate();
-
-      if (func === "ownPowerNum?") {
-        return 0;
-      } else if (func === "Owned?") {
-        // Owned is for badges, we just assume it is true
-        return true;
-      } else {
-        console.warn(`Call of '${this.sourceString}' not implemented!`);
-        return false;
-      }
-    },
-    AttrRef_attr(_attrref, _dot, _ident) {
-      return false;
+      return tags.includes(this.sourceString);
     },
     HeroRef: (_dollar, exp) => {
       const attr: string = exp.evaluate();

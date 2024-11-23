@@ -184,11 +184,11 @@ import {
   Ruleset,
   SecondaryPowerSet,
   SingleTargetPower,
-  filterEpics,
+  isAvailableFor,
 } from "../rules";
 
 function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
-  const isAvailable = filterEpics(archetype);
+  const isAvailable = isAvailableFor(archetype, [], []);
   return powersets.filter(
     (powerset: EpicPowerSet) => powerset._powers.some((power: Power) => isAvailable(power))
   );

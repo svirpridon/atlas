@@ -1,5 +1,5 @@
 import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
-import { evaluate } from "../rules/requires.ts";
+import { isAvailableForHero } from "../rules/requires.ts";
 
 interface AvroSlot {
   power: string;
@@ -78,7 +78,7 @@ export class Hero {
 
   public get availablePowerSets(): Array<PowerSet> {
     if (this.archetype instanceof Archetype) {
-      const isAvailable = evaluate(this);
+      const isAvailable = isAvailableForHero(this);
 
       return [...this.archetype.powersets.values()].filter((powerset: PowerSet) => {
         // Anything we already picked qualifies
@@ -112,7 +112,7 @@ export class Hero {
       // are not supported by the build?
       //
       // Probably it should be the latter, but for now this filters availability.
-      const isAvailable = evaluate(this);
+      const isAvailable = isAvailableForHero(this);
       return this.powersets
         .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
         .filter((power: Power) => {
@@ -142,10 +142,6 @@ export class Hero {
 
   public get secondary(): null | PowerSet {
     return this.powersets.find((powerset: PowerSet) => powerset instanceof SecondaryPowerSet) || null;
-  }
-
-  public powersByPool(pool: string): Array<Power> {
-    return this.powers.filter((power: Power) => power.pool === pool);
   }
 
   public serialize(): AvroHero {
