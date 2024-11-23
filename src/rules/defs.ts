@@ -1,3 +1,10 @@
+export enum PowerType {
+  Auto = 0,
+  Click,
+  Global_Enhancement,
+  Toggle,
+}
+
 export enum Aspect {
   Absolute = 0,
   Current,

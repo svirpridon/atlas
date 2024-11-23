@@ -144,8 +144,8 @@ export class Hero {
     return this.powersets.find((powerset: PowerSet) => powerset instanceof SecondaryPowerSet) || null;
   }
 
-  public powersByType(type: string): Array<Power> {
-    return this.powers.filter((power: Power) => power.type === type);
+  public powersByPool(pool: string): Array<Power> {
+    return this.powers.filter((power: Power) => power.pool === pool);
   }
 
   public serialize(): AvroHero {

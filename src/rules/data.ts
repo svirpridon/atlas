@@ -1,8 +1,9 @@
 import * as fs from "fs";
 
-import { BoostFlag, BoostsetFlag, StrengthFlag } from "./defs.ts";
+import { BoostFlag, BoostsetFlag, PowerType, StrengthFlag } from "./defs.ts";
 
 const path = "../../city_of_data";
+const ignoreFlags = ["Magic_Boost", "Mutation_Boost", "Natural_Boost", "Science_Boost", "Technology_Boost"];
 
 console.log(`Load from ${path}.`);
 
@@ -10,18 +11,29 @@ function toPath(name: string): string {
   return name.toLowerCase().replace(/[.]/g, "/");
 }
 
-type EnumType = typeof BoostFlag | typeof BoostsetFlag | typeof StrengthFlag;
-
-function toEnum(name: string): string {
-  return name.replace(/ /g, "_").replace(/&/g, "_");
+interface Enum {
+  [key: number | string]: number | string;
 }
 
-function toFlag(klass: EnumType, names: string[]): number {
-  return names.reduce((acc: number, cur: string) => acc + klass[toEnum(cur) as keyof typeof klass], 0);
+function toEnum(klass: Enum, name: string): number {
+  name = name.replace(/[ &-]/g, "_");
+  if (ignoreFlags.indexOf(name) >= 0) {
+    return 0;
+  }
+  const value = klass[name as keyof typeof klass];
+  if (typeof value === "number") {
+    return value;
+  } else {
+    throw new Error(`${klass}[${name}] expected to be numeric but was ${value}`);
+  }
+}
+
+function toFlag(klass: Enum, names: string[]): number {
+  return names.reduce((acc: number, cur: string) => acc + toEnum(klass, cur), 0);
 }
 
 const add_requires = [
-  // ["This power here", "gets this new requierments"]
+  // This power here                                gets this new requierments
   ["Arachnos_Soldiers.Bane_Spider_Soldier.BS_Bash", "!Training_Gadgets.Crab_Spider_Training"],
   ["Arachnos_Soldiers.Crab_Spider_Soldier.Channelgun", "!Training_Gadgets.Bane_Spider_Training"],
   ["Training_Gadgets.Bane_Spider_Training.Bane_Spider_Armor", "!Arachnos_Soldiers.Crab_Spider_Soldier"],
@@ -32,14 +44,14 @@ const add_requires = [
   ["Teamwork.Widow_Teamwork.Pain_Tolerance", "!Widow_Training.Fortunata_Training"],
 ];
 
-// FIXME:
-//   type should be an enum.
 async function load_power(power: string): Promise<string> {
   const data = await import(`${path}/powers/${power}.json`);
   let { full_name, requires, boosts_allowed, allowed_boostset_cats, strengths_disallowed } = data;
 
   full_name = full_name.replace(/ /g, "_");
+  const power_type = toEnum(PowerType, data.type);
 
+  // Add requirements from the widow/solider sets above so that selections work properly
   const add_req = add_requires.find((el: Array<string>) => el[0] === full_name);
   if (add_req && !requires) {
     requires = add_req[1];
@@ -49,9 +61,9 @@ async function load_power(power: string): Promise<string> {
   allowed_boostset_cats = toFlag(BoostsetFlag, allowed_boostset_cats);
   strengths_disallowed = toFlag(StrengthFlag, strengths_disallowed);
 
-  const basePowerArgs = `"${data.type}", "${full_name}", "${data.display_name}", "${data.icon}", "${requires}", ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${data.ignore_strength}, ${strengths_disallowed}`;
+  const basePowerArgs = `${power_type}, "${full_name}", "${data.display_name}", "${data.icon}", "${requires}", ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${data.ignore_strength}, ${strengths_disallowed}`;
 
-  if (data.chain_delay > 0) {
+  if (data.chain_delay > 0 || data.chain_forks.length > 0) {
     // Needs work here
     return `new ChainPower("${data.chain_target_expr}", ${data.chain_delay}, "${data.chain_effect_expr}", ${JSON.stringify(data.chain_forks)}, "${data.chain_into_power_name}", ${data.chain_into_optional}, ${basePowerArgs})`;
   } else if (data.effect_area === "Cone") {
@@ -126,16 +138,20 @@ async function archetype(at: string): Promise<string> {
   const primary = await load_category(toPath(primary_category), "PrimaryPowerSet");
   const secondary = await load_category(toPath(secondary_category), "SecondaryPowerSet");
   const powersets = [...primary, ...secondary];
-  const list = `[\n    ${powersets.join(",\n    ")},\n    ...pools\n  ]`;
+  const list = `[\n    ${powersets.join(",\n    ")},\n    ...applicable(epics, "${name}"),\n    ...pools\n  ]`;
   return `new Archetype("${name.toLowerCase()}", "${display_name}", "${icon}", ${list})`;
 }
 
 async function epics(): Promise<string> {
-  return `const epics = [];`;
+  const powersets = await load_category("epic", "EpicPowerSet");
+  const list = `[\n  ${powersets.join(",\n  ")},\n]`;
+  return `const epics = ${list};`;
 }
 
 async function pools(): Promise<string> {
-  return `const pools = [];`;
+  const powersets = await load_category("pool", "PoolPowerSet");
+  const list = `[\n  ${powersets.join(",\n  ")},\n]`;
+  return `const pools = ${list};`;
 }
 
 async function archetypes(): Promise<string> {
@@ -145,7 +161,7 @@ async function archetypes(): Promise<string> {
 }
 
 async function boosts(): Promise<string> {
-  return `const boosts = [];`;
+  return `const boosts: PoolPowerSet[] = [];`;
 }
 
 async function ruleset(): Promise<string> {
@@ -161,12 +177,23 @@ import {
   AreaPower,
   ChainPower,
   ConePower,
-  // Power,
+  EpicPowerSet,
+  PoolPowerSet,
+  Power,
   PrimaryPowerSet,
   Ruleset,
   SecondaryPowerSet,
-  SingleTargetPower
+  SingleTargetPower,
+  filterEpics,
 } from "../rules";
+
+function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
+  const isAvailable = filterEpics(archetype);
+  return powersets.filter(
+    (powerset: EpicPowerSet) => powerset._powers.some((power: Power) => isAvailable(power))
+  );
+}
+
 ${await epics()}
 ${await pools()}
 ${await archetypes()}

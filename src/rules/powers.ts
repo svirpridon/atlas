@@ -1,8 +1,9 @@
 // import { Cacheable } from "typescript-cacheable";
+import { PowerType } from "./defs.ts";
 
 export class Power {
   constructor(
-    public readonly type: string,
+    public readonly type: PowerType,
     public readonly full_name: string,
     public readonly display_name: string,
     public readonly icon: string,
@@ -28,6 +29,11 @@ export class Power {
   public get name(): string {
     // Can't be undefined; full_name always contains a "."
     return this.full_name.split(".").at(-1)!;
+  }
+
+  public get pool(): string {
+    // Can't be undefined, full_name always contains a "."
+    return this.full_name.split(".").at(0)!;
   }
 
   public get tag(): string {
