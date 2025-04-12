@@ -325,9 +325,9 @@ const epics = [
     ]),
   new EpicPowerSet("mastermind_dark_mastery", "Epic.Dark_Mastery", "Dark Mastery", [
       new SingleTargetPower(3, "Epic.Mastermind_Dark_Mastery.Murky_Cloud", "Murky Cloud", "dark_mastery_murkycloud.png", "$archetype == @Class_Mastermind", false, 34, 1, 0, 1.17, 8, 0.1625, 16908304, 1073741824, true, 0),
-      new SingleTargetPower(1, "Epic.Mastermind_Dark_Mastery.Shadowy_Binds", "Shadowy Binds", "darknesscontrol_shadowybinds.png", "$archetype == @Class_Mastermind", false, 34, 1.2, 50, 1.2, 8, 8.405, 25370634, 268722184, false, 0),
+      new SingleTargetPower(1, "Epic.Mastermind_Dark_Mastery.Shadowy_Binds", "Shadowy Binds", "dark_mastery_penumbralgrasp.png", "$archetype == @Class_Mastermind", false, 34, 1.2, 50, 1.2, 8, 8.405, 25370634, 268722184, false, 0),
       new AreaPower("", 20, 1, "Epic.Mastermind_Dark_Mastery.Dark_Pit", "Dark Pit", "dark_mastery_darkpit.png", "ownPowerNum?(Epic) > 0", false, 37, 0.8, 70, 1.07, 180, 25.225, 16973954, 256, false, 0),
-      new SingleTargetPower(1, "Epic.Mastermind_Dark_Mastery.Possess", "Possess", "darknesscontrol_possess.png", "ownPowerNum?(Epic) > 0", false, 40, 1, 80, 2.33, 24, 10.66, 16973830, 64, false, 0),
+      new SingleTargetPower(1, "Epic.Mastermind_Dark_Mastery.Possess", "Possess", "dark_mastery_possess.png", "ownPowerNum?(Epic) > 0", false, 40, 1, 80, 2.33, 24, 10.66, 16973830, 64, false, 0),
       new AreaPower("", 15, 1, "Epic.Mastermind_Dark_Mastery.Soul_Consumption", "Soul Consumption", "dark_mastery_soulconsumption.png", "ownPowerNum?(Epic) > 1", false, 43, 1, 15, 1.17, 600, 0.65, 16910594, 73732, false, 0)
     ]),
   new EpicPowerSet("mastermind_leviathan_mastery", "Epic.Leviathan_Mastery", "Leviathan Mastery", [
@@ -822,7 +822,7 @@ const archetypes = [
       new AreaPower("", 35, 1, "Teamwork.Widow_Teamwork.NW_Mind_Link", "Mind Link", "widowteamwork_mindlink.png", "", false, 23, 1, 0, 2.97, 240, 10.192, 4194336, 6144, true, 0),
       new AreaPower("", 15, 1, "Teamwork.Widow_Teamwork.Placate", "Placate", "widowteamwork_placate.png", "", false, 23, 1, 60, 0.8, 35, 2.6, 19070976, 2048, false, 0),
       new AreaPower("", 100, 1, "Teamwork.Widow_Teamwork.NW_Tactical_Training:_Vengeance", "Tactical Training: Vengeance", "widowteamwork_tacticaltrainingvengeance.png", "", false, 27, 1, 60, 1.17, 300, 0, 4261920, 71680, false, 0),
-      new SingleTargetPower(1, "Teamwork.Widow_Teamwork.Elude", "Elude", "widowteamwork_elude.png", "", false, 29, 1, 0, 2, 1000, 2.6, 17170720, 2048, false, 0)
+      new SingleTargetPower(1, "Teamwork.Widow_Teamwork.Elude", "Elude", "widowteamwork_elude.png", "", false, 29, 1, 0, 2, 1000, 2.6, 17170720, -2147440639, false, 0)
     ]),
     ...applicable(epics, "arachnos_widow"),
     ...pools
@@ -1567,11 +1567,11 @@ const archetypes = [
       new SingleTargetPower(1, "Controller_Control.Arsenal_Control.Tranquilizer", "Tranquilizer", "arsenalcontrol_tranquilizer.png", "", false, 0, 1.15, 80, 1.4, 6, 5.2, 18546698, 268451992, false, 0),
       new SingleTargetPower(1, "Controller_Control.Arsenal_Control.Cryo_Freeze_Ray", "Cryo Freeze Ray", "arsenalcontrol_beanbag.png", "", false, 0, 1.25, 80, 1.67, 8, 8.528, 18026506, 268583056, false, 0),
       new AreaPower("", 0, 1, "Controller_Control.Arsenal_Control.Sleep_Grenade", "Sleep Grenade", "arsenalcontrol_sleepgrenade.png", "", false, 1, 1.05, 80, 1.87, 45, 15.6, 18546698, 134234264, false, 0),
-      new AreaPower("", 0, 1, "Controller_Control.Arsenal_Control.Liquid_Nitrogen", "Liquid Nitrogen", "arsenalcontrol_liquidnitrogen.png", "", false, 5, 1, 60, 2, 90, 10.4, 16973834, 134234112, false, 0),
+      new AreaPower("", 0, 1, "Controller_Control.Arsenal_Control.Liquid_Nitrogen", "Liquid Nitrogen", "arsenalcontrol_liquidnitrogen.png", "", false, 5, 1, 60, 2, 90, 10.4, 18022410, 134234128, false, 0),
       new SingleTargetPower(3, "Controller_Control.Arsenal_Control.Cloaking_Device", "Cloaking Device", "arsenalcontrol_cloakingdevice.png", "", false, 7, 1, 0, 0.73, 2, 0.182, 16908320, 2048, false, 0),
       new AreaPower("", 0, 1, "Controller_Control.Arsenal_Control.Smoke_Canister", "Smoke Canister", "arsenalcontrol_smokegrenade.png", "", false, 11, 1.05, 80, 1.4, 90, 16.64, 25362438, 8392, false, 0),
       new AreaPower("", 25, 1, "Controller_Control.Arsenal_Control.Flash_Bang", "Flash Bang", "arsenalcontrol_flashbang.png", "", false, 17, 0.85, 70, 1.87, 90, 15.6, 25362570, 134242696, false, 0),
-      new AreaPower("", 20, 1, "Controller_Control.Arsenal_Control.Tear_Gas", "Tear Gas", "arsenalcontrol_teargas.png", "", false, 21, 0.85, 80, 1.87, 240, 15.6, 16977922, 131200, false, 0),
+      new AreaPower("", 20, 1, "Controller_Control.Arsenal_Control.Tear_Gas", "Tear Gas", "arsenalcontrol_teargas.png", "", false, 21, 0.85, 80, 1.87, 240, 15.6, 16977930, 134365312, false, 0),
       new AreaPower("", 0, 1, "Controller_Control.Arsenal_Control.Gun_Drone", "Tri-Cannon", "arsenalcontrol_gunturret.png", "", false, 25, 1, 50, 1, 240, 26, 19005450, 603998208, false, 0)
     ]),
     new PrimaryPowerSet("darkness_control", "Controller_Control.Darkness_Control", "Darkness Control", [
@@ -1751,6 +1751,17 @@ const archetypes = [
       new SingleTargetPower(1, "Controller_Buff.Kinetics.Transference", "Transference", "kineticboost_transferance.png", "", false, 27, 1.1, 60, 2.27, 30, 2.6, 16974082, 8192, false, 0),
       new SingleTargetPower(1, "Controller_Buff.Kinetics.Kinetic_Transfer", "Fulcrum Shift", "kineticboost_kinetictransfer.png", "", false, 29, 1, 70, 2.17, 60, 15.6, 16973826, 0, false, 0)
     ]),
+    new SecondaryPowerSet("marine_affinity", "Controller_Buff.Marine_Affinity", "Marine Affinity", [
+      new AreaPower("", 20, 1, "Controller_Buff.Marine_Affinity.Shoal_Rush", "Shoal Rush", "marineaffinity_shoalrush.png", "", false, 0, 1.2, 80, 2.17, 15, 10.4, 18022466, 1042, false, 0),
+      new ConePower(1.5708, 1, "Controller_Buff.Marine_Affinity.Soothing_Wave", "Soothing Wave", "marineaffinity_soothingwave.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
+      new AreaPower("", 40, 1, "Controller_Buff.Marine_Affinity.Toroidal_Bubble", "Toroidal Bubble", "marineaffinity_toroidalbubble.png", "", false, 3, 1, 0, 1.77, 60, 8, 16924944, 1080074240, true, 0),
+      new SingleTargetPower(1, "Controller_Buff.Marine_Affinity.Whitecap", "Whitecap", "marineaffinity_whitecap.png", "", false, 9, 1, 80, 2, 30, 18, 17006602, 17842176, false, 0),
+      new AreaPower("", 0, 1, "Controller_Buff.Marine_Affinity.Tide_Pool", "Tide Pool", "marineaffinity_tidepool.png", "", false, 15, 1, 80, 2.33, 10, 13, 18022400, 16, false, 0),
+      new SingleTargetPower(1, "Controller_Buff.Marine_Affinity.Brine", "Brine", "marineaffinity_brine.png", "", false, 19, 1, 80, 2.07, 60, 7, 16975874, 4, false, 0),
+      new AreaPower("", 25, 3, "Controller_Buff.Marine_Affinity.Shifting_Tides", "Shifting Tides", "marineaffinity_shiftingtides.png", "", false, 23, 1, 80, 1.17, 15, 0.078, 21102600, 134238208, false, 0),
+      new AreaPower("", 0, 1, "Controller_Buff.Marine_Affinity.Wellspring", "Barrier Reef", "marineaffinity_wellspring.png", "", false, 27, 1, 40, 2.37, 30, 13.52, 16975904, 67584, false, 0),
+      new AreaPower("", 25, 1, "Controller_Buff.Marine_Affinity.Call_Depths", "Power of the Depths", "marineaffinity_powerofthedepths.png", "", false, 29, 1, 0, 3, 240, 26, 16910592, 73728, false, 0)
+    ]),
     new SecondaryPowerSet("nature_affinity", "Controller_Buff.Nature_Affinity", "Nature Affinity", [
       new SingleTargetPower(1, "Controller_Buff.Nature_Affinity.Corrosive_Sap", "Corrosive Enzymes", "natureaffinity_corrosivesap.png", "", false, 0, 1, 80, 1, 16, 8.528, 16973826, 0, false, 0),
       new ConePower(1.5708, 1, "Controller_Buff.Nature_Affinity.Regrowth", "Regrowth", "natureaffinity_regrowth.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
@@ -1813,7 +1824,7 @@ const archetypes = [
       new SingleTargetPower(1, "Controller_Buff.Sonic_Debuff.Sonic_Cage", "Sonic Cage", "sonicdebuff_hold.png", "", false, 9, 1.4, 80, 1.67, 60, 12.48, 16973826, 0, false, 0),
       new AreaPower("", 15, 3, "Controller_Buff.Sonic_Debuff.Disruption_Field", "Disruption Field", "sonicdebuff_teamdebuffdamres.png", "", false, 15, 1, 70, 2.7, 8, 0.26, 16908288, 0, false, 0),
       new AreaPower("", 25, 3, "Controller_Buff.Sonic_Debuff.Sonic_Dispersion", "Sonic Dispersion", "sonicdebuff_buffdamageres.png", "", false, 19, 1, 0, 2.03, 15, 1.04, 16908304, 1073741824, true, 0),
-      new AreaPower("", 10, 3, "Controller_Buff.Sonic_Debuff.Sonic__Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.325, 16941056, 1048576, false, 0),
+      new AreaPower("", 10, 3, "Controller_Buff.Sonic_Debuff.Sonic__Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.325, 16941058, 1048576, false, 0),
       new SingleTargetPower(1, "Controller_Buff.Sonic_Debuff.Clarity", "Clarity", "sonicdebuff_dispel.png", "", false, 27, 1, 70, 1.5, 4, 5.2, 16973824, 0, false, 0),
       new AreaPower("", 0, 1, "Controller_Buff.Sonic_Debuff.Liquefy", "Liquefy", "sonicdebuff_dropknockback.png", "", false, 29, 1, 60, 2.67, 150, 23.4, 25366602, 134374410, false, 0)
     ]),
@@ -1856,7 +1867,7 @@ const archetypes = [
       new SingleTargetPower(1, "Controller_Buff.Traps.Triage_Beacon", "Triage Beacon", "traps_droppedaoebuffregen.png", "", false, 3, 1, 0, 2.77, 200, 13, 16910336, 65536, false, 0),
       new SingleTargetPower(1, "Controller_Buff.Traps.Acid_Mortar", "Acid Mortar", "traps_droppedaoedebuffdefense.png", "", false, 9, 1, 0, 2.77, 90, 13, 16908362, 268452866, false, 0),
       new AreaPower("", 0, 1, "Controller_Buff.Traps.Force_Field_Generator", "Force Field Generator", "traps_droppedaoebuffdefense.png", "", false, 15, 1, 20, 2.03, 15, 13, 16908320, 2048, false, 0),
-      new SingleTargetPower(1, "Controller_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 13, 16912384, 131200, false, 0),
+      new SingleTargetPower(1, "Controller_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 13, 16912386, 131200, false, 0),
       new AreaPower("", 0, 1, "Controller_Buff.Traps.Seeker_Drones", "Seeker Drones", "traps_droppedaoedebuffdamage.png", "", false, 23, 1.2, 60, 2.03, 90, 15.6, 25362570, 67133832, false, 0),
       new SingleTargetPower(1, "Controller_Buff.Traps.Trip_Mine", "Trip Mine", "traps_droppedaoedamage.png", "", false, 27, 1.2, 0, 5, 20, 13, 16941066, 17842176, false, 0),
       new SingleTargetPower(1, "Controller_Buff.Traps.Time_Bomb", "Temporal Bomb", "traps_remotebomb.png", "", false, 29, 2, 0, 0, 0, 0, 17989898, 17850384, false, 8)
@@ -2100,6 +2111,17 @@ const archetypes = [
       new SingleTargetPower(1, "Corruptor_Buff.Kinetics.Transference", "Transference", "kineticboost_transferance.png", "", false, 27, 1.1, 60, 2.27, 30, 2.6, 16974082, 8192, false, 0),
       new SingleTargetPower(1, "Corruptor_Buff.Kinetics.Fulcrum_Shift", "Fulcrum Shift", "kineticboost_kinetictransfer.png", "", false, 29, 1, 70, 2.17, 60, 15.6, 16973826, 0, false, 0)
     ]),
+    new SecondaryPowerSet("marine_affinity", "Corruptor_Buff.Marine_Affinity", "Marine Affinity", [
+      new AreaPower("", 20, 1, "Corruptor_Buff.Marine_Affinity.Shoal_Rush", "Shoal Rush", "marineaffinity_shoalrush.png", "", false, 0, 1.2, 80, 2.17, 15, 10.4, 18022466, 1042, false, 0),
+      new ConePower(1.5708, 1, "Corruptor_Buff.Marine_Affinity.Soothing_Wave", "Soothing Wave", "marineaffinity_soothingwave.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
+      new AreaPower("", 40, 1, "Corruptor_Buff.Marine_Affinity.Toroidal_Bubble", "Toroidal Bubble", "marineaffinity_toroidalbubble.png", "", false, 3, 1, 0, 1.77, 60, 8, 16924944, 1080074240, true, 0),
+      new SingleTargetPower(1, "Corruptor_Buff.Marine_Affinity.Whitecap", "Whitecap", "marineaffinity_whitecap.png", "", false, 9, 1, 80, 2, 30, 18, 17006602, 17842432, false, 0),
+      new AreaPower("", 0, 1, "Corruptor_Buff.Marine_Affinity.Tide_Pool", "Tide Pool", "marineaffinity_tidepool.png", "", false, 15, 1, 80, 2.33, 10, 13, 18022400, 16, false, 0),
+      new SingleTargetPower(1, "Corruptor_Buff.Marine_Affinity.Brine", "Brine", "marineaffinity_brine.png", "", false, 19, 1, 80, 2.07, 60, 7, 16975874, 4, false, 0),
+      new AreaPower("", 25, 3, "Corruptor_Buff.Marine_Affinity.Shifting_Tides", "Shifting Tides", "marineaffinity_shiftingtides.png", "", false, 23, 1, 80, 1.17, 15, 0.078, 21102600, 134238464, false, 0),
+      new AreaPower("", 0, 1, "Corruptor_Buff.Marine_Affinity.Wellspring", "Barrier Reef", "marineaffinity_wellspring.png", "", false, 27, 1, 40, 2.37, 30, 13.52, 16975904, 67584, false, 0),
+      new AreaPower("", 25, 1, "Corruptor_Buff.Marine_Affinity.Call_Depths", "Power of the Depths", "marineaffinity_powerofthedepths.png", "", false, 29, 1, 0, 3, 240, 26, 16910592, 73728, false, 0)
+    ]),
     new SecondaryPowerSet("nature_affinity", "Corruptor_Buff.Nature_Affinity", "Nature Affinity", [
       new SingleTargetPower(1, "Corruptor_Buff.Nature_Affinity.Corrosive_Sap", "Corrosive Enzymes", "natureaffinity_corrosivesap.png", "", false, 0, 1, 80, 1, 16, 8.528, 16973826, 0, false, 0),
       new ConePower(1.5708, 1, "Corruptor_Buff.Nature_Affinity.Regrowth", "Regrowth", "natureaffinity_regrowth.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
@@ -2162,7 +2184,7 @@ const archetypes = [
       new SingleTargetPower(1, "Corruptor_Buff.Sonic_Resonance.Sonic_Cage", "Sonic Cage", "sonicdebuff_hold.png", "", false, 9, 1.4, 80, 1.67, 60, 12.48, 16973826, 0, false, 0),
       new AreaPower("", 15, 3, "Corruptor_Buff.Sonic_Resonance.Disruption_Field", "Disruption Field", "sonicdebuff_teamdebuffdamres.png", "", false, 15, 1, 70, 2.7, 8, 0.26, 16908288, 0, false, 0),
       new AreaPower("", 25, 3, "Corruptor_Buff.Sonic_Resonance.Sonic_Dispersion", "Sonic Dispersion", "sonicdebuff_buffdamageres.png", "", false, 19, 1, 0, 2.03, 15, 1.04, 16908304, 1073741824, true, 0),
-      new AreaPower("", 10, 3, "Corruptor_Buff.Sonic_Resonance.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.325, 16941056, 1048576, false, 0),
+      new AreaPower("", 10, 3, "Corruptor_Buff.Sonic_Resonance.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.325, 16941058, 1048576, false, 0),
       new SingleTargetPower(1, "Corruptor_Buff.Sonic_Resonance.Clarity", "Clarity", "sonicdebuff_dispel.png", "", false, 27, 1, 70, 1.5, 4, 5.2, 16973824, 0, false, 0),
       new AreaPower("", 0, 1, "Corruptor_Buff.Sonic_Resonance.Liquefy", "Liquefy", "sonicdebuff_dropknockback.png", "", false, 29, 1, 60, 2.67, 150, 23.4, 25399368, 135423242, false, 0)
     ]),
@@ -2205,7 +2227,7 @@ const archetypes = [
       new SingleTargetPower(1, "Corruptor_Buff.Traps.Triage_Beacon", "Triage Beacon", "traps_droppedaoebuffregen.png", "", false, 3, 1, 0, 2.77, 200, 13, 16910336, 65536, false, 0),
       new SingleTargetPower(1, "Corruptor_Buff.Traps.Acid_Mortar", "Acid Mortar", "traps_droppedaoedebuffdefense.png", "", false, 9, 1, 0, 2.77, 90, 13, 16908362, 268453122, false, 0),
       new AreaPower("", 0, 1, "Corruptor_Buff.Traps.Force_Field_Generator", "Force Field Generator", "traps_droppedaoebuffdefense.png", "", false, 15, 1, 20, 2.03, 15, 13, 16908320, 2048, false, 0),
-      new SingleTargetPower(1, "Corruptor_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 13, 16912384, 131072, false, 0),
+      new SingleTargetPower(1, "Corruptor_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 13, 16912386, 131072, false, 0),
       new AreaPower("", 0, 1, "Corruptor_Buff.Traps.Seeker_Drones", "Seeker Drones", "traps_droppedaoedebuffdamage.png", "", false, 23, 1.2, 60, 2.03, 90, 15.6, 25362570, 67133960, false, 0),
       new SingleTargetPower(1, "Corruptor_Buff.Traps.Trip_Mine", "Trip Mine", "traps_droppedaoedamage.png", "", false, 27, 1.2, 0, 5, 20, 13, 16941066, 17842432, false, 0),
       new SingleTargetPower(1, "Corruptor_Buff.Traps.Time_Bomb", "Temporal Bomb", "traps_remotebomb.png", "", false, 29, 2, 0, 0, 0, 0, 17989898, 17850640, false, 8)
@@ -2280,6 +2302,17 @@ const archetypes = [
       new SingleTargetPower(1, "Defender_Buff.Kinetics.Transference", "Transference", "kineticboost_transferance.png", "", false, 21, 1.1, 60, 2.27, 30, 2.6, 16974082, 8192, false, 0),
       new SingleTargetPower(1, "Defender_Buff.Kinetics.Kinetic_Transfer", "Fulcrum Shift", "kineticboost_kinetictransfer.png", "", false, 25, 1, 70, 2.17, 60, 15.6, 16973826, 0, false, 0)
     ]),
+    new PrimaryPowerSet("marine_affinity", "Defender_Buff.Marine_Affinity", "Marine Affinity", [
+      new AreaPower("", 20, 1, "Defender_Buff.Marine_Affinity.Shoal_Rush", "Shoal Rush", "marineaffinity_shoalrush.png", "", false, 0, 1.2, 80, 2.17, 15, 10.4, 18022466, 1042, false, 0),
+      new ConePower(1.5708, 1, "Defender_Buff.Marine_Affinity.Soothing_Wave", "Soothing Wave", "marineaffinity_soothingwave.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
+      new AreaPower("", 40, 1, "Defender_Buff.Marine_Affinity.Toroidal_Bubble", "Toroidal Bubble", "marineaffinity_toroidalbubble.png", "", false, 1, 1, 0, 1.77, 60, 8, 16924944, 1080074240, true, 0),
+      new SingleTargetPower(1, "Defender_Buff.Marine_Affinity.Whitecap", "Whitecap", "marineaffinity_whitecap.png", "", false, 5, 1, 80, 2, 30, 18, 17006602, 17842688, false, 0),
+      new AreaPower("", 0, 1, "Defender_Buff.Marine_Affinity.Tide_Pool", "Tide Pool", "marineaffinity_tidepool.png", "", false, 7, 1, 80, 2.33, 10, 13, 18022400, 16, false, 0),
+      new SingleTargetPower(1, "Defender_Buff.Marine_Affinity.Brine", "Brine", "marineaffinity_brine.png", "", false, 11, 1, 80, 2.07, 60, 7, 16975874, 4, false, 0),
+      new AreaPower("", 25, 3, "Defender_Buff.Marine_Affinity.Shifting_Tides", "Shifting Tides", "marineaffinity_shiftingtides.png", "", false, 17, 1, 80, 1.17, 15, 0.078, 21102600, 134238720, false, 0),
+      new AreaPower("", 0, 1, "Defender_Buff.Marine_Affinity.Wellspring", "Barrier Reef", "marineaffinity_wellspring.png", "", false, 21, 1, 40, 2.37, 30, 13.52, 16975904, 67584, false, 0),
+      new AreaPower("", 25, 1, "Defender_Buff.Marine_Affinity.Call_Depths", "Power of the Depths", "marineaffinity_powerofthedepths.png", "", false, 25, 1, 0, 3, 240, 26, 16910592, 73728, false, 0)
+    ]),
     new PrimaryPowerSet("nature_affinity", "Defender_Buff.Nature_Affinity", "Nature Affinity", [
       new SingleTargetPower(1, "Defender_Buff.Nature_Affinity.Corrosive_Sap", "Corrosive Enzymes", "natureaffinity_corrosivesap.png", "", false, 0, 1, 80, 1, 16, 8.528, 16973826, 0, false, 0),
       new ConePower(1.5708, 1, "Defender_Buff.Nature_Affinity.Regrowth", "Regrowth", "natureaffinity_regrowth.png", "", false, 0, 1, 45, 2, 10, 13.52, 16975872, 65536, false, 0),
@@ -2342,7 +2375,7 @@ const archetypes = [
       new SingleTargetPower(1, "Defender_Buff.Sonic_Debuff.Sonic_Cage", "Sonic Cage", "sonicdebuff_hold.png", "", false, 5, 1.4, 80, 1.67, 60, 12.48, 16973826, 0, false, 0),
       new AreaPower("", 15, 3, "Defender_Buff.Sonic_Debuff.Disruption_Field", "Disruption Field", "sonicdebuff_teamdebuffdamres.png", "", false, 7, 1, 70, 2.7, 8, 0.26, 16908288, 0, false, 0),
       new AreaPower("", 25, 3, "Defender_Buff.Sonic_Debuff.Sonic_Dispersion", "Sonic Dispersion", "sonicdebuff_buffdamageres.png", "", false, 11, 1, 0, 2.03, 15, 1.04, 16908304, 1073741824, true, 0),
-      new AreaPower("", 10, 3, "Defender_Buff.Sonic_Debuff.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 17, 1, 70, 2.33, 8, 0.325, 16941056, 1048576, false, 0),
+      new AreaPower("", 10, 3, "Defender_Buff.Sonic_Debuff.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 17, 1, 70, 2.33, 8, 0.325, 16941058, 1048576, false, 0),
       new SingleTargetPower(1, "Defender_Buff.Sonic_Debuff.Clarity", "Clarity", "sonicdebuff_dispel.png", "", false, 21, 1, 70, 1.5, 4, 5.2, 16973824, 0, false, 0),
       new AreaPower("", 0, 1, "Defender_Buff.Sonic_Debuff.Liquefy", "Liquefy", "sonicdebuff_dropknockback.png", "", false, 25, 1, 60, 2.67, 150, 23.4, 25366602, 134374922, false, 0)
     ]),
@@ -2385,7 +2418,7 @@ const archetypes = [
       new SingleTargetPower(1, "Defender_Buff.Traps.Triage_Beacon", "Triage Beacon", "traps_droppedaoebuffregen.png", "", false, 1, 1, 0, 2.77, 200, 13, 16910336, 65536, false, 0),
       new SingleTargetPower(1, "Defender_Buff.Traps.Acid_Mortar", "Acid Mortar", "traps_droppedaoedebuffdefense.png", "", false, 5, 1, 0, 2.77, 90, 13, 16908362, 268453378, false, 0),
       new AreaPower("", 0, 1, "Defender_Buff.Traps.Force_Field_Generator", "Force Field Generator", "traps_droppedaoebuffdefense.png", "", false, 7, 1, 20, 2.03, 15, 13, 16908320, 2048, false, 0),
-      new SingleTargetPower(1, "Defender_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 11, 1, 0, 2.77, 90, 13, 16912384, 131072, false, 0),
+      new SingleTargetPower(1, "Defender_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 11, 1, 0, 2.77, 90, 13, 16912386, 131072, false, 0),
       new AreaPower("", 0, 1, "Defender_Buff.Traps.Seeker_Drones", "Seeker Drones", "traps_droppedaoedebuffdamage.png", "", false, 17, 1.2, 60, 2.03, 90, 15.6, 25362570, 67134216, false, 0),
       new SingleTargetPower(1, "Defender_Buff.Traps.Trip_Mine", "Trip Mine", "traps_droppedaoedamage.png", "", false, 21, 1.2, 0, 5, 20, 13, 16941066, 17842688, false, 0),
       new SingleTargetPower(1, "Defender_Buff.Traps.Time_Bomb", "Temporal Bomb", "traps_remotebomb.png", "", false, 25, 2, 0, 0, 0, 0, 17989898, 17850896, false, 8)
@@ -2578,11 +2611,11 @@ const archetypes = [
       new SingleTargetPower(1, "Dominator_Control.Arsenal_Control.Tranquilizer", "Tranquilizer", "arsenalcontrol_tranquilizer.png", "", false, 0, 1.15, 80, 1.4, 6, 5.2, 18546698, 268455960, false, 0),
       new SingleTargetPower(1, "Dominator_Control.Arsenal_Control.Cryo_Freeze_Ray", "Cryo Freeze Ray", "arsenalcontrol_beanbag.png", "", false, 0, 1.25, 80, 1.67, 8, 8.528, 18026506, 268587024, false, 0),
       new AreaPower("", 0, 1, "Dominator_Control.Arsenal_Control.Sleep_Grenade", "Sleep Grenade", "arsenalcontrol_sleepgrenade.png", "", false, 1, 1.05, 80, 1.87, 45, 15.6, 18546698, 134238232, false, 0),
-      new AreaPower("", 0, 1, "Dominator_Control.Arsenal_Control.Liquid_Nitrogen", "Liquid Nitrogen", "arsenalcontrol_liquidnitrogen.png", "", false, 5, 1, 60, 2, 90, 10.4, 16973834, 134234112, false, 0),
+      new AreaPower("", 0, 1, "Dominator_Control.Arsenal_Control.Liquid_Nitrogen", "Liquid Nitrogen", "arsenalcontrol_liquidnitrogen.png", "", false, 5, 1, 60, 2, 90, 10.4, 18022410, 134234128, false, 0),
       new SingleTargetPower(3, "Dominator_Control.Arsenal_Control.Cloaking_Device", "Cloaking Device", "arsenalcontrol_cloakingdevice.png", "", false, 7, 1, 0, 0.73, 2, 0.182, 16908320, 2048, false, 0),
       new AreaPower("", 0, 1, "Dominator_Control.Arsenal_Control.Smoke_Grenade", "Smoke Canister", "arsenalcontrol_smokegrenade.png", "", false, 11, 1.05, 80, 1.4, 90, 16.64, 25362438, 12360, false, 0),
       new AreaPower("", 25, 1, "Dominator_Control.Arsenal_Control.Flash_Bang", "Flash Bang", "arsenalcontrol_flashbang.png", "", false, 17, 0.85, 70, 1.87, 90, 15.6, 25362570, 134246664, false, 0),
-      new AreaPower("", 20, 1, "Dominator_Control.Arsenal_Control.Tear_Gas", "Tear Gas", "arsenalcontrol_teargas.png", "", false, 21, 1, 80, 1.87, 240, 15.6, 16977922, 135168, false, 0),
+      new AreaPower("", 20, 1, "Dominator_Control.Arsenal_Control.Tear_Gas", "Tear Gas", "arsenalcontrol_teargas.png", "", false, 21, 1, 80, 1.87, 240, 15.6, 16977930, 134369280, false, 0),
       new AreaPower("", 0, 1, "Dominator_Control.Arsenal_Control.Gun_Drone", "Tri-Cannon", "arsenalcontrol_gunturret.png", "", false, 25, 1, 50, 1, 240, 26, 19005450, 603998208, false, 0)
     ]),
     new PrimaryPowerSet("darkness_control", "Dominator_Control.Darkness_Control", "Darkness Control", [
@@ -2986,6 +3019,17 @@ const archetypes = [
       new SingleTargetPower(1, "Mastermind_Buff.Kinetics.Transference", "Transference", "kineticboost_transferance.png", "", false, 27, 1.1, 60, 2.27, 30, 3.25, 16974082, 8192, false, 0),
       new SingleTargetPower(1, "Mastermind_Buff.Kinetics.Fulcrum_Shift", "Fulcrum Shift", "kineticboost_kinetictransfer.png", "", false, 29, 1, 70, 2.17, 60, 19.5, 16973826, 0, false, 0)
     ]),
+    new SecondaryPowerSet("marine_affinity", "Mastermind_Buff.Marine_Affinity", "Marine Affinity", [
+      new AreaPower("", 20, 1, "Mastermind_Buff.Marine_Affinity.Shoal_Rush", "Shoal Rush", "marineaffinity_shoalrush.png", "", false, 0, 1.2, 80, 2.17, 15, 13, 18022466, 1042, false, 0),
+      new ConePower(1.5708, 1, "Mastermind_Buff.Marine_Affinity.Soothing_Wave", "Soothing Wave", "marineaffinity_soothingwave.png", "", false, 0, 1, 45, 2, 10, 16.9, 16975872, 65536, false, 0),
+      new AreaPower("", 40, 1, "Mastermind_Buff.Marine_Affinity.Toroidal_Bubble", "Toroidal Bubble", "marineaffinity_toroidalbubble.png", "", false, 3, 1, 0, 1.77, 60, 10, 16924944, 1080074240, true, 0),
+      new SingleTargetPower(1, "Mastermind_Buff.Marine_Affinity.Whitecap", "Whitecap", "marineaffinity_whitecap.png", "", false, 9, 1, 80, 2, 30, 22.5, 17006602, 17842176, false, 0),
+      new AreaPower("", 0, 1, "Mastermind_Buff.Marine_Affinity.Tide_Pool", "Tide Pool", "marineaffinity_tidepool.png", "", false, 15, 1, 80, 2.33, 10, 16.25, 18022400, 16, false, 0),
+      new SingleTargetPower(1, "Mastermind_Buff.Marine_Affinity.Brine", "Brine", "marineaffinity_brine.png", "", false, 19, 1, 80, 2.07, 60, 8.75, 16975874, 4, false, 0),
+      new AreaPower("", 25, 3, "Mastermind_Buff.Marine_Affinity.Shifting_Tides", "Shifting Tides", "marineaffinity_shiftingtides.png", "", false, 23, 1, 80, 1.17, 15, 0.0975, 21102600, 134238208, false, 0),
+      new AreaPower("", 0, 1, "Mastermind_Buff.Marine_Affinity.Wellspring", "Barrier Reef", "marineaffinity_wellspring.png", "", false, 27, 1, 40, 2.37, 30, 16.9, 16975904, 67584, false, 0),
+      new AreaPower("", 25, 1, "Mastermind_Buff.Marine_Affinity.Call_Depths", "Power of the Depths", "marineaffinity_powerofthedepths.png", "", false, 29, 1, 0, 3, 240, 32.5, 16910592, 73728, false, 0)
+    ]),
     new SecondaryPowerSet("nature_affinity", "Mastermind_Buff.Nature_Affinity", "Nature Affinity", [
       new SingleTargetPower(1, "Mastermind_Buff.Nature_Affinity.Corrosive_Sap", "Corrosive Enzymes", "natureaffinity_corrosivesap.png", "", false, 0, 1, 80, 1, 16, 10.66, 16973826, 0, false, 0),
       new ConePower(1.5708, 1, "Mastermind_Buff.Nature_Affinity.Regrowth", "Regrowth", "natureaffinity_regrowth.png", "", false, 0, 1, 45, 2, 10, 16.9, 16975872, 65536, false, 0),
@@ -3048,7 +3092,7 @@ const archetypes = [
       new SingleTargetPower(1, "Mastermind_Buff.Sonic_Resonance.Sonic_Cage", "Sonic Cage", "sonicdebuff_hold.png", "", false, 9, 1.4, 80, 1.67, 60, 15.6, 16973826, 0, false, 0),
       new AreaPower("", 15, 3, "Mastermind_Buff.Sonic_Resonance.Disruption_Field", "Disruption Field", "sonicdebuff_teamdebuffdamres.png", "", false, 15, 1, 70, 2.7, 8, 0.325, 16908288, 0, false, 0),
       new AreaPower("", 25, 3, "Mastermind_Buff.Sonic_Resonance.Sonic_Dispersion", "Sonic Dispersion", "sonicdebuff_buffdamageres.png", "", false, 19, 1, 0, 2.03, 15, 1.3, 16908304, 1073741824, true, 0),
-      new AreaPower("", 10, 3, "Mastermind_Buff.Sonic_Resonance.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.4063, 16941056, 1048576, false, 0),
+      new AreaPower("", 10, 3, "Mastermind_Buff.Sonic_Resonance.Sonic_Repulsion", "Sonic Repulsion", "sonicdebuff_teamknockback.png", "", false, 23, 1, 70, 2.33, 8, 0.4063, 16941058, 1048576, false, 0),
       new SingleTargetPower(1, "Mastermind_Buff.Sonic_Resonance.Clarity", "Clarity", "sonicdebuff_dispel.png", "", false, 27, 1, 70, 1.5, 4, 6.5, 16973824, 0, false, 0),
       new AreaPower("", 0, 1, "Mastermind_Buff.Sonic_Resonance.Liquefy", "Liquefy", "sonicdebuff_dropknockback.png", "", false, 29, 1, 60, 2.67, 150, 23.4, 25399368, 135422986, false, 0)
     ]),
@@ -3091,7 +3135,7 @@ const archetypes = [
       new SingleTargetPower(1, "Mastermind_Buff.Traps.Triage_Beacon", "Triage Beacon", "traps_droppedaoebuffregen.png", "", false, 3, 1, 0, 2.77, 200, 16.25, 16910336, 65536, false, 0),
       new SingleTargetPower(1, "Mastermind_Buff.Traps.Acid_Mortar", "Acid Mortar", "traps_droppedaoedebuffdefense.png", "", false, 9, 1, 0, 2.77, 90, 16.25, 16908362, 134235138, false, 0),
       new AreaPower("", 0, 1, "Mastermind_Buff.Traps.Force_Field_Generator", "Force Field Generator", "traps_droppedaoebuffdefense.png", "", false, 15, 1, 20, 2.03, 15, 16.25, 16908320, 2048, false, 0),
-      new SingleTargetPower(1, "Mastermind_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 16.25, 16912384, 131072, false, 0),
+      new SingleTargetPower(1, "Mastermind_Buff.Traps.Poison_Trap", "Poison Trap", "traps_droppedaoedebuffattackspeed.png", "", false, 19, 1, 0, 2.77, 90, 16.25, 16912386, 131072, false, 0),
       new AreaPower("", 0, 1, "Mastermind_Buff.Traps.Seeker_Drones", "Seeker Drones", "traps_droppedaoedebuffdamage.png", "", false, 23, 1.2, 60, 2.03, 90, 19.5, 25362570, 201351432, false, 0),
       new SingleTargetPower(1, "Mastermind_Buff.Traps.Trip_Mine", "Trip Mine", "traps_droppedaoedamage.png", "", false, 27, 1.2, 0, 5, 20, 16.25, 16941066, 17842176, false, 0),
       new SingleTargetPower(1, "Mastermind_Buff.Traps.Detonator", "Detonator", "traps_aoemassivedamage.png", "", false, 29, 1, 100, 2.03, 300, 16.31, 17006602, 135282688, false, 0)
@@ -3141,7 +3185,7 @@ const archetypes = [
       new SingleTargetPower(3, "Peacebringer_Defensive.Luminous_Aura.Combat_Flight", "Combat Flight", "luminousaura_combatflight.png", "!Inherent.Inherent.Combat_Flight", true, 9, 1, 0, 0, 0, 0.0975, 16778272, 67584, false, 0),
       new SingleTargetPower(3, "Peacebringer_Defensive.Luminous_Aura.Quantum_Shield", "Quantum Shield", "luminousaura_quantumshield.png", "", false, 13, 1, 0, 0.73, 2, 0.13, 16908304, 1073741824, true, 0),
       new AreaPower("", 60, 3, "Peacebringer_Defensive.Luminous_Aura.Group_Energy_Flight", "Group Energy Flight", "luminousaura_groupenergyflight.png", "", false, 15, 1, 0, 2.03, 0, 1.3, 16778240, 65536, false, 0),
-      new SingleTargetPower(3, "Peacebringer_Defensive.Luminous_Aura.White_Dwarf", "White Dwarf", "luminousaura_whitedwarf.png", "", false, 19, 1, 0, 0, 1, 0.13, 16793872, 1080074240, true, 0),
+      new SingleTargetPower(3, "Peacebringer_Defensive.Luminous_Aura.White_Dwarf", "White Dwarf", "luminousaura_whitedwarf.png", "", false, 19, 1, 0, 0, 1, 0.13, 16793872, 1080074240, false, 0),
       new SingleTargetPower(1, "Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Strike", "White Dwarf Strike", "luminousaura_whitedwarfstrike.png", "Peacebringer_Defensive.Luminous_Aura.White_Dwarf && !Inherent.Inherent.White_Dwarf_Strike", true, 19, 1, 7, 1.2, 3, 4.368, 16941130, 35144706, false, 8),
       new SingleTargetPower(1, "Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Smite", "White Dwarf Smite", "luminousaura_whitedwarfsmite.png", "Peacebringer_Defensive.Luminous_Aura.White_Dwarf && !Inherent.Inherent.White_Dwarf_Smite", true, 19, 1.2, 7, 1.5, 6, 6.864, 16941258, 35144962, false, 8),
       new AreaPower("", 15, 1, "Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Flare", "White Dwarf Flare", "luminousaura_solarflare.png", "Peacebringer_Defensive.Luminous_Aura.White_Dwarf && !Inherent.Inherent.White_Dwarf_Flare", true, 19, 1, 0, 2.1, 16, 15.184, 16941130, 18367490, false, 8),
@@ -4348,7 +4392,7 @@ const archetypes = [
       new AreaPower("", 8, 3, "Tanker_Defense.Super_Reflexes.Evasion", "Evasion", "superreflexes_evasion.png", "", false, 11, 1, 0, 3, 4, 0.52, 19005472, 4096, false, 0),
       new SingleTargetPower(0, "Tanker_Defense.Super_Reflexes.Lucky", "Lucky", "superreflexes_lucky.png", "", false, 17, 1, 0, 0, 0, 0, 32, 2048, false, 0),
       new SingleTargetPower(0, "Tanker_Defense.Super_Reflexes.Quickness", "Quickness", "superreflexes_quickness.png", "", false, 21, 1, 0, 0, 0, 0, 263168, 0, false, 0),
-      new SingleTargetPower(1, "Tanker_Defense.Super_Reflexes.Elude", "Elude", "superreflexes_elude.png", "", false, 25, 1, 0, 2, 1000, 2.6, 17170720, -2147481599, false, 0)
+      new SingleTargetPower(1, "Tanker_Defense.Super_Reflexes.Elude", "Elude", "superreflexes_elude.png", "", false, 25, 1, 0, 2, 1000, 2.6, 17170720, -2147440639, false, 0)
     ]),
     new PrimaryPowerSet("willpower", "Tanker_Defense.Willpower", "Willpower", [
       new SingleTargetPower(0, "Tanker_Defense.Willpower.High_Pain_Tolerance", "High Pain Tolerance", "willpower_highpaintolerance.png", "", false, 0, 1, 0, 0, 0, 0, 2064, 1073807360, true, 0),
@@ -4639,7 +4683,7 @@ const archetypes = [
       new SingleTargetPower(1, "Warshade_Defensive.Umbral_Aura.Shadow_Recall", "Shadow Recall", "umbralaura_shadowrecall.png", "!Inherent.Inherent.Shadow_Recall", true, 9, 1, 10000, 5.93, 6, 15, 50528258, 33792, false, 0),
       new SingleTargetPower(3, "Warshade_Defensive.Umbral_Aura.Shadow_Cloak", "Shadow Cloak", "umbralaura_shadowcloak.png", "", false, 13, 1, 0, 1.17, 2, 0.13, 16908320, 2048, false, 0),
       new SingleTargetPower(3, "Warshade_Defensive.Umbral_Aura.Twilight_Shield", "Twilight Shield", "umbralaura_twilightshield.png", "", false, 15, 1, 0, 0.73, 2, 0.13, 16908304, 1073741824, true, 0),
-      new SingleTargetPower(3, "Warshade_Defensive.Umbral_Aura.Black_Dwarf", "Black Dwarf", "umbralaura_blackdwarf.png", "", false, 19, 1, 0, 0, 1, 0.13, 16924944, 1080074240, true, 0),
+      new SingleTargetPower(3, "Warshade_Defensive.Umbral_Aura.Black_Dwarf", "Black Dwarf", "umbralaura_blackdwarf.png", "", false, 19, 1, 0, 0, 1, 0.13, 16924944, 1080074240, false, 0),
       new SingleTargetPower(1, "Warshade_Defensive.Umbral_Aura.Black_Dwarf_Strike", "Black Dwarf Strike", "umbralaura_blackdwarfstrike.png", "Warshade_Defensive.Umbral_Aura.Black_Dwarf && !Inherent.Inherent.Black_Dwarf_Strike", true, 19, 1, 7, 1.2, 3, 4.368, 17989642, 35143696, false, 8),
       new SingleTargetPower(1, "Warshade_Defensive.Umbral_Aura.Black_Dwarf_Smite", "Black Dwarf Smite", "umbralaura_blackdwarfsmite.png", "Warshade_Defensive.Umbral_Aura.Black_Dwarf && !Inherent.Inherent.Black_Dwarf_Smite", true, 19, 1.2, 7, 1.5, 6, 6.864, 17989770, 35143952, false, 8),
       new SingleTargetPower(1, "Warshade_Defensive.Umbral_Aura.Black_Dwarf_Drain", "Black Dwarf Drain", "umbralaura_essencedrain.png", "Warshade_Defensive.Umbral_Aura.Black_Dwarf && !Inherent.Inherent.Black_Dwarf_Drain", true, 19, 1, 7, 1.93, 15, 15.6, 17958922, 34160660, false, 8),
@@ -4657,4 +4701,4 @@ const archetypes = [
     ...pools
   ])
 ];
-export const ruleset = new Ruleset("homecoming-20240227_5928", archetypes, enhancements);
+export const ruleset = new Ruleset("homecoming-20240730_6307", archetypes, enhancements);
