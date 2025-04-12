@@ -37,7 +37,11 @@ export default function Powers({ hero, setHero }: PowersType) {
   };
 
   function Enhancement({ slot }: any) {
-    return <span className="enhancement-slot">{slot.enhancement}({slot.level})</span>;
+    return (
+      <span className="enhancement-slot">
+        {slot.enhancement}({slot.level})
+      </span>
+    );
   }
 
   function AddEnhancement({ power }: any) {
@@ -83,7 +87,7 @@ export default function Powers({ hero, setHero }: PowersType) {
                 {slots.length < 6 ? <AddEnhancement power={power} /> : null}
               </Grid>
               <Grid xs={1}>
-                <button 
+                <button
                   className="remove-power-btn"
                   onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}
                 >

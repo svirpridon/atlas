@@ -6,7 +6,7 @@
 import { Cacheable } from "typescript-cacheable";
 
 import { Archetype } from "./archetypes.ts";
-import { Enhancement } from "./boosts.ts";
+import { Enhancement } from "./enhancements.ts";
 
 export class Ruleset {
   constructor(
