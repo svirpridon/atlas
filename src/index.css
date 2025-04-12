@@ -1,9 +1,17 @@
+@font-face {
+    font-family: 'Red Circle';
+    src: url('atlas/public/REDCIRCL.ttf') format('truetype');
+}
+body {
+  font-family: 'Red Circle';
+}
+
 .rw-popup .rw-list { max-height: none; }
 
 /* Power container styling */
 .power-container {
-  background: linear-gradient(to bottom, #2464cf, #1a4c9e);
-  border-radius: 25px;
+  background: linear-gradient(to bottom, #83b2ed, #003577);
+  border-radius: 2.5em;
   padding: 12px 25px;
   margin: 8px 0;
   color: white;
@@ -28,8 +36,13 @@
 /* Power name styling */
 .power-name {
   font-weight: bold;
-  font-size: 1.1em;
+  font-style: italic;
+  font-size: 1.5em;
   text-transform: uppercase;
+  background-image: linear-gradient(to bottom, #f5fcff, #9ae5fc);
+  color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0.25px 0.25px black) drop-shadow(-0.25px -0.25px black) drop-shadow(0.25px -0.25px black) drop-shadow(-0.25px 0.25px black);
 }
 
 /* Enhancement dropdown styling */
