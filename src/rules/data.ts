@@ -160,13 +160,9 @@ async function archetypes(): Promise<string> {
   return `const archetypes = [\n  ${ats.join(",\n  ")}\n];`;
 }
 
-async function boosts(): Promise<string> {
-  return `const boosts: PoolPowerSet[] = [];`;
-}
-
 async function ruleset(): Promise<string> {
   const { revision } = await import(`${path}/index.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, boosts);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements);`;
 }
 
 fs.writeFileSync(
@@ -186,6 +182,7 @@ import {
   SingleTargetPower,
   isAvailableFor,
 } from "../rules";
+import { enhancements } from "./enhancements";
 
 function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
   const isAvailable = isAvailableFor(archetype, [], []);
@@ -197,7 +194,51 @@ function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[
 ${await epics()}
 ${await pools()}
 ${await archetypes()}
-${await boosts()}
 ${await ruleset()}
+`,
+);
+
+// Enhancements loaded below
+
+async function enhancement(enh: string): Promise<string> {
+  const dir = toPath(enh.split(".").at(-1)!);
+  const {
+    name,
+    display_name,
+    display_help,
+    icon, // Only use this if it isn't a boostset, otherwise we can pull
+    // the icon out of the boostset because it is identical across
+    // all members of the set
+    boosts_allowed,
+    boost_info,
+  } = await import(`${path}/powers/boosts/${dir}/${dir}.json`);
+  const {
+    attuned,
+    boostable,
+    // boostset_name, // Needs to be processed into a lookup? - to _ at least.
+    slot_requires,
+  } = boost_info;
+
+  // ${JSON.stringify(display_help)}
+  if (boosts_allowed.length > 0) {
+    return `new Enhancement("${name.toLowerCase()}", "${display_name}", "${display_help.replaceAll('"', '\\"')}", "${icon}", ${attuned}, ${boostable}, "${slot_requires}")`;
+  } else {
+    return "";
+  }
+}
+
+async function enhancements(): Promise<string> {
+  const { powerset_names } = await import(`${path}/powers/boosts/index.json`);
+  const enhs = (await Promise.all(powerset_names.map(async (enh: string) => await enhancement(enh)))).filter(
+    (x) => !!x,
+  );
+  return `export const enhancements: Array<Enhancement> = [\n  ${enhs.join(",\n  ")}\n];`;
+}
+
+fs.writeFileSync(
+  `src/data/enhancements.ts`,
+  `\
+import { Enhancement } from "../rules";
+${await enhancements()}
 `,
 );

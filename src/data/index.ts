@@ -12,6 +12,7 @@ import {
   SingleTargetPower,
   isAvailableFor,
 } from "../rules";
+import { enhancements } from "./enhancements";
 
 function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
   const isAvailable = isAvailableFor(archetype, [], []);
@@ -4656,5 +4657,4 @@ const archetypes = [
     ...pools
   ])
 ];
-const boosts: PoolPowerSet[] = [];
-export const ruleset = new Ruleset("homecoming-20240227_5928", archetypes, boosts);
+export const ruleset = new Ruleset("homecoming-20240227_5928", archetypes, enhancements);

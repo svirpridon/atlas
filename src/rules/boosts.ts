@@ -1,18 +1,76 @@
+// rename to enhancements fix index.ts
+//
 // import { Cacheable } from "typescript-cacheable";
 
 import { Aspect, Attributes, Type } from "./defs.ts";
 
+// Loaded from city_of_data/powers/boosts/${foo}/${foo}.json
+export class Enhancement {
+  constructor(
+    public readonly name: string,
+    public readonly display_name: string,
+    public readonly display_help: string,
+    public readonly icon: string,
+    // boosts_allowed -- does this string array have relevance to
+    //    what powers an enhancement can be slotted in?
+    // boost_info data
+    public readonly attuned: boolean,
+    public readonly boostable: boolean,
+    public readonly slot_requires: string,
+    // effects array
+    //    ppm
+    //    flags (some have them?)
+    //    child_effects (two have them)
+    //    requires_expression: may need to discard pvp effects here?
+    //    tags: always singular list, may or may not be needed?
+    //
+    // effects templates subarray
+    //    application_period ???
+    //    aspect: what type of thing/how this buffs?
+    //    attribs: what traits this buffs?
+    //    duration: how long -- not sure we care here?
+    //    flags: might matter if we had a fully generic calculation like
+    //        coh does but won't matter if any specialization
+    //    magnitude: for control procs
+    //    scale: used in the math
+    //    stack: how this does stacking. Probably only need a bool to
+    //        indicate it does stacking -- if we need it at all
+    //    stack_key: if we care about stacking above
+    //    stack_limit: if we care about stacking above
+    //    table: where to look up base numbers for math
+    //    type: magnitude or duration -- maybe not needed?
+    //        Maybe redundant to aspect?
+    //
+    // effects templates params subarray
+    //    power_names: may be a link to what this actually grants?
+    //    tags: singular list that makes little sense
+    //    type: what happens when this template is triggered? maybe?
+  ) {}
+}
+
+// Load the contents of city_of_data/boost_sets/setname.json
 export class BoostSet {
   constructor(
     public readonly name: string,
     public readonly display_name: string,
     public readonly icon: string,
+    public readonly bonuses: Array<SetBonus>, // use `|| []`
   ) {}
 }
 
-export class SetBonusBoostSet extends BoostSet {
-  // need something for the boost set bonuses here
+export class SetBonus {
+  constructor(
+    public readonly min_boosts: number,
+    public readonly max_boosts: number,
+    public readonly auto_powers: Array<string>,
+    // bonus_power?
+    // requires?
+    // is_pvp_bonus? -> Don't keep pvp boosts
+  ) {}
 }
+
+// Set bonus power defninitions are
+// Load contents of city_of_data/powers/set_bonus/set_bonus/whatever.json
 
 // HP is handled like a buff's value
 // buffs and hp use type: magnitude
@@ -28,7 +86,6 @@ export class Effects {
   // needs chance and ppm from the effects entry?
   // needs to filter out is_pvp: PVP_ONLY effects
   constructor(
-    public readonly chance: number, // % chance of this firing -- only for powers
     public readonly ppm: number, // ppm of this -- mostly in boosts but one blaster power uses
     public readonly attrib: Array<Attributes>,
     public readonly type: Type,
@@ -78,7 +135,7 @@ export class IOBoost extends Boost {
 
 export class SetIOBoost extends Boost {
   constructor(
-    public readonly set: SetBonusBoostSet,
+    public readonly set: BoostSet,
     // Should this be unique as a boolean instead?
     public readonly number_allowed: number,
     ...args: BoostParams

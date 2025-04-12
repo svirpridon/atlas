@@ -6,14 +6,13 @@
 import { Cacheable } from "typescript-cacheable";
 
 import { Archetype } from "./archetypes.ts";
-import { Power } from "./powers.ts";
-import { PowerSet } from "./powersets.ts";
+import { Enhancement } from "./boosts.ts";
 
 export class Ruleset {
   constructor(
     public readonly revision: string,
     public readonly _archetypes: Array<Archetype>,
-    public readonly _boosts: Array<PowerSet>,
+    public readonly _boosts: Array<Enhancement>,
   ) {}
 
   @Cacheable()
@@ -22,12 +21,7 @@ export class Ruleset {
   }
 
   @Cacheable()
-  public get boosts(): Map<string, PowerSet> {
-    return new Map<string, PowerSet>(this._boosts.map((ps: PowerSet) => [ps.name, ps]));
-  }
-
-  @Cacheable()
-  public get allBoosts(): Array<Power> {
-    return [...this.boosts.values()].flatMap((boost: PowerSet) => [...boost.powers.values()]);
+  public get boosts(): Map<string, Enhancement> {
+    return new Map<string, Enhancement>(this._boosts.map((enh: Enhancement) => [enh.name, enh]));
   }
 }
