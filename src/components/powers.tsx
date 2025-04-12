@@ -37,7 +37,7 @@ export default function Powers({ hero, setHero }: PowersType) {
   };
 
   function Enhancement({ slot }: any) {
-    return `${slot.enhancement}(${slot.level})`;
+    return <span className="enhancement-slot">{slot.enhancement}({slot.level})</span>;
   }
 
   function AddEnhancement({ power }: any) {
@@ -66,28 +66,32 @@ export default function Powers({ hero, setHero }: PowersType) {
     return (
       <Draggable draggableId={power.name} index={index}>
         {(provided) => (
-          <Grid
-            container
-            spacing={2}
+          <div
+            className="power-container"
             ref={provided.innerRef}
             {...provided.draggableProps}
             {...provided.dragHandleProps}
           >
-            <Grid xs={4}>
-              Index {index}: {power.display_name}
+            <Grid container spacing={2}>
+              <Grid xs={4}>
+                <span className="power-name">{power.display_name}</span>
+              </Grid>
+              <Grid xs={7}>
+                {slots.map((slot, index) => (
+                  <Enhancement slot={slot} key={index} />
+                ))}
+                {slots.length < 6 ? <AddEnhancement power={power} /> : null}
+              </Grid>
+              <Grid xs={1}>
+                <button 
+                  className="remove-power-btn"
+                  onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}
+                >
+                  ❌
+                </button>
+              </Grid>
             </Grid>
-            <Grid xs={7}>
-              {slots.map((slot, index) => (
-                <Enhancement slot={slot} key={index} />
-              ))}
-              {slots.length < 6 ? <AddEnhancement power={power} /> : null}
-            </Grid>
-            <Grid xs={1}>
-              <button onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}>
-                ❌
-              </button>
-            </Grid>
-          </Grid>
+          </div>
         )}
       </Draggable>
     );
