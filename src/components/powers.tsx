@@ -67,6 +67,8 @@ export default function Powers({ hero, setHero }: PowersType) {
   function Power({ power, index }: any) {
     const slots = hero.slots.filter((slot: Slot) => slot.power === power);
 
+    /* The power icon is useless because the name isn't accurate to Rylas' Icon pack. */
+
     return (
       <Draggable draggableId={power.name} index={index}>
         {(provided) => (
@@ -78,13 +80,18 @@ export default function Powers({ hero, setHero }: PowersType) {
           >
             <Grid container spacing={2}>
               <Grid xs={4}>
-                <span className="power-name">{power.display_name}</span>
+                <div className="power-name-container">
+                  <img src={`/atlas/powers/${power.icon}`} width={40} height={40} alt={""} />
+                  <div className="power-name">{power.display_name}</div>
+                </div>
               </Grid>
               <Grid xs={7}>
-                {slots.map((slot, index) => (
-                  <Enhancement slot={slot} key={index} />
-                ))}
-                {slots.length < 6 ? <AddEnhancement power={power} /> : null}
+                <div className="enhancement-container">
+                  {slots.map((slot, index) => (
+                    <Enhancement slot={slot} key={index} />
+                  ))}
+                  {slots.length < 6 ? <AddEnhancement power={power} /> : null}
+                </div>
               </Grid>
               <Grid xs={1}>
                 <button

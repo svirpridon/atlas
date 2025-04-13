@@ -10,10 +10,10 @@ function renderArchetype({ item }: { item: Archetype }) {
   // at least at the point we aren't loading json but instead transpiling
   // the json to a class tree describing the city-of-heroes server
   return (
-    <span>
-      <img src={`/atlas/archetype/${item.icon}`} width={24} height={24} alt={""} />
+    <div className="archetype">
+      <img src={`/atlas/archetype/${item.icon}`} width={40} height={40} alt={""} />
       {item.display_name}
-    </span>
+    </div>
   );
 }
 

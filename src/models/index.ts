@@ -14,8 +14,8 @@ export class Slot {
   level: number;
   relativeLevel: number;
 
-  constructor(archetype: Archetype, { power, enhancement, level, relativeLevel }: AvroSlot) {
-    this.power = archetype.powers.get(power) as Power;
+  constructor(powers: Map<string, Power>, { power, enhancement, level, relativeLevel }: AvroSlot) {
+    this.power = powers.get(power) as Power;
     this.enhancement = enhancement;
     this.level = level;
     this.relativeLevel = relativeLevel;
@@ -63,8 +63,11 @@ export class Hero {
         powersets.includes(powerset.name),
       );
       // This maintains the power selection order from the build
-      this.powers = powers.map((name: string) => this.archetype!.powers.get(name) as Power);
-      this.slots = slots.map((data: AvroSlot) => new Slot(this.archetype!, data));
+      const allPowers = this.powersets.flatMap((powerset: PowerSet) => [...powerset.powers.values()]);
+      const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [power.name, power]));
+      this.powers = powers.map((name: string) => availablePowers.get(name) as Power);
+      const selectedPowers = new Map<string, Power>(this.powers.map((power: Power) => [power.name, power]));
+      this.slots = slots.map((data: AvroSlot) => new Slot(selectedPowers, data));
     } else {
       this.powersets = [];
       this.powers = [];

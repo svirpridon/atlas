@@ -8,6 +8,15 @@ body {
 
 .rw-popup .rw-list { max-height: none; }
 
+.archetype {
+  font-style: italic;
+  font-size: 1.5em;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+}
+
 /* Power container styling */
 .power-container {
   background: linear-gradient(to bottom, #83b2ed, #003577);
@@ -17,9 +26,33 @@ body {
   color: white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   border: 4px solid #3a7be0;
+  width: auto;
+  height: auto;
 }
 
-/* Enhancement slot styling */
+.power-name-container {
+  display: flex;
+  align-items: center;
+}
+
+.power-name {
+  font-weight: bold;
+  font-style: italic;
+  font-size: 1.5em;
+  background-image: linear-gradient(to bottom, #f5fcff, #9ae5fc);
+  color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0.25px 0.25px black) drop-shadow(-0.25px -0.25px black) drop-shadow(0.25px -0.25px black) drop-shadow(-0.25px 0.25px black);
+  width: 100%;
+  height: 100%;
+  align-content: center;
+}
+
+.enhancement-container {
+  display: flex;
+  align-items: center;
+}
+
 .enhancement-slot {
   display: inline-block;
   background: #2a2a2a;
@@ -33,18 +66,6 @@ body {
   color: white;
 }
 
-/* Power name styling */
-.power-name {
-  font-weight: bold;
-  font-style: italic;
-  font-size: 1.5em;
-  text-transform: uppercase;
-  background-image: linear-gradient(to bottom, #f5fcff, #9ae5fc);
-  color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0.25px 0.25px black) drop-shadow(-0.25px -0.25px black) drop-shadow(0.25px -0.25px black) drop-shadow(-0.25px 0.25px black);
-}
-
 /* Enhancement dropdown styling */
 .rw-dropdown-list {
   background: rgba(255, 255, 255, 0.1);
@@ -56,7 +77,7 @@ body {
 .remove-power-btn {
   background: none;
   border: none;
-  color: #ff4444;
+  color: #cc0000;
   cursor: pointer;
   font-size: 1.2em;
   padding: 4px;
