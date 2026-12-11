@@ -246,7 +246,7 @@ Two options:
 6. Rylas overlay: generate and hand-fix `rylas-map.json`, try it, decide on the mixed-style
    question.
 7. Enhancement icons: option A or B (see above), then frames for each kind of enhancement.
-8. Remove the `/city_of_data` dependency and the `hygen city_of_data` script.
+8. Remove the `/city_of_data` dependency and the `hygen city_of_data` script. (Done.)
 
 ## Open questions
 
