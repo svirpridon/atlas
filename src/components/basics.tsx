@@ -1,4 +1,4 @@
-import Grid from "@mui/material/Unstable_Grid2";
+import Grid from "@mui/material/Grid";
 import DropdownList from "react-widgets/DropdownList";
 import Multiselect from "react-widgets/Multiselect";
 
@@ -34,10 +34,10 @@ export default function Basics({ hero, setHero }: BasicsType) {
   return (
     <>
       <Grid container spacing={2}>
-        <Grid xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <input onChange={(e) => setHero({ name: e.target.value })} maxLength={20} value={hero.name} />
         </Grid>
-        <Grid xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <DropdownList
             data={hero.availableArchetypes}
             filter="contains"
@@ -49,7 +49,7 @@ export default function Basics({ hero, setHero }: BasicsType) {
             value={hero.archetype}
           />
         </Grid>
-        <Grid xs={12}>
+        <Grid size={12}>
           <Multiselect
             data={hero.availablePowerSets}
             filter="contains"

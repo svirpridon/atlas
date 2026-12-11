@@ -4,4 +4,11 @@ A city of heroes character planner, built as a single page app, where the build 
 
 # Development
 
-Atlas uses direnv and asdf-vm. Configure those first, then `direnv allow` and `asdf install`
+Atlas uses [mise](https://mise.jdx.dev) to manage tool versions. With mise installed and activated in your shell:
+
+```sh
+mise trust
+mise install
+npm ci
+npm run dev
+```

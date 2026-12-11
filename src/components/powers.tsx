@@ -1,4 +1,4 @@
-import Grid from "@mui/material/Unstable_Grid2";
+import Grid from "@mui/material/Grid";
 import DropdownList from "react-widgets/DropdownList";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
@@ -79,13 +79,13 @@ export default function Powers({ hero, setHero }: PowersType) {
             {...provided.dragHandleProps}
           >
             <Grid container spacing={2}>
-              <Grid xs={4}>
+              <Grid size={4}>
                 <div className="power-name-container">
                   <img src={`/atlas/powers/${power.icon}`} width={40} height={40} alt={""} />
                   <div className="power-name">{power.display_name}</div>
                 </div>
               </Grid>
-              <Grid xs={7}>
+              <Grid size={7}>
                 <div className="enhancement-container">
                   {slots.map((slot, index) => (
                     <Enhancement slot={slot} key={index} />
@@ -93,7 +93,7 @@ export default function Powers({ hero, setHero }: PowersType) {
                   {slots.length < 6 ? <AddEnhancement power={power} /> : null}
                 </div>
               </Grid>
-              <Grid xs={1}>
+              <Grid size={1}>
                 <button
                   className="remove-power-btn"
                   onClick={() => setHero({ powers: hero.powers.toSpliced(index, 1).map((p) => p.name) })}
@@ -138,7 +138,7 @@ export default function Powers({ hero, setHero }: PowersType) {
         </DragDropContext>
         {hero.availablePowers && (
           <Grid container spacing={2}>
-            <Grid xs={12}>
+            <Grid size={12}>
               <DropdownList
                 // filter me for pick's config...
                 data={hero.availablePowers}
