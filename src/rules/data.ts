@@ -3,7 +3,8 @@
 // scripts/extract-icons.py to pull out of the game client.
 import * as fs from "fs";
 
-import { BoostFlag, BoostsetFlag, PowerType, StrengthFlag } from "./defs.ts";
+import { BoostsetFlag, PowerType, StrengthFlag } from "./defs.ts";
+import { boostTypeFlags } from "./enhancements.ts";
 
 const root = "game_data";
 const powersDir = `${root}/powers`;
@@ -37,7 +38,7 @@ function iconStem(icon: string): string {
 const icons = {
   powers: new Set<string>(),
   archetypes: new Set<string>(),
-  enhancements: new Map<string, { icon: string; frame: string }>(),
+  enhancements: new Map<string, { icon: string; frame: string; pog?: string }>(),
 };
 
 function powerIcon(icon: string): string {
@@ -131,34 +132,7 @@ function infix(tokens: string[] | null | undefined): string {
 }
 
 // The export names enhancement types and set categories differently than atlas's flags.
-const boostFlags: Record<string, BoostFlag> = {
-  Accuracy: BoostFlag.Enhance_Accuracy,
-  Buff_Defense: BoostFlag.Enhance_Defense,
-  Buff_ToHit: BoostFlag.Enhance_ToHit_Buffs,
-  Confuse: BoostFlag.Enhance_Confuse,
-  Damage: BoostFlag.Enhance_Damage,
-  Debuff_Defense: BoostFlag.Enhance_Defense_DeBuff,
-  Debuff_ToHit: BoostFlag.Enhance_ToHit_DeBuffs,
-  EnduranceDiscount: BoostFlag.Reduce_Endurance_Cost,
-  Endurance_Drain: BoostFlag.Enhance_Endurance_Modification,
-  Fear: BoostFlag.Enhance_Fear,
-  Heal: BoostFlag.Enhance_Heal,
-  Hold: BoostFlag.Enhance_Hold,
-  Immobilize: BoostFlag.Enhance_Immobilization,
-  Interrupt: BoostFlag.Reduce_Interrupt_Time,
-  Jump: BoostFlag.Enhance_Jump,
-  Knockback: BoostFlag.Enhance_KnockBack,
-  Range: BoostFlag.Enhance_Range,
-  Recharge: BoostFlag.Enhance_Recharge_Speed,
-  Recovery: BoostFlag.Enhance_Endurance_Modification,
-  Res_Damage: BoostFlag.Enhance_Damage_Resistance,
-  Sleep: BoostFlag.Enhance_Sleep,
-  Slow: BoostFlag.Enhance_Slow_Movement,
-  SpeedFlying: BoostFlag.Enhance_Flying_Speed,
-  SpeedRunning: BoostFlag.Enhance_Running_Speed,
-  Stun: BoostFlag.Enhance_Disorient,
-  Taunt: BoostFlag.Enhance_Threat_Duration,
-};
+const boostFlags = boostTypeFlags;
 // Origins, incarnate slots and the like aren't enhancement types atlas tracks.
 const ignoredBoosts = new Set([
   "Magic",
@@ -240,6 +214,52 @@ for (const category of listDirs(powersDir)) {
   }
 }
 
+// Damage tables (e.g. Melee_Damage) are per archetype, so powers record the table
+// name and scale, and the archetype carries the table's value.
+const damageTable = /^(Melee|Ranged)_(Damage|InherentDamage|TempDamage)$/;
+const critterOnly = JSON.stringify(["enttype", "target>", "critter", "eq"]);
+
+// An effect that always happens in PvE: no PvP-only, chance or conditional effects.
+function alwaysInPvE(effect: Json): boolean {
+  if (effect.requires_pv === "PVP_ONLY" || effect.is_pvp === "PVP_ONLY") {
+    return false;
+  }
+  if (effect.chance < 1 || effect.ppm > 0 || effect.requires_default === "UNSATISFIED") {
+    return false;
+  }
+  const requires = effect.requires_expression || [];
+  return requires.length === 0 || JSON.stringify(requires) === critterOnly;
+}
+
+function seconds(duration: string): number {
+  return parseFloat(duration) || 0;
+}
+
+// [damage type, table, scale, enhanceable] for each damage a power always does to a foe.
+function powerDamage(effects: Json[]): string[] {
+  const damage: string[] = [];
+  for (const effect of effects || []) {
+    if (!alwaysInPvE(effect)) {
+      continue;
+    }
+    damage.push(...powerDamage(effect.child_effects));
+    for (const t of effect.templates || []) {
+      if (t.type !== "Magnitude" || t.target === "Self" || !damageTable.test(t.table)) {
+        continue;
+      }
+      const ticks = t.application_period > 0 ? Math.floor(seconds(t.duration) / t.application_period) + 1 : 1;
+      for (const attrib of t.attribs) {
+        if (attrib.endsWith("_Dmg") && attrib !== "Heal_Dmg") {
+          const type = attrib.replace(/_Dmg$/, "").replace(/_/g, " ");
+          const enhanceable = !(t.flags || []).includes("IgnoreStrength");
+          damage.push(`[${quote(type)}, "${t.table}", ${+(t.scale * t.magnitude * ticks).toFixed(4)}, ${enhanceable}]`);
+        }
+      }
+    }
+  }
+  return damage;
+}
+
 function load_power(power_name: string): string {
   const data = powerFiles.get(power_name);
   if (!data) {
@@ -263,7 +283,7 @@ function load_power(power_name: string): string {
   // The export only records IgnoreStrength on individual effects, not on the power.
   const ignore_strength = false;
 
-  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}`;
+  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${powerDamage(data.effects).join(", ")}]`;
 
   switch (data.effect_area) {
     case "Chain":
@@ -342,8 +362,13 @@ function archetype(file: string): string {
   const primary = load_category(primary_category, "PrimaryPowerSet");
   const secondary = load_category(secondary_category, "SecondaryPowerSet");
   const at = name.replace(/^Class_/, "").toLowerCase();
+  const { named_tables } = readJson(`${root}/tables/${file}`);
+  // Level 50 values of the damage tables powers refer to.
+  const tables = Object.keys(named_tables)
+    .filter((table) => damageTable.test(table))
+    .map((table) => `${table}: ${+named_tables[table][49].toFixed(4)}`);
   const list = `[\n    ${[...primary, ...secondary].join(",\n    ")},\n    ...applicable(epics, "${at}"),\n    ...pools\n  ]`;
-  return `new Archetype("${at}", ${quote(display_name)}, "${archetypeIcon(icon)}", ${list})`;
+  return `new Archetype("${at}", ${quote(display_name)}, "${archetypeIcon(icon)}", { ${tables.join(", ")} }, ${list})`;
 }
 
 // Player archetypes have villain_rank 0; the tables also hold every NPC class.
@@ -369,7 +394,7 @@ function archetypes(): string {
 
 function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification);`;
 }
 
 fs.writeFileSync(
@@ -389,7 +414,7 @@ import {
   SingleTargetPower,
   isAvailableFor,
 } from "../rules";
-import { enhancements } from "./enhancements";
+import { boostSets, diversification, enhancements, strengthTables } from "./enhancements";
 
 function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
   const isAvailable = isAvailableFor(archetype, [], []);
@@ -465,13 +490,151 @@ function enhancementIcon(name: string, icon: string, attuned: boolean): string {
   }
   const stem = iconStem(icon).replace(/^e_icon_/, "");
   const file = `${stem}_${frame.replace(/^e_ori?gin_/, "")}.png`;
-  icons.enhancements.set(file, { icon: iconStem(icon), frame });
+  const pog = pogs[stem.replace(/^gen_|_01$/g, "")];
+  icons.enhancements.set(file, pog ? { icon: iconStem(icon), frame, pog } : { icon: iconStem(icon), frame });
   return file;
 }
 
+// Basic enhancement art is grey: the game draws it over a disc colored by type
+// (yellow accuracy, red damage, ...). Icon stem (e_icon_gen_<stem>_01) -> disc texture.
+const pogs: Record<string, string> = {
+  accuracy: "e_pog_accuracy",
+  confuse: "e_pog_confusion_duration",
+  damage: "e_pog_damage",
+  defense_buff: "e_pog_buff_defense",
+  defense_debuff: "e_pog_debuff_defense",
+  drain_end: "e_pog_end_drain",
+  endurance_disc: "e_pog_end_discount",
+  fear: "e_pog_fear_duration",
+  fly: "e_pog_fly_speed",
+  heal: "e_pog_heal",
+  hold: "e_pog_hold_duration",
+  immobilize: "e_pog_immobilization_duration",
+  intangible: "e_pog_intagibility_duration",
+  interupt: "e_pog_interrupt_times",
+  jump_distance: "e_pog_jump_distance",
+  jump_height: "e_pog_leap_height",
+  knockback: "e_pog_knockback_distance",
+  range: "e_pog_range_increase",
+  recharge: "e_pog_recharge_time",
+  recovery: "e_pog_recovery",
+  resist_damage: "e_pog_damage_resist",
+  run: "e_pog_run_speed",
+  sleep: "e_pog_sleep_duration",
+  snare: "e_pog_slow_movement",
+  stun: "e_pog_stun_duration",
+  taunt: "e_pog_taunt_duration",
+  to_hit_buff: "e_pog_buff_to_hit",
+  to_hit_debuff: "e_pog_debuff_to_hit",
+};
+
+// Which enhancement type an effect of a piece improves, from the attribute it boosts.
+// Defense and ToHit pieces can be buffs or debuffs; the piece's own types decide.
+const defenseAttribs = new Set([
+  "Base_Defense",
+  "Melee",
+  "Ranged",
+  "Area",
+  "Smashing",
+  "Lethal",
+  "Fire",
+  "Cold",
+  "Energy",
+  "Negative_Energy",
+  "Psionic",
+]);
+const attribTypes: Record<string, string> = {
+  Accuracy: "Accuracy",
+  EnduranceDiscount: "EnduranceDiscount",
+  RechargeTime: "Recharge",
+  Range: "Range",
+  Heal_Dmg: "Heal",
+  HitPoints: "Heal",
+  Absorb: "Heal",
+  Confused: "Confuse",
+  Held: "Hold",
+  Sleep: "Sleep",
+  Immobilized: "Immobilize",
+  Stunned: "Stun",
+  Taunt: "Taunt",
+  Untouchable: "Taunt",
+  Terrorized: "Fear",
+  Afraid: "Fear",
+  Knockup: "Knockback",
+  Knockback: "Knockback",
+  Endurance: "Recovery",
+  RunningSpeed: "SpeedRunning",
+  FlyingSpeed: "SpeedFlying",
+  JumpingSpeed: "Jump",
+  JumpHeight: "Jump",
+  InterruptTime: "Interrupt",
+  SpeedRunning: "SpeedRunning",
+};
+
+function boostType(attrib: string, table: string, allowed: string[]): string | undefined {
+  if (/Speed$/.test(attrib) && allowed.includes("Slow")) {
+    return "Slow";
+  }
+  if (attrib === "ToHit") {
+    return allowed.includes("Debuff_ToHit") ? "Debuff_ToHit" : "Buff_ToHit";
+  }
+  if (defenseAttribs.has(attrib)) {
+    return allowed.includes("Debuff_Defense") ? "Debuff_Defense" : "Buff_Defense";
+  }
+  if (attrib.endsWith("_Dmg") && attrib !== "Heal_Dmg") {
+    // Resistance pieces boost the same attributes as damage. The piece's own types say
+    // which; failing that, resistance uses the schedule B table.
+    if (allowed.includes("Res_Damage") !== allowed.includes("Damage")) {
+      return allowed.includes("Res_Damage") ? "Res_Damage" : "Damage";
+    }
+    return table.endsWith("Boosts_20") ? "Res_Damage" : "Damage";
+  }
+  return attribTypes[attrib];
+}
+
+// Enhancement strength tables (Melee_Boosts_33, ...) are the same for every archetype.
+const boostTables = new Set<string>();
+
+// [type, table, scale] for each enhancement type a piece improves.
+function pieceBoosts(data: Json): string[] {
+  const allowed: string[] = data.boosts_allowed || [];
+  const seen = new Set<string>();
+  const boosts: string[] = [];
+  for (const effect of data.effects || []) {
+    if (effect.is_pvp === "PVP_ONLY" || effect.requires_pv === "PVP_ONLY") {
+      continue;
+    }
+    // One effect can boost several types: a mez HO boosts hold, stun, sleep, ...
+    for (const t of (effect.templates || []).filter((t: Json) => (t.flags || []).includes("Boost"))) {
+      for (const attrib of t.attribs) {
+        const type = boostType(attrib, t.table, allowed);
+        if (!type || seen.has(type)) {
+          continue;
+        }
+        seen.add(type);
+        boostTables.add(t.table);
+        boosts.push(`[${quote(type)}, "${t.table}", ${t.scale}]`);
+      }
+    }
+  }
+  return boosts;
+}
+
+const origins = new Set(["Magic", "Mutation", "Natural", "Science", "Technology"]);
+// Families atlas offers: invention pieces and the special (uber) enhancements.
+// Origin enhancements (TO/DO/SO) and the per-level copies of basic IOs are left out.
+const families = /^(crafted|attuned|superior|hamidon|synthetic|titan|hydra|dsync|yins)_/;
+
 function enhancement(dir: string): string {
+  if (!families.test(dir) || /^crafted_.*_\d+$/.test(dir) || dir === "crafted_decreased_regeneration") {
+    return "";
+  }
   const data = readJson(`${powersDir}/boosts/${dir}/${dir}.json`);
   if (!data.boosts_allowed?.length) {
+    return "";
+  }
+  // Developer-only items, e.g. "OmniHack" (needs access level 9).
+  if ((data.slot_requires || []).some((token: string) => token.includes("accesslevel"))) {
     return "";
   }
   const name = dir;
@@ -479,7 +642,161 @@ function enhancement(dir: string): string {
   // The export doesn't include whether a piece can be boosted; crafted set pieces mostly can.
   const boostable = name.startsWith("crafted_");
   const icon = enhancementIcon(name, data.icon, attuned);
-  return `new Enhancement("${name}", ${quote(data.display_name)}, ${quote(data.display_help)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))})`;
+  const allowed = boostFlag(data.boosts_allowed.filter((type: string) => !origins.has(type)));
+  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}])`;
+}
+
+// The set's piece names, one per slot of the set: the crafted piece where there is one,
+// else its attuned or superior version.
+// Set bonus powers, by full name.
+const bonusPowers = new Map<string, Json>();
+for (const sub of ["set_bonus", "global_bonus"]) {
+  const dir = `${powersDir}/set_bonus/${sub}`;
+  for (const file of fs.readdirSync(dir)) {
+    if (file.endsWith(".json") && file !== "index.json") {
+      const data = readJson(`${dir}/${file}`);
+      if (data.full_name) {
+        bonusPowers.set(data.full_name, data);
+      }
+    }
+  }
+}
+
+const bonusDefense: Record<string, string> = {
+  Base_Defense: "All",
+  Melee: "Melee",
+  Ranged: "Ranged",
+  Area: "AoE",
+  Smashing: "Smashing",
+  Lethal: "Lethal",
+  Fire: "Fire",
+  Cold: "Cold",
+  Energy: "Energy",
+  Negative_Energy: "Negative",
+  Psionic: "Psionic",
+  Toxic: "Toxic",
+};
+const mezAttribs = new Set([
+  "Confused",
+  "Terrorized",
+  "Held",
+  "Immobilized",
+  "Stunned",
+  "Sleep",
+  "Knockup",
+  "Knockback",
+]);
+const mezNames: Record<string, string> = {
+  Confused: "Confuse",
+  Terrorized: "Fear",
+  Held: "Hold",
+  Immobilized: "Immobilize",
+  Stunned: "Stun",
+  Sleep: "Sleep",
+};
+
+// The stat a set bonus effect raises, e.g. "Defense (Melee)", "Recharge", or undefined
+// for effects atlas doesn't rank (procs, pet auras, PvP-only effects).
+function bonusStat(attrib: string, aspect: string): string | undefined {
+  if (aspect === "Current" && attrib in bonusDefense) {
+    return `Defense (${bonusDefense[attrib]})`;
+  }
+  if (aspect === "Resistance") {
+    if (attrib.endsWith("_Dmg")) {
+      return `Resistance (${attrib.replace(/_Dmg$/, "").replace("Negative_Energy", "Negative")})`;
+    }
+    if (mezAttribs.has(attrib)) {
+      return "Mez resistance";
+    }
+    if (/Speed$|^RechargeTime$/.test(attrib)) {
+      return "Slow resistance";
+    }
+    return undefined;
+  }
+  if (aspect === "Strength") {
+    if (attrib === "RechargeTime") return "Recharge";
+    if (attrib === "Accuracy") return "Accuracy";
+    if (attrib === "Heal_Dmg") return "Healing";
+    if (attrib.endsWith("_Dmg")) return "Damage";
+    if (attrib === "Range") return "Range";
+    if (attrib === "EnduranceDiscount") return "Endurance discount";
+    if (attrib in mezNames) return `${mezNames[attrib]} duration`;
+    return undefined;
+  }
+  if (aspect === "Maximum") {
+    if (attrib === "HitPoints") return "Max HP";
+    if (attrib === "Endurance") return "Max endurance";
+  }
+  if (aspect === "Current") {
+    if (attrib === "Recovery") return "Recovery";
+    if (attrib === "Regeneration") return "Regeneration";
+    if (attrib === "ToHit") return "To Hit";
+    if (/^(Running|Flying|Jumping)Speed$/.test(attrib)) return "Movement speed";
+    if (attrib === "Knockup" || attrib === "Knockback") return "Knockback protection";
+  }
+  return undefined;
+}
+
+// [[stat, value], ...] for what a bonus power does to the character in PvE.
+function bonusStats(power: Json): Array<[string, number]> {
+  const stats = new Map<string, number>();
+  for (const effect of [...(power.activation_effects || []), ...(power.effects || [])]) {
+    if (effect.is_pvp === "PVP_ONLY" || effect.requires_pv === "PVP_ONLY") {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      // Amounts from a formula (Reactive Defenses scales with missing health) can't be ranked.
+      if (t.target !== "Self" || /SetBonusPetShare/.test(t.table) || t.magnitude_expression?.length) {
+        continue;
+      }
+      // Max HP bonuses scale a per-archetype table; their help text gives scale / 10 as the %.
+      // Max endurance is in points out of 100, so 1.8 is 1.8%.
+      const value =
+        t.attribs[0] === "HitPoints"
+          ? t.scale / 10
+          : t.aspect === "Maximum" && t.attribs[0] === "Endurance"
+            ? t.scale / 100
+            : t.scale;
+      // One template often covers several attributes (e.g. every mez): count each stat once.
+      for (const stat of new Set(t.attribs.map((a: string) => bonusStat(a, t.aspect)))) {
+        if (stat) {
+          stats.set(stat as string, Math.abs(value));
+        }
+      }
+    }
+  }
+  return [...stats.entries()].map(([stat, value]) => [stat, +value.toFixed(5)]);
+}
+
+function bonusText(power: Json): string {
+  const help: string = power.display_help || "";
+  // Some descriptions are the enhancement's own templated text; the name reads better.
+  const text = help.includes("{") || !help ? power.display_name : help;
+  return text.replace(/\s*\(PVP\)\s*$/, "");
+}
+
+// The piece a unique bonus needs slotted, from requires like
+// [Crafted_Luck_of_the_Gambler_F, PowerBoostsSlotted>, 1, >=, Attuned_..., ...].
+function bonusPiece(requires: string[]): string {
+  const piece = requires.find((token) => /^(Crafted|Attuned|Superior)_/.test(token));
+  return piece ? piece.toLowerCase() : "";
+}
+
+function setBonus(bonus: Json): string {
+  const powers = bonus.auto_powers.map((name: string) => bonusPowers.get(name)).filter((p: Json) => p);
+  const text = powers.map(bonusText).join("; ");
+  const stats = powers.flatMap(bonusStats);
+  return `new SetBonus(${bonus.min_boosts}, "${bonusPiece(bonus.requires || [])}", ${quote(text)}, ${JSON.stringify(stats)})`;
+}
+
+function boostSet(set: Json): string {
+  const pieces = set.boostlists.map((list: Json) => list.boosts[0].split(".")[1].toLowerCase());
+  const category = toFlag(BoostsetFlag, [set.group_name]);
+  // Bonuses that only apply on PvP maps are left out.
+  const bonuses = (set.bonuses || [])
+    .filter((bonus: Json) => !(bonus.requires || []).includes("isPVPMap?"))
+    .map(setBonus);
+  return `new BoostSet(${quote(set.name)}, ${quote(set.display_name)}, ${category}, "${set.rarity}", ${set.min_level}, ${set.max_level}, ${JSON.stringify(pieces)}, [${bonuses.join(", ")}])`;
 }
 
 function enhancements(): string {
@@ -489,13 +806,72 @@ function enhancements(): string {
   return `export const enhancements: Array<Enhancement> = [\n  ${enhs.join(",\n  ")}\n];`;
 }
 
+function boostSets(): string {
+  const sets = readJson(`${powersDir}/boostsets.json`).map(boostSet);
+  return `export const boostSets: Array<BoostSet> = [\n  ${sets.join(",\n  ")}\n];`;
+}
+
+// Enhancement strength by level (index 0 is level 1), up to level 55 for +5 boosters.
+function strengthTables(): string {
+  const { named_tables } = readJson(`${root}/tables/brute.json`);
+  const rows = [...boostTables].sort().map((table) => {
+    const values = named_tables[table].slice(0, 55).map((v: number) => +v.toFixed(4));
+    return `  ${table}: [${values.join(", ")}],`;
+  });
+  return `export const strengthTables: Record<string, Array<number>> = {\n${rows.join("\n")}\n};`;
+}
+
+// Enhancement diversification: past each tier's start, only `handicap` of the extra counts.
+function diversification(): string {
+  const { dim_returns } = readJson(`${powersDir}/enhancement_curves.json`);
+  const rows: string[] = [];
+  for (const entry of dim_returns) {
+    const tiers = entry.returns[0].tiers.map((t: Json) => `[${+t.start.toFixed(4)}, ${+t.handicap.toFixed(4)}]`);
+    for (const type of entry.boost_types.length ? entry.boost_types : ["default"]) {
+      rows.push(`  ${type}: [${tiers.join(", ")}],`);
+    }
+  }
+  return `export const diversification: Record<string, Array<[number, number]>> = {\n${rows.join("\n")}\n};`;
+}
+
+const enhancementList = enhancements();
 fs.writeFileSync(
   `src/data/enhancements.ts`,
   `\
-import { Enhancement } from "../rules";
-${enhancements()}
+import { BoostSet, Enhancement, SetBonus } from "../rules";
+${enhancementList}
+
+${boostSets()}
+
+${strengthTables()}
+
+${diversification()}
 `,
 );
+
+// Builds store an enhancement as its index in this list, so it only ever grows:
+// new names go on the end, and names the data drops keep their place.
+function enhancementSymbols(): void {
+  const path = "src/avro/enhancement.ts";
+  const existing: string[] = fs.existsSync(path)
+    ? [...fs.readFileSync(path, "utf8").matchAll(/^\s*"([^"]*)",?$/gm)].map((m) => m[1])
+    : [""];
+  const names = [...enhancementList.matchAll(/new Enhancement\("([^"]+)"/g)].map((m) => m[1]);
+  const added = names.filter((name) => !existing.includes(name));
+  const symbols = [...existing, ...added];
+  // Written the way the formatter would (trailing comma), so regenerating doesn't churn it.
+  fs.writeFileSync(
+    path,
+    `\
+// Generated by src/rules/data.ts. A build stores each enhancement as its index here.
+// Append only: reordering or removing names corrupts existing builds. Index 0 is empty.
+export const enhancementSymbols: Array<string> = [
+${symbols.map((name) => `  ${JSON.stringify(name)},`).join("\n")}
+];
+`,
+  );
+}
+enhancementSymbols();
 
 fs.writeFileSync(
   `${root}/icons.json`,

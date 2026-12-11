@@ -1,8 +1,9 @@
-import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
+import { Archetype, Enhancement, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
 import { powerSymbol } from "../avro/power.ts";
+import { enhancementId, enhancementName } from "../avro/index.ts";
 
-interface AvroSlot {
+export interface AvroSlot {
   power: string;
   enhancement: number;
   level: number;
@@ -11,13 +12,13 @@ interface AvroSlot {
 
 export class Slot {
   power: Power;
-  enhancement: number; // eventually an object from the ruleset
+  enhancement: Enhancement | null;
   level: number;
   relativeLevel: number;
 
-  constructor(powers: Map<string, Power>, { power, enhancement, level, relativeLevel }: AvroSlot) {
+  constructor(rules: Ruleset, powers: Map<string, Power>, { power, enhancement, level, relativeLevel }: AvroSlot) {
     this.power = powers.get(power) as Power;
-    this.enhancement = enhancement;
+    this.enhancement = rules.boosts.get(enhancementName(enhancement)) ?? null;
     this.level = level;
     this.relativeLevel = relativeLevel;
   }
@@ -25,7 +26,7 @@ export class Slot {
   public serialize(): AvroSlot {
     return {
       power: powerSymbol(this.power.name),
-      enhancement: this.enhancement,
+      enhancement: this.enhancement ? enhancementId(this.enhancement.name) : 0,
       level: this.level,
       relativeLevel: this.relativeLevel,
     };
@@ -73,7 +74,9 @@ export class Hero {
       );
       this.slots = slots
         .filter((data: AvroSlot) => selectedPowers.has(data.power))
-        .map((data: AvroSlot) => new Slot(selectedPowers, data));
+        .map((data: AvroSlot) => new Slot(rules, selectedPowers, data))
+        // Slots from before enhancements were stored, or for enhancements the data dropped.
+        .filter((slot: Slot) => slot.enhancement !== null);
     } else {
       this.powersets = [];
       this.powers = [];
@@ -161,6 +164,10 @@ export class Hero {
       powers: this.powers.map((power: Power) => powerSymbol(power.name)),
       slots: this.slots.map((slot: Slot) => slot.serialize()),
     };
+  }
+
+  public slotsFor(power: Power): Array<Slot> {
+    return this.slots.filter((slot: Slot) => slot.power === power);
   }
 
   public get tags(): Array<string> {

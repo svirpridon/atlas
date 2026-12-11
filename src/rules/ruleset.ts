@@ -6,13 +6,18 @@
 import { Cacheable } from "typescript-cacheable";
 
 import { Archetype } from "./archetypes.ts";
-import { Enhancement } from "./enhancements.ts";
+import { BoostSet, Enhancement } from "./enhancements.ts";
 
 export class Ruleset {
   constructor(
     public readonly revision: string,
     public readonly _archetypes: Array<Archetype>,
     public readonly _boosts: Array<Enhancement>,
+    public readonly boostSets: Array<BoostSet>,
+    // Enhancement strength by level for each table pieces use (index 0 is level 1).
+    public readonly strengthTables: Record<string, Array<number>>,
+    // Enhancement diversification tiers by boost type, with a "default".
+    public readonly diversification: Record<string, Array<[number, number]>>,
   ) {}
 
   @Cacheable()

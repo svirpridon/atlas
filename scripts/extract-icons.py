@@ -6,7 +6,8 @@ icons, and nothing else, into public/:
 
   public/powers/<icon>.png        power icons, at the game's size
   public/archetype/<icon>.png     archetype icons
-  public/enhancements/<file>.png  enhancement icon drawn over its frame, 64x64
+  public/enhancements/<file>.png  enhancement icon drawn over its frame (and, for
+                                  basic IOs, its colored disc), 64x64
 
 Any other PNG in those folders is deleted. Textures are read with Sidekick's
 pigg-wrangler (./sidekick/tools/pigg-wrangler). Homecoming layers live/ over
@@ -148,6 +149,11 @@ def main():
         canvas = [bytearray(FRAME * 4) for _ in range(FRAME)]
         draw(canvas, left, 0, 0)
         draw(canvas, right, FRAME // 2, 0)
+        # Basic IO art is grey; the game draws it over a disc colored by type.
+        if parts.get("pog"):
+            pog = texture(parts["pog"], "/enhancements/")
+            if pog:
+                draw(canvas, pog, (FRAME - pog[1]) // 2, (FRAME - pog[2]) // 2)
         draw(canvas, icon, (FRAME - icon[1]) // 2, (FRAME - icon[2]) // 2)
         write_png(folder / file, canvas, FRAME, FRAME)
     print(f"enhancements: {len(manifest['enhancements'])}", flush=True)

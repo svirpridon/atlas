@@ -7,6 +7,8 @@ export class Archetype {
     public readonly name: string,
     public readonly display_name: string,
     public readonly icon: string,
+    // Level 50 values of the archetype's damage tables, e.g. { Melee_Damage: -41.7 }.
+    public readonly tables: Record<string, number>,
     public readonly sets: Array<PowerSet>,
   ) {}
 

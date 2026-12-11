@@ -1,6 +1,8 @@
 // import { Cacheable } from "typescript-cacheable";
 import { PowerType } from "./defs.ts";
 
+export type PowerDamage = [string, string, number, boolean];
+
 export class Power {
   constructor(
     public readonly type: PowerType,
@@ -19,6 +21,9 @@ export class Power {
     public readonly allowed_boostset_cats: number, // BoostsetFlag
     public readonly ignore_strength: boolean,
     public readonly strengths_disallowed: number, // StrengthFlag
+    public readonly display_short_help: string,
+    // Damage done to each foe in PvE: [type, archetype table, scale, enhanceable].
+    public readonly damage: Array<PowerDamage>,
     // ADD: target_type
   ) {}
 

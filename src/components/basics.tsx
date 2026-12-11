@@ -1,4 +1,3 @@
-import Grid from "@mui/material/Grid";
 import DropdownList from "react-widgets/DropdownList";
 import Multiselect from "react-widgets/Multiselect";
 
@@ -11,7 +10,7 @@ function renderArchetype({ item }: { item: Archetype }) {
   // the json to a class tree describing the city-of-heroes server
   return (
     <div className="archetype">
-      <img src={`/atlas/archetype/${item.icon}`} width={40} height={40} alt={""} />
+      <img src={`/atlas/archetype/${item.icon}`} width={24} height={24} alt={""} />
       {item.display_name}
     </div>
   );
@@ -32,38 +31,39 @@ interface BasicsType {
 
 export default function Basics({ hero, setHero }: BasicsType) {
   return (
-    <>
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <input onChange={(e) => setHero({ name: e.target.value })} maxLength={20} value={hero.name} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <DropdownList
-            data={hero.availableArchetypes}
-            filter="contains"
-            onChange={(value: Archetype) => setHero({ archetype: value.name })}
-            placeholder="Archetype"
-            renderListItem={renderArchetype}
-            renderValue={renderArchetype}
-            textField="display_name"
-            value={hero.archetype}
-          />
-        </Grid>
-        <Grid size={12}>
-          <Multiselect
-            data={hero.availablePowerSets}
-            filter="contains"
-            groupBy="category"
-            onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
-            placeholder="Choose Powersets..."
-            renderListGroup={renderPowersetGroup}
-            renderListItem={renderPowersetItem}
-            showSelectedItemsInList
-            textField="display_name"
-            value={hero.powersets}
-          />
-        </Grid>
-      </Grid>
-    </>
+    <div className="basics">
+      <div className="basics-row">
+        <input
+          className="hero-name"
+          onChange={(e) => setHero({ name: e.target.value })}
+          maxLength={20}
+          placeholder="Name"
+          value={hero.name}
+        />
+        <DropdownList
+          className="archetype-picker"
+          data={hero.availableArchetypes}
+          filter="contains"
+          onChange={(value: Archetype) => setHero({ archetype: value.name })}
+          placeholder="Archetype"
+          renderListItem={renderArchetype}
+          renderValue={renderArchetype}
+          textField="display_name"
+          value={hero.archetype}
+        />
+      </div>
+      <Multiselect
+        data={hero.availablePowerSets}
+        filter="contains"
+        groupBy="category"
+        onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
+        placeholder="Choose Powersets..."
+        renderListGroup={renderPowersetGroup}
+        renderListItem={renderPowersetItem}
+        showSelectedItemsInList
+        textField="display_name"
+        value={hero.powersets}
+      />
+    </div>
   );
 }

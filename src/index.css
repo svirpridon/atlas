@@ -1,88 +1,535 @@
 @font-face {
     font-family: 'Red Circle';
-    src: url('atlas/public/REDCIRCL.ttf') format('truetype');
+    src: url('/REDCIRCL.ttf') format('truetype');
 }
 body {
   font-family: 'Red Circle';
+  font-size: 13px;
+  margin: 8px;
 }
 
 .rw-popup .rw-list { max-height: none; }
 
+/* The power list is only as wide as its bars: one column, never full-page. */
+.powers {
+  width: max-content;
+  min-width: 30rem;
+}
+
+.basics {
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.basics-row {
+  display: flex;
+  gap: 4px;
+}
+
+.hero-name {
+  flex: 0 0 12rem;
+  font: inherit;
+  padding: 0 0.5em;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.archetype-picker {
+  flex: 1;
+}
+
 .archetype {
   font-style: italic;
-  font-size: 1.5em;
-  width: auto;
-  height: auto;
   display: flex;
   align-items: center;
+  gap: 4px;
 }
 
-/* Power container styling */
-.power-container {
+/* Power rows: icon overlapping a pill bar that holds name, slots and remove. */
+.power-row {
+  display: flex;
+  padding: 1px 0;
+}
+
+.power-icon {
+  flex: 0 0 auto;
+  display: block;
+  border-radius: 50%;
+}
+
+.power-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 2px 1px 1px;
   background: linear-gradient(to bottom, #83b2ed, #003577);
-  border-radius: 2.5em;
-  padding: 12px 25px;
-  margin: 8px 0;
-  color: white;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  border: 4px solid #3a7be0;
-  width: auto;
-  height: auto;
-}
-
-.power-name-container {
-  display: flex;
-  align-items: center;
+  border: 2px solid #3a7be0;
+  border-radius: 1.2em;
 }
 
 .power-name {
+  flex: 0 0 auto;
+  min-width: var(--name-width, auto);
+  white-space: nowrap;
   font-weight: bold;
   font-style: italic;
-  font-size: 1.5em;
-  background-image: linear-gradient(to bottom, #f5fcff, #9ae5fc);
-  color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0.25px 0.25px black) drop-shadow(-0.25px -0.25px black) drop-shadow(0.25px -0.25px black) drop-shadow(-0.25px 0.25px black);
-  width: 100%;
-  height: 100%;
-  align-content: center;
+  color: #f5fcff;
+  text-shadow: 0 0 2px black;
 }
 
+.power-level {
+  opacity: 0.6;
+}
+
+/* Fixed width for six slots so every bar is the same length. */
 .enhancement-container {
   display: flex;
   align-items: center;
+  gap: 3px;
+  width: calc(6 * 20px + 5 * 3px);
 }
 
 .enhancement-slot {
-  display: inline-block;
-  background: #2a2a2a;
-  border: 2px solid #4a4a4a;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: none;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  margin-right: 8px;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.enhancement-slot img {
+  display: block;
+}
+
+.enhancement-slot.empty {
+  display: block;
+  background: #0a1a3a;
+  border: 2px solid #3a7be0;
+  color: #9ae5fc;
+  font: inherit;
+  font-size: 0.7em;
+  line-height: 16px;
   text-align: center;
-  line-height: 36px;
-  color: white;
 }
 
-/* Enhancement dropdown styling */
-.rw-dropdown-list {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 5px;
-  color: white;
+.enhancement-slot.empty:hover {
+  background: #163066;
 }
 
-/* Remove power button styling */
+.add-power {
+  margin-top: 6px;
+}
+
 .remove-power-btn {
   background: none;
   border: none;
   color: #cc0000;
   cursor: pointer;
-  font-size: 1.2em;
-  padding: 4px;
+  font-family: sans-serif;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  opacity: 0.35;
 }
 
-.remove-power-btn:hover {
-  color: #ff6666;
+.power-row:hover .remove-power-btn {
+  opacity: 1;
+}
+
+/* Tighten react-widgets controls to match the denser layout. */
+.rw-widget-picker {
+  min-height: 28px;
+}
+
+.hero-name {
+  height: 28px;
+  box-sizing: border-box;
+}
+
+/* Enhancement picker modal */
+.picker {
+  /* Wide enough for six piece columns even when the browser enforces a minimum font size. */
+  width: min(80rem, 96vw);
+  max-height: 90vh;
+  padding: 0;
+  border: 2px solid #3a7be0;
+  border-radius: 10px;
+  background: #071530;
+  color: #e8f4ff;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.picker::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.picker h2,
+.picker h3 {
+  margin: 0;
+  font-style: italic;
+}
+
+.picker h2 {
+  font-size: 1.3em;
+  color: #f5fcff;
+}
+
+.picker h3 {
+  font-size: 1em;
+  color: #ffd24a;
+  margin: 10px 0 4px;
+}
+
+.picker button {
+  font: inherit;
+}
+
+.picker-header {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #3a7be0;
+  background: linear-gradient(to bottom, #12305e, #071530);
+}
+
+.picker-main {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.picker-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Red Circle has no parentheses, which the game's summaries use. */
+.picker-help {
+  color: #9ab8dc;
+  font-family: sans-serif;
+}
+
+.picker-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: #9ab8dc;
+  font-family: sans-serif !important;
+  font-size: 22px !important;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.picker-close:hover {
+  color: white;
+}
+
+.picker-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+/* The sort menu, then the set bonuses under it, beside the stats and clear of the close
+   button. */
+.picker-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 24px;
+}
+
+/* Room for the title and 7 bonuses (the most any set has), so hovering sets with more or
+   fewer bonuses doesn't change the header's height or move the list. */
+.bonus-panel {
+  line-height: 1.25;
+  min-height: calc(8 * 1.25em);
+  font-family: sans-serif;
+  /* 15px, not smaller: a browser minimum font size would outgrow the em-based height. */
+  font-size: 15px;
+  color: #6f86a6;
+}
+
+.bonus-panel.hint {
+  font-style: italic;
+}
+
+.bonus-title {
+  color: #ffd24a;
+  margin-bottom: 1px;
+}
+
+.bonus {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bonus.active {
+  color: #6f6;
+}
+
+.bonus-count {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 4px;
+  color: #9ab8dc;
+}
+
+/* Left-aligned above the bonuses; when the column is narrow the menu drops below the
+   label instead of spilling over the stats. */
+.set-sort {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 2px 6px;
+  color: #9ab8dc;
+}
+
+.set-sort select {
+  max-width: 100%;
+  font-family: sans-serif;
+}
+
+.picker-stats {
+  border-collapse: collapse;
+}
+
+.picker-stats th,
+.picker-stats td {
+  padding: 1px 10px 1px 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.picker-stats tbody th {
+  text-align: left;
+  font-weight: normal;
+  color: #9ab8dc;
+}
+
+.picker-stats thead th {
+  color: #9ab8dc;
+  font-weight: normal;
+}
+
+.picker-stats tr.divider > * {
+  border-top: 1px solid #3a7be0;
+  padding-top: 2px;
+}
+
+.picker-stats td.changed {
+  color: #6f6;
+}
+
+.picker-slots {
+  display: flex;
+  gap: 4px;
+}
+
+.picker-socket {
+  position: relative;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #3a7be0;
+  background: #0a1a3a;
+  padding: 0;
+}
+
+.picker-socket.filled {
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.picker-socket.filled:hover {
+  filter: brightness(1.3);
+}
+
+.picker-socket img {
+  display: block;
+}
+
+.slot-level {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  color: #6f6;
+  text-shadow: 0 0 2px black, 0 0 2px black;
+}
+
+.picker-body {
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+/* One grid for every set, so names and pieces line up; rows are display: contents.
+   Piece columns never shrink below their longest label, so labels never wrap. */
+.set-list {
+  display: grid;
+  /* Columns are set inline: piece columns weighted by their longest label. */
+  grid-template-columns: 24px max-content repeat(6, max-content);
+  align-items: center;
+  gap: 2px;
+}
+
+.set-list h3 {
+  grid-column: 1 / -1;
+}
+
+.set-row {
+  display: contents;
+}
+
+.set-row > :first-child {
+  grid-column: 1;
+}
+
+.set-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding-right: 6px;
+  border-radius: 4px;
+}
+
+.set-row.shown .set-name {
+  background: #163066;
+}
+
+/* Sans, because Red Circle has no parentheses. */
+.set-name small {
+  font-family: sans-serif;
+  color: #9ab8dc;
+  font-size: 0.75em;
+}
+
+.set-score {
+  margin-left: 2px;
+  color: #6f6 !important;
+}
+
+.set-piece {
+  white-space: nowrap;
+  padding: 1px 3px;
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+  background: #0a1a3a;
+  color: #cfe6ff;
+  cursor: pointer;
+  font-family: sans-serif !important;
+  font-size: 11px !important;
+}
+
+.set-piece:hover:not(:disabled) {
+  background: #163066;
+}
+
+.set-piece.on {
+  background: #2f8a2f;
+  border-color: #6f6;
+  color: white;
+}
+
+.set-piece.unavailable {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Families line up in one grid (rows are display: contents); each family's items
+   pack into as many even rows as they need. */
+.special-list {
+  display: grid;
+  grid-template-columns: 24px max-content 1fr;
+  align-items: start;
+  gap: 4px 8px;
+}
+
+.special-row {
+  display: contents;
+}
+
+.special-row img {
+  margin-top: -2px;
+}
+
+.special-name {
+  white-space: nowrap;
+}
+
+.special-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 3px;
+}
+
+.set-piece:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.io-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 2px 8px;
+}
+
+.io {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: #e8f4ff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.io:hover:not(.unavailable) {
+  background: #163066;
+}
+
+/* Full power: an IO that isn't slotted can't be added (but slotted ones can be removed). */
+.io.unavailable {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.io-count {
+  color: #6f6;
+  font-family: sans-serif;
+  font-size: 0.85em;
 }
