@@ -5,7 +5,6 @@
     "useDefineForClassFields": true,
     "lib": ["ESNext.Array", "ES2022", "ESNext", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
-    "experimentalDecorators": true,
     "types": ["node", "vite/client"],
 
     /* Bundler mode */

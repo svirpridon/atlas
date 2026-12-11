@@ -7,7 +7,6 @@ import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { pieceLabel } from "./labels.ts";
 
 export const MAX_SLOTS = 6;
-const CHARACTER_LEVEL = 50;
 
 interface PickerProps {
   hero: Hero;
@@ -22,14 +21,6 @@ interface PickerProps {
 
 export function EnhancementIcon({ enhancement, size = 24 }: { enhancement: Enhancement; size?: number }) {
   return <img src={`/atlas/enhancements/${enhancement.icon}`} width={size} height={size} alt="" />;
-}
-
-// Crafted pieces sit at the top of their set's range; attuned ones match the character.
-function pieceLevel(set: BoostSet | null, enhancement: Enhancement): number {
-  if (enhancement.attuned || !set) {
-    return CHARACTER_LEVEL;
-  }
-  return Math.min(set.max_level, CHARACTER_LEVEL);
 }
 
 // "(10–25)", "(50)", or nothing for sets that scale to the character.
@@ -180,26 +171,26 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
   const full = slots.length >= MAX_SLOTS;
   const slotted = new Set(slots.map((slot) => slot.enhancement?.name));
 
-  const add = (enhancement: Enhancement, level: number) => {
+  const add = (enhancement: Enhancement) => {
     if (full) {
       return;
     }
     setHero({
       slots: [
         ...hero.slots.map((slot) => slot.serialize()),
-        { power: power.name, enhancement: enhancementId(enhancement.name), level, relativeLevel: 0 },
+        { power: power.name, enhancement: enhancementId(enhancement.name), boosted: false },
       ],
     });
   };
   const remove = (removed: Slot) => {
     setHero({ slots: hero.slots.filter((slot) => slot !== removed).map((slot) => slot.serialize()) });
   };
-  const togglePiece = (set: BoostSet, piece: Enhancement) => {
+  const togglePiece = (piece: Enhancement) => {
     const existing = slots.find((slot) => slot.enhancement === piece);
     if (existing) {
       remove(existing);
     } else {
-      add(piece, pieceLevel(set, piece));
+      add(piece);
     }
   };
 
@@ -262,7 +253,7 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
 
   // Basic IOs and specials aren't set pieces: click adds one, right-click removes one.
   const addRemove = (enh: Enhancement) => ({
-    onClick: () => add(enh, CHARACTER_LEVEL),
+    onClick: () => add(enh),
     onContextMenu: (event: MouseEvent) => {
       event.preventDefault();
       const last = slots.filter((slot) => slot.enhancement === enh).at(-1);
@@ -298,11 +289,11 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
                 <button
                   className="picker-socket filled"
                   key={i}
-                  title={`${slot.enhancement.display_name} (level ${slot.level}) — click to remove`}
+                  title={`${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`}
                   onClick={() => remove(slot)}
                 >
                   <EnhancementIcon enhancement={slot.enhancement} size={32} />
-                  <span className="slot-level">{slot.level}</span>
+                  <span className="slot-level">{slot.levelLabel}</span>
                 </button>
               );
             })}
@@ -362,7 +353,7 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
                           title={piece.display_name}
                           aria-pressed={on}
                           disabled={full && !on}
-                          onClick={() => togglePiece(set, piece)}
+                          onClick={() => togglePiece(piece)}
                         >
                           {pieceLabel(piece.pieceName)}
                         </button>

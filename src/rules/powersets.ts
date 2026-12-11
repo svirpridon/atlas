@@ -1,5 +1,3 @@
-import { Cacheable } from "typescript-cacheable";
-
 import { Power } from "./powers.ts";
 
 export class PowerSet {
@@ -8,12 +6,11 @@ export class PowerSet {
     public readonly full_name: string,
     public readonly display_name: string,
     public readonly _powers: Array<Power>,
-  ) {}
-
-  @Cacheable()
-  public get powers(): Map<string, Power> {
-    return new Map<string, Power>(this._powers.map((power: Power) => [power.name, power]));
+  ) {
+    this.powers = new Map(_powers.map((power) => [power.name, power]));
   }
+
+  public readonly powers: Map<string, Power>;
 
   public get tag(): string {
     return this.full_name;
@@ -53,5 +50,17 @@ export class PoolPowerSet extends PowerSet {
 
   public get maxSelected(): number {
     return 4;
+  }
+}
+
+// The inherent powers characters start with and can slot (Fitness, Sprint, Brawl): never
+// picked, so never offered as a powerset.
+export class InherentPowerSet extends PowerSet {
+  public get category(): string {
+    return "Inherent";
+  }
+
+  public get maxSelected(): number {
+    return 0;
   }
 }

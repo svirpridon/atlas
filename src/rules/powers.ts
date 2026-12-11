@@ -1,4 +1,3 @@
-// import { Cacheable } from "typescript-cacheable";
 import { PowerType } from "./defs.ts";
 
 export type PowerDamage = [string, string, number, boolean];

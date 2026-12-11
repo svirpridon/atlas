@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deflate, inflate } from "pako";
 
-import { build } from "./avro";
+import { decodeBuild, encodeBuild } from "./avro";
 import { powerSymbol } from "./avro/power.ts";
-import { AvroHero, Hero } from "./models";
+import { AvroHero, AvroSlot, Hero } from "./models";
 import { ruleset } from "./data";
 
 import Basics from "./components/basics.tsx";
@@ -17,37 +16,15 @@ import Powers from "./components/powers.tsx";
 // * https://homecoming.wiki/wiki/Enhancements
 // * https://homecoming.wiki/wiki/Enhancement_Diversification
 
-// TODO
-// The question it leaves me is should it be avro. That'd serialize down smaller
-// because I can reuse all the enums that I will need to write out strings for
-// the build data itself.
-//
-// Might be reasonable to use getters and setters to store string values via the
-// avro enums using avro_enum.symbols[idx] and avro_enum.symbols.indexOf("str")
-//
-// There should be an encoding version in the URL. Then if the encoding
-// ever needs to change, a new version can be rolled out and migrated from
-// the old encoding to the new encoding. Doing so would require maintaining
-// the old encoding forever, or abandoning saved links which is a bit annoying.
+const EMPTY_BUILD: AvroHero = { name: "", archetype: null, powersets: [], powers: [], slots: [] };
 
 export default function Builder() {
   const [hash, setHash] = useState<string>(window.location.hash);
   window.addEventListener("hashchange", () => setHash(window.location.hash));
 
   const hero: Hero = useMemo(() => {
-    if (hash) {
-      const data = Buffer.from(hash.substring(1), "base64");
-      const hero: AvroHero = build.fromBuffer(Buffer.from(inflate(data)));
-      return new Hero(ruleset, hero);
-    } else {
-      return new Hero(ruleset, {
-        name: "",
-        archetype: null,
-        powersets: [],
-        powers: [],
-        slots: [],
-      });
-    }
+    // A link that doesn't decode (mistyped, or cut short by a chat app) opens a new build.
+    return new Hero(ruleset, (hash.length > 1 && decodeBuild(hash.substring(1))) || EMPTY_BUILD);
   }, [hash]);
 
   const setHero = useCallback(
@@ -59,10 +36,9 @@ export default function Builder() {
       const updated = {
         ...merged,
         powers: merged.powers.map(powerSymbol),
-        slots: merged.slots.map((slot) => ({ ...slot, power: powerSymbol(slot.power) })),
+        slots: merged.slots.map((slot: AvroSlot) => ({ ...slot, power: powerSymbol(slot.power) })),
       };
-      const buf = Buffer.from(deflate(build.toBuffer(updated)));
-      window.location.href = "#" + buf.toString("base64");
+      window.location.href = "#" + encodeBuild(updated);
     },
     [hero],
   );

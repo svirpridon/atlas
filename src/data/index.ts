@@ -4,6 +4,7 @@ import {
   ChainPower,
   ConePower,
   EpicPowerSet,
+  InherentPowerSet,
   PoolPowerSet,
   Power,
   PrimaryPowerSet,
@@ -4955,5 +4956,13 @@ const archetypes = [
     ...pools
   ])
 ];
+const inherents = new InherentPowerSet("inherent", "Inherent.Inherent", "Inherent", [
+  new SingleTargetPower(0, "Inherent.Fitness.Stamina", "Stamina", "fitness_stamina.png", "!(Pool.Fitness.Quick || Pool.Fitness.Hurdle || Pool.Fitness.Health || Pool.Fitness.Stamina)", true, 0, 1, 0, 0, 0, 0, 256, 8192, false, 0, "Auto: Self +Recovery", []),
+  new SingleTargetPower(0, "Inherent.Fitness.Health", "Health", "fitness_health.png", "!(Pool.Fitness.Quick || Pool.Fitness.Hurdle || Pool.Fitness.Health || Pool.Fitness.Stamina)", true, 0, 1, 0, 0, 0, 0, 2048, 65536, false, 0, "Auto: Self +Regeneration, Res(Sleep)", []),
+  new SingleTargetPower(0, "Inherent.Fitness.Hurdle", "Hurdle", "fitness_hurdle.png", "!(Pool.Fitness.Quick || Pool.Fitness.Hurdle || Pool.Fitness.Health || Pool.Fitness.Stamina)", true, 0, 1, 0, 0, 0, 0, 16384, 0, false, 0, "Auto: Self +Leap", []),
+  new SingleTargetPower(0, "Inherent.Fitness.Swift", "Swift", "fitness_quick.png", "!(Pool.Fitness.Quick || Pool.Fitness.Hurdle || Pool.Fitness.Health || Pool.Fitness.Stamina)", true, 0, 1, 0, 0, 0, 0, 263168, 0, false, 0, "Auto: Self +SPD", []),
+  new SingleTargetPower(3, "Inherent.Inherent.Sprint", "Sprint", "inherent_sprint.png", "", true, 0, 1, 0, 0, 0, 0.1463, 17055744, 4299161600, false, 0, "Boost Run SPD", []),
+  new SingleTargetPower(1, "Inherent.Inherent.Brawl", "Brawl", "inherent_brawl.png", "", true, 0, 1, 7, 0.83, 2, 0, 131082, 70368777732096, false, 8, "Melee, Minor DMG(Smashing), Fighting Synergy", [["Smashing", "Melee_Damage", 0.36, true]]),
+]);
 const powerLevels = [1, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 38, 41, 44, 47, 49];
-export const ruleset = new Ruleset("homecoming-20261207", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels);
+export const ruleset = new Ruleset("homecoming-20261207", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents);

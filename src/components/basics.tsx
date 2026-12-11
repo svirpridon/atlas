@@ -1,44 +1,23 @@
-import DropdownList from "react-widgets/DropdownList";
-import Multiselect from "react-widgets/Multiselect";
+import { Combobox } from "@base-ui/react/combobox";
 
 import { Hero } from "../models";
 import { Archetype, PowerSet } from "../rules";
+import { ComboPopup, ComboTrigger } from "./combo.tsx";
 import { SetIcon, setColor } from "./powersets.tsx";
 
-function renderArchetype({ item }: { item: Archetype }) {
-  // The image should just be inlined into Archetype and used from there
-  // at least at the point we aren't loading json but instead transpiling
-  // the json to a class tree describing the city-of-heroes server
-  return (
-    <div className="archetype">
-      <img src={`/atlas/archetype/${item.icon}`} width={24} height={24} alt={""} />
-      {item.display_name}
-    </div>
-  );
+function ArchetypeIcon({ archetype }: { archetype: Archetype }) {
+  return <img src={`/atlas/archetype/${archetype.icon}`} width={24} height={24} alt={""} />;
 }
 
 // Categories have colors of their own (the menu's headings, the bar on each tag); each
 // powerset is drawn with its iconic power's icon and color (see powersets.tsx).
 const categoryOrder = ["Primary", "Secondary", "Epic", "Pool"];
 
-function renderPowersetGroup({ group }: { group: string }) {
-  return <span className={`powerset-group ${group.toLowerCase()}`}>{group} Powersets</span>;
-}
-
-function renderPowersetItem({ item }: { item: PowerSet }) {
+function PowersetTag({ set }: { set: PowerSet }) {
   return (
-    <span className="powerset-item">
-      <SetIcon set={item} />
-      {item.display_name}
-    </span>
-  );
-}
-
-function renderPowersetTag({ item }: { item: PowerSet }) {
-  return (
-    <span className={`powerset-tag ${item.category.toLowerCase()}`} style={{ background: setColor(item) }}>
-      <SetIcon set={item} />
-      {item.display_name}
+    <span className={`powerset-tag ${set.category.toLowerCase()}`} style={{ background: setColor(set) }}>
+      <SetIcon set={set} />
+      {set.display_name}
     </span>
   );
 }
@@ -50,17 +29,94 @@ function powersetPrompt(hero: Hero): string {
   return hero.primary && hero.secondary ? "Add epic or pool powersets..." : "Choose primary and secondary powersets...";
 }
 
-// By category, then name. Until a primary and a secondary are picked, offer only those;
-// epics and pools come after.
-function offeredPowerSets(hero: Hero): Array<PowerSet> {
+// Grouped by category, sorted by name. Until a primary and a secondary are picked, offer
+// only those; epics and pools come after.
+function offeredPowerSets(hero: Hero): Array<{ category: string; items: Array<PowerSet> }> {
   const ready = hero.primary && hero.secondary;
-  return hero.availablePowerSets
-    .filter((set) => ready || set.category === "Primary" || set.category === "Secondary")
-    .sort(
-      (a, b) =>
-        categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) ||
-        a.display_name.localeCompare(b.display_name),
-    );
+  return categoryOrder
+    .filter((category) => ready || category === "Primary" || category === "Secondary")
+    .map((category) => ({
+      category,
+      items: hero.availablePowerSets
+        .filter((set) => set.category === category)
+        .sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+function ArchetypePicker({ hero, setHero }: BasicsType) {
+  return (
+    <Combobox.Root
+      items={hero.availableArchetypes}
+      value={hero.archetype}
+      onValueChange={(value: Archetype | null) => value && setHero({ archetype: value.name })}
+      itemToStringLabel={(archetype: Archetype) => archetype.display_name}
+    >
+      <Combobox.InputGroup className="combo archetype-picker">
+        {hero.archetype && <ArchetypeIcon archetype={hero.archetype} />}
+        <Combobox.Input className="combo-input archetype" placeholder="Archetype" aria-label="Archetype" />
+        <ComboTrigger label="Choose an archetype" />
+      </Combobox.InputGroup>
+      <ComboPopup empty="No archetypes match">
+        <Combobox.List className="combo-list">
+          {(archetype: Archetype) => (
+            <Combobox.Item key={archetype.name} value={archetype} className="combo-item archetype">
+              <ArchetypeIcon archetype={archetype} />
+              {archetype.display_name}
+            </Combobox.Item>
+          )}
+        </Combobox.List>
+      </ComboPopup>
+    </Combobox.Root>
+  );
+}
+
+// Picked powersets show as tags; the menu stays open to pick several, and picking a set
+// again takes it off (as does backspace).
+function PowersetPicker({ hero, setHero }: BasicsType) {
+  return (
+    <Combobox.Root
+      multiple
+      items={offeredPowerSets(hero)}
+      value={hero.powersets}
+      disabled={!hero.archetype}
+      onValueChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((set) => set.name) })}
+      onOpenChange={(open, details) => {
+        if (!open && details.reason === "item-press") details.cancel();
+      }}
+      itemToStringLabel={(set: PowerSet) => set.display_name}
+    >
+      <Combobox.InputGroup className="combo powerset-picker">
+        <Combobox.Chips className="combo-chips">
+          {hero.powersets.map((set) => (
+            <Combobox.Chip key={set.name} className="combo-chip" aria-label={set.display_name}>
+              <PowersetTag set={set} />
+            </Combobox.Chip>
+          ))}
+          <Combobox.Input className="combo-input" placeholder={powersetPrompt(hero)} aria-label="Powersets" />
+        </Combobox.Chips>
+      </Combobox.InputGroup>
+      <ComboPopup empty="No powersets match">
+        <Combobox.List className="combo-list">
+          {(group: { category: string; items: Array<PowerSet> }) => (
+            <Combobox.Group key={group.category} items={group.items}>
+              <Combobox.GroupLabel className={`combo-group-label powerset-group ${group.category.toLowerCase()}`}>
+                {group.category} Powersets
+              </Combobox.GroupLabel>
+              <Combobox.Collection>
+                {(set: PowerSet) => (
+                  <Combobox.Item key={set.name} value={set} className="combo-item powerset-item">
+                    <SetIcon set={set} />
+                    {set.display_name}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Group>
+          )}
+        </Combobox.List>
+      </ComboPopup>
+    </Combobox.Root>
+  );
 }
 
 interface BasicsType {
@@ -79,32 +135,9 @@ export default function Basics({ hero, setHero }: BasicsType) {
           placeholder="Name"
           value={hero.name}
         />
-        <DropdownList
-          className="archetype-picker"
-          data={hero.availableArchetypes}
-          filter="contains"
-          onChange={(value: Archetype) => setHero({ archetype: value.name })}
-          placeholder="Archetype"
-          renderListItem={renderArchetype}
-          renderValue={renderArchetype}
-          textField="display_name"
-          value={hero.archetype}
-        />
+        <ArchetypePicker hero={hero} setHero={setHero} />
       </div>
-      <Multiselect
-        data={offeredPowerSets(hero)}
-        filter="contains"
-        groupBy={(set: PowerSet) => set.category}
-        onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
-        disabled={!hero.archetype}
-        placeholder={powersetPrompt(hero)}
-        renderListGroup={renderPowersetGroup}
-        renderListItem={renderPowersetItem}
-        renderTagValue={renderPowersetTag}
-        showSelectedItemsInList
-        textField="display_name"
-        value={hero.powersets}
-      />
+      <PowersetPicker hero={hero} setHero={setHero} />
     </div>
   );
 }

@@ -19,7 +19,7 @@ export interface Stat {
 export function enhancementTotals(rules: Ruleset, power: Power, slots: Array<Slot>): Record<string, number> {
   const raw: Record<string, number> = {};
   for (const slot of slots) {
-    const strengths = slot.enhancement?.strengths(rules.strengthTables, slot.level) ?? {};
+    const strengths = slot.enhancement?.strengths(rules.strengthTables, slot.level + slot.boost) ?? {};
     for (const [type, value] of Object.entries(strengths)) {
       const flag = boostTypeFlags[type];
       if (flag !== undefined && hasFlag(power.boosts_allowed, flag)) {

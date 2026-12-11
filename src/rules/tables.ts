@@ -1,5 +1,3 @@
-import { range } from "pythonic";
-
 export const tables = {
   Melee_Boosts_20: [
     0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.108, 0.115, 0.123, 0.131, 0.138,
@@ -35,7 +33,7 @@ export const tables = {
     133.3269, 136.0242, 138.5106, 140.7729, 142.7993, 144.5791, 146.1027, 147.362, 148.3502, 149.062, 149.4938,
     149.9255,
   ],
-  Melee_Level: [...range(1, 51)],
+  Melee_Level: Array.from({ length: 50 }, (_, i) => i + 1),
   Melee_Ones: Array(50).fill(1),
   Melee_PvPMez: Array(50).fill(2),
   Melee_Res_Dmg: Array(50).fill(0.075),

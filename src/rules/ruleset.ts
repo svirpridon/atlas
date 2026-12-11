@@ -3,10 +3,9 @@
 // load the city of data into the classes using reflection if possible
 // reflection means specify the parameters once
 
-import { Cacheable } from "typescript-cacheable";
-
 import { Archetype } from "./archetypes.ts";
 import { BoostSet, Enhancement } from "./enhancements.ts";
+import { InherentPowerSet } from "./powersets.ts";
 
 export class Ruleset {
   constructor(
@@ -20,15 +19,24 @@ export class Ruleset {
     public readonly diversification: Record<string, Array<[number, number]>>,
     // The character level of each power pick, in order: 1, 1, 2, 4, ... 49.
     public readonly power_levels: Array<number>,
-  ) {}
-
-  @Cacheable()
-  public get archetypes(): Map<string, Archetype> {
-    return new Map<string, Archetype>(this._archetypes.map((at: Archetype) => [at.name, at]));
+    // Slottable powers every character has without picking them.
+    public readonly inherents: InherentPowerSet,
+  ) {
+    this.archetypes = new Map(_archetypes.map((at) => [at.name, at]));
+    this.boosts = new Map(_boosts.map((enh) => [enh.name, enh]));
+    // Sets list their crafted pieces; attuned versions belong to the same set.
+    this.setOf = new Map(
+      boostSets.flatMap((set) =>
+        set.pieceNames.flatMap((name) => [
+          [name, set] as [string, BoostSet],
+          [name.replace(/^crafted_/, "attuned_"), set] as [string, BoostSet],
+        ]),
+      ),
+    );
   }
 
-  @Cacheable()
-  public get boosts(): Map<string, Enhancement> {
-    return new Map<string, Enhancement>(this._boosts.map((enh: Enhancement) => [enh.name, enh]));
-  }
+  public readonly archetypes: Map<string, Archetype>;
+  public readonly boosts: Map<string, Enhancement>;
+  // The set each piece belongs to, by piece name.
+  public readonly setOf: Map<string, BoostSet>;
 }

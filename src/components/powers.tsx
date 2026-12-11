@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import DropdownList, { DropdownHandle } from "react-widgets/DropdownList";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Combobox } from "@base-ui/react/combobox";
 import {
   DndContext,
   DragOverlay,
@@ -12,9 +12,10 @@ import {
 } from "@dnd-kit/core";
 
 import { Hero, Slot } from "../models";
-import { Power } from "../rules";
+import { Power, PowerSet } from "../rules";
 import EnhancementPicker, { EnhancementIcon, MAX_SLOTS } from "./enhancements.tsx";
-import { SetIcon, setColor } from "./powersets.tsx";
+import { ComboPopup } from "./combo.tsx";
+import { setColor } from "./powersets.tsx";
 
 function renderPower({ item }: { item: Power }) {
   return (
@@ -26,28 +27,24 @@ function renderPower({ item }: { item: Power }) {
 }
 
 // Power menus group their options by powerset, each under a header in the set's style.
-function powerMenuGroups(hero: Hero) {
-  const setOf = new Map(hero.powersets.flatMap((set) => set._powers.map((power) => [power, set] as const)));
-  return {
-    groupBy: (power: Power) => setOf.get(power)?.display_name ?? "",
-    renderListGroup: ({ group }: { group: string }) => {
-      const set = hero.powersets.find((s) => s.display_name === group);
-      return set ? (
-        <span className="power-group" style={{ background: setColor(set) }}>
-          <SetIcon set={set} />
-          {group}
-        </span>
-      ) : (
-        group
-      );
-    },
-  };
+interface PowerGroup {
+  set: PowerSet;
+  items: Array<Power>;
 }
 
-// Whether a popup anchored at `el` should open upward: true once the anchor is in
-// the bottom quarter of the viewport.
-function shouldDropUp(el: HTMLElement | null): boolean {
-  return !!el && el.getBoundingClientRect().top > window.innerHeight * 0.75;
+function powerGroups(hero: Hero, powers: Array<Power>): Array<PowerGroup> {
+  return hero.powersets
+    .map((set) => ({ set, items: set._powers.filter((power) => powers.includes(power)) }))
+    .filter((group) => group.items.length > 0);
+}
+
+// No set icon here: next to the power icons it reads as another power to pick.
+function PowerGroupLabel({ set }: { set: PowerSet }) {
+  return (
+    <span className="power-group" style={{ background: setColor(set) }}>
+      {set.display_name}
+    </span>
+  );
 }
 
 interface PowersType {
@@ -60,7 +57,11 @@ const GHOST_SLOTS = 3;
 
 function Enhancement({ slot, onClick }: { slot: Slot; onClick: () => void }) {
   return (
-    <button className="enhancement-slot" title={`${slot.enhancement?.display_name} (${slot.level})`} onClick={onClick}>
+    <button
+      className="enhancement-slot"
+      title={`${slot.enhancement?.display_name} (${slot.levelLabel})`}
+      onClick={onClick}
+    >
       {slot.enhancement && <EnhancementIcon enhancement={slot.enhancement} size={24} />}
     </button>
   );
@@ -72,10 +73,11 @@ function PowerBar({
   power,
   pick,
   onEdit,
-}: PowersType & { power: Power; pick: number; onEdit: () => void }) {
+}: PowersType & { power: Power; pick: number | null; onEdit: () => void }) {
   const slots = hero.slotsFor(power);
-  // Builds from before picks had levels can hold a power below its level.
-  const tooEarly = !hero.canPick(power, pick);
+  // Builds from before picks had levels can hold a power below its level. Inherent powers
+  // (no pick) are always there.
+  const tooEarly = pick !== null && !hero.canPick(power, pick);
   return (
     <div
       className={`power-bar ${tooEarly ? "too-early" : ""}`}
@@ -99,70 +101,68 @@ function PowerBar({
           </button>
         ))}
       </span>
-      <button
-        className="remove-power-btn"
-        title="Remove power"
-        onClick={() => setHero({ powers: hero.pickNames(hero.picks.with(pick, null)) })}
-      >
-        ×
-      </button>
+      {pick === null ? (
+        <span className="remove-power-btn" style={{ visibility: "hidden" }}>
+          ×
+        </span>
+      ) : (
+        <button
+          className="remove-power-btn"
+          title="Remove power"
+          onClick={() => setHero({ powers: hero.pickNames(hero.picks.with(pick, null)) })}
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }
 
 // An empty pick, the same size as a power bar. Clicking it opens a menu of the powers
-// that can go there.
+// that can go there, with a filter box at its top.
 function EmptyPick({ hero, setHero, pick }: PowersType & { pick: number }) {
-  const [open, setOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
-  const menu = useRef<DropdownHandle>(null);
-  useEffect(() => {
-    if (open) menu.current?.focus();
-  }, [open]);
   const choices = hero.choicesFor(pick);
-
-  if (open) {
-    return (
-      <div className="pick-chooser" ref={anchor}>
-        <DropdownList
-          ref={menu}
-          open
-          dropUp={dropUp}
-          onToggle={(isOpen: boolean) => !isOpen && setOpen(false)}
-          data={choices}
-          filter="contains"
-          onChange={(value: Power) => {
-            setOpen(false);
-            setHero({ powers: hero.pickNames(hero.picks.with(pick, value)) });
-          }}
-          placeholder={`Level ${hero.rules.power_levels[pick]} power...`}
-          renderListItem={renderPower}
-          {...powerMenuGroups(hero)}
-          textField="display_name"
-          value={null}
-        />
-      </div>
-    );
-  }
   return (
-    <div ref={anchor}>
-      <button
-        className="power-bar empty-pick"
-        disabled={choices.length === 0}
-        onClick={() => {
-          setDropUp(shouldDropUp(anchor.current));
-          setOpen(true);
-        }}
-      >
+    <Combobox.Root
+      items={powerGroups(hero, choices)}
+      value={null}
+      onValueChange={(power: Power | null) =>
+        power && setHero({ powers: hero.pickNames(hero.picks.with(pick, power)) })
+      }
+      itemToStringLabel={(power: Power) => power.display_name}
+    >
+      <Combobox.Trigger className="power-bar empty-pick" disabled={choices.length === 0}>
         <span className="power-icon" />
         <span className="power-name">{choices.length ? "Choose a power" : ""}</span>
         <span className="enhancement-container" />
         <span className="remove-power-btn" style={{ visibility: "hidden" }}>
           ×
         </span>
-      </button>
-    </div>
+      </Combobox.Trigger>
+      <ComboPopup empty="No powers match" className="pick-chooser">
+        <Combobox.Input
+          className="combo-input combo-filter"
+          placeholder={`Level ${hero.rules.power_levels[pick]} power...`}
+          aria-label={`Level ${hero.rules.power_levels[pick]} power`}
+        />
+        <Combobox.List className="combo-list">
+          {(group: PowerGroup) => (
+            <Combobox.Group key={group.set.name} items={group.items}>
+              <Combobox.GroupLabel className="combo-group-label">
+                <PowerGroupLabel set={group.set} />
+              </Combobox.GroupLabel>
+              <Combobox.Collection>
+                {(power: Power) => (
+                  <Combobox.Item key={power.full_name} value={power} className="combo-item">
+                    {renderPower({ item: power })}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Group>
+          )}
+        </Combobox.List>
+      </ComboPopup>
+    </Combobox.Root>
   );
 }
 
@@ -232,10 +232,7 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
       />
       {groups.map(({ set, powers }) => (
         <div key={set.name} className="bulk-group">
-          <span className="power-group" style={{ background: setColor(set) }}>
-            <SetIcon set={set} />
-            {set.display_name}
-          </span>
+          <PowerGroupLabel set={set} />
           {powers.map((power) => (
             <button
               key={power.name}
@@ -259,7 +256,7 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
 export default function Powers({ hero, setHero }: PowersType) {
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
-  const editingPower = hero.powers.find((power) => power.full_name === editing);
+  const editingPower = [...hero.powers, ...hero.inherents].find((power) => power.full_name === editing);
   const [sortStat, setSortStat] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   // Nothing more can be added once every pick is filled.
@@ -336,6 +333,22 @@ export default function Powers({ hero, setHero }: PowersType) {
             )}
           </DragOverlay>
         </DndContext>
+        {/* Powers every character has, which can be slotted but not picked or moved. */}
+        {hero.inherents.length > 0 && <h3 className="inherent-heading">Inherent</h3>}
+        {hero.inherents.map((power) => (
+          <div className="pick" key={power.full_name}>
+            <span className="pick-level" />
+            <div className="power-row">
+              <PowerBar
+                hero={hero}
+                setHero={setHero}
+                power={power}
+                pick={null}
+                onEdit={() => setEditing(power.full_name)}
+              />
+            </div>
+          </div>
+        ))}
         {editingPower && (
           <EnhancementPicker
             key={editingPower.name}

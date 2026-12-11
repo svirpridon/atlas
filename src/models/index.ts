@@ -3,43 +3,64 @@ import { isAvailableForHero } from "../rules/requires.ts";
 import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
 
-export interface AvroSlot {
-  power: string;
-  enhancement: number;
-  level: number;
-  relativeLevel: number;
+import type { Build as AvroHero, BuildSlot as AvroSlot } from "../avro/index.ts";
+export type { AvroHero, AvroSlot };
+
+// The level a piece is taken to be, since builds don't store levels: a set piece at the top
+// of its set's range, capped at the character's level; anything else (attuned and archetype
+// pieces, basic IOs, specials) at the character's level.
+function pieceLevel(rules: Ruleset, enhancement: Enhancement, characterLevel: number): number {
+  const set = rules.setOf.get(enhancement.name);
+  if (enhancement.attuned || !set || set.scales) {
+    return characterLevel;
+  }
+  return Math.min(set.max_level, characterLevel);
+}
+
+// Boosted pieces count as fully boosted: +5 for IOs, +3 for Hamidon-style specials
+// (whose level 53 versions are treated as boosted level 50 ones).
+const SPECIALS = /^(hamidon|hydra|titan|dsync|synthetic)_/;
+
+export function maxBoost(enhancement: Enhancement): number {
+  return enhancement.boostable ? 5 : SPECIALS.test(enhancement.name) ? 3 : 0;
 }
 
 export class Slot {
   power: Power;
   enhancement: Enhancement | null;
+  boosted: boolean;
+  // The piece's level, not counting boosts.
   level: number;
-  relativeLevel: number;
 
-  constructor(rules: Ruleset, powers: Map<string, Power>, { power, enhancement, level, relativeLevel }: AvroSlot) {
+  constructor(
+    rules: Ruleset,
+    powers: Map<string, Power>,
+    { power, enhancement, boosted }: AvroSlot,
+    characterLevel: number,
+  ) {
     this.power = powers.get(power) as Power;
     this.enhancement = rules.boosts.get(enhancementName(enhancement)) ?? null;
-    this.level = level;
-    this.relativeLevel = relativeLevel;
+    this.boosted = boosted && !!this.enhancement && maxBoost(this.enhancement) > 0;
+    this.level = this.enhancement ? pieceLevel(rules, this.enhancement, characterLevel) : characterLevel;
+  }
+
+  // Levels added by boosting: 0, 3 or 5.
+  public get boost(): number {
+    return this.boosted && this.enhancement ? maxBoost(this.enhancement) : 0;
+  }
+
+  // "50" or "50+5".
+  public get levelLabel(): string {
+    return this.boost ? `${this.level}+${this.boost}` : `${this.level}`;
   }
 
   public serialize(): AvroSlot {
     return {
       power: powerSymbol(this.power.name),
       enhancement: this.enhancement ? enhancementId(this.enhancement.name) : 0,
-      level: this.level,
-      relativeLevel: this.relativeLevel,
+      boosted: this.boosted,
     };
   }
-}
-
-// This should be from the serde.
-export interface AvroHero {
-  name: string;
-  archetype: null | string;
-  powersets: Array<string>;
-  powers: Array<string>;
-  slots: Array<AvroSlot>;
 }
 
 export class Hero {
@@ -51,6 +72,8 @@ export class Hero {
   readonly picks: Array<Power | null>;
   // The picked powers, in pick order.
   readonly powers: Array<Power>;
+  // Slottable powers the character has without picking them (Fitness, Sprint, Brawl).
+  readonly inherents: Array<Power>;
   readonly slots: Array<Slot>;
   [key: string]: any;
 
@@ -88,20 +111,30 @@ export class Hero {
           this.powers = picks.filter((power) => power !== null);
         }
       }
+      this.inherents = rules.inherents._powers;
       const selectedPowers = new Map<string, Power>(
-        this.powers.map((power: Power) => [powerSymbol(power.name), power]),
+        [...this.powers, ...this.inherents].map((power: Power) => [powerSymbol(power.name), power]),
       );
+      const level = this.level;
       this.slots = slots
         .filter((data: AvroSlot) => selectedPowers.has(data.power))
-        .map((data: AvroSlot) => new Slot(rules, selectedPowers, data))
+        .map((data: AvroSlot) => new Slot(rules, selectedPowers, data, level))
         // Slots from before enhancements were stored, or for enhancements the data dropped.
         .filter((slot: Slot) => slot.enhancement !== null);
     } else {
       this.powersets = [];
       this.picks = rules.power_levels.map(() => null);
       this.powers = [];
+      this.inherents = [];
       this.slots = [];
     }
+  }
+
+  // The character's level: 50, or with picks left empty, the level before the first of them,
+  // so a build planned to level 30 is treated as a level 30 character.
+  public get level(): number {
+    const empty = this.picks.indexOf(null);
+    return empty < 0 ? 50 : Math.max(1, this.rules.power_levels[empty] - 1);
   }
 
   public get availableArchetypes(): Array<Archetype> {
@@ -246,8 +279,22 @@ export class Hero {
     return names;
   }
 
+  // A power's slots, sorted: set pieces first, grouped by set (sets by name, pieces in the
+  // set's order), then everything else (basic IOs, specials) by name.
   public slotsFor(power: Power): Array<Slot> {
-    return this.slots.filter((slot: Slot) => slot.power === power);
+    const key = (slot: Slot): [number, string, number] => {
+      const name = slot.enhancement?.name ?? "";
+      const set = this.rules.setOf.get(name);
+      if (set) {
+        return [0, set.display_name, set.pieceNames.indexOf(name.replace(/^attuned_/, "crafted_"))];
+      }
+      return [1, slot.enhancement?.display_name ?? "", 0];
+    };
+    return this.slots
+      .filter((slot: Slot) => slot.power === power)
+      .map((slot) => ({ slot, key: key(slot) }))
+      .sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.key[2] - b.key[2])
+      .map(({ slot }) => slot);
   }
 
   public get tags(): Array<string> {

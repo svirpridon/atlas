@@ -388,6 +388,21 @@ function pools(): string {
   return `const pools = [\n  ${load_category("pool", "PoolPowerSet").join(",\n  ")},\n];`;
 }
 
+// Inherent powers every character has from creation that can be slotted, outside the power
+// picks. In the order a build stores them: the ones people slot most first.
+const inherentPowers = [
+  "Inherent.Fitness.Stamina",
+  "Inherent.Fitness.Health",
+  "Inherent.Fitness.Hurdle",
+  "Inherent.Fitness.Swift",
+  "Inherent.Inherent.Sprint",
+  "Inherent.Inherent.Brawl",
+];
+
+function inherents(): string {
+  return `const inherents = new InherentPowerSet("inherent", "Inherent.Inherent", "Inherent", [\n  ${inherentPowers.map(load_power).join(",\n  ")},\n]);`;
+}
+
 function archetypes(): string {
   return `const archetypes = [\n  ${playerArchetypes().map(archetype).join(",\n  ")}\n];`;
 }
@@ -400,7 +415,7 @@ function powerLevels(): string {
 
 function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents);`;
 }
 
 fs.writeFileSync(
@@ -412,6 +427,7 @@ import {
   ChainPower,
   ConePower,
   EpicPowerSet,
+  InherentPowerSet,
   PoolPowerSet,
   Power,
   PrimaryPowerSet,
@@ -432,6 +448,7 @@ function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[
 ${epics()}
 ${pools()}
 ${archetypes()}
+${inherents()}
 ${powerLevels()}
 ${ruleset()}
 `,
@@ -470,15 +487,89 @@ const familyFrames: Record<string, string> = {
   technology: "e_orgin_tech",
 };
 
-// boost directory name -> set rarity
+// boost directory name -> set rarity, and -> set category ("Ranged AoE Damage")
 const setRarity = new Map<string, string>();
+const setGroup = new Map<string, string>();
 for (const set of readJson(`${powersDir}/boostsets.json`)) {
   for (const list of set.boostlists || []) {
     for (const boost of list.boosts) {
       setRarity.set(boost.split(".")[1].toLowerCase(), set.rarity);
+      // Archetype sets are colored per set, so they're looked up by set name.
+      setGroup.set(
+        boost.split(".")[1].toLowerCase(),
+        set.group_name.endsWith("Archetype Sets") ? set.display_name.replace(/^Superior /, "") : set.group_name,
+      );
     }
   }
 }
+
+// Set art is drawn on a transparent background: the game puts it over a disc colored by
+// the set's category, the same discs basic enhancements use (damage sets red, slows dark
+// teal). The game data doesn't say which, so this is matched by hand, checked against the
+// Homecoming wiki's icons. Archetype sets go by set (Superior versions share their base
+// set's disc): the control ones hold orange, the rest damage red.
+const setPogs: Record<string, string> = {
+  "Melee Damage": "e_pog_damage",
+  "Melee AoE Damage": "e_pog_damage",
+  "Ranged Damage": "e_pog_damage",
+  "Ranged AoE Damage": "e_pog_damage",
+  "Sniper Attacks": "e_pog_damage",
+  "Pet Damage": "e_pog_damage",
+  "Recharge Intensive Pets": "e_pog_damage",
+  "Universal Damage Sets": "e_pog_damage",
+  "Defense Sets": "e_pog_buff_defense",
+  "Defense Debuff": "e_pog_debuff_defense",
+  "Accurate Defense Debuff": "e_pog_debuff_defense",
+  "Resist Damage": "e_pog_buff_damage_resist",
+  Healing: "e_pog_heal",
+  "Accurate Healing": "e_pog_heal",
+  "To Hit Buff": "e_pog_buff_to_hit",
+  "To Hit Debuff": "e_pog_debuff_to_hit",
+  "Accurate To-Hit Debuff": "e_pog_debuff_to_hit",
+  "Endurance Modification": "e_pog_recovery",
+  Confuse: "e_pog_confusion_duration",
+  Fear: "e_pog_fear_duration",
+  Holds: "e_pog_hold_duration",
+  Immobilize: "e_pog_immobilization_duration",
+  Sleep: "e_pog_sleep_duration",
+  Stuns: "e_pog_stun_duration",
+  "Slow Movement": "e_pog_slow_movement",
+  Knockback: "e_pog_knockback_distance",
+  "Threat Duration": "e_pog_taunt_duration",
+  Flight: "e_pog_fly_speed",
+  Leaping: "e_pog_jump_distance",
+  "Leaping & Sprints": "e_pog_jump_distance",
+  Running: "e_pog_run_speed",
+  "Running & Sprints": "e_pog_run_speed",
+  Teleport: "e_pog_range_increase",
+  "Universal Travel": "e_pog_range_increase",
+  "Will of the Controller": "e_pog_hold_duration",
+  "Overpowering Presence": "e_pog_hold_duration",
+  "Ascendancy of the Dominator": "e_pog_hold_duration",
+  "Dominating Grasp": "e_pog_hold_duration",
+  "Blaster's Wrath": "e_pog_damage",
+  "Defiant Barrage": "e_pog_damage",
+  "Brute's Fury": "e_pog_damage",
+  "Unrelenting Fury": "e_pog_damage",
+  "Malice of the Corruptor": "e_pog_damage",
+  "Scourging Blast": "e_pog_damage",
+  "Defender's Bastion": "e_pog_damage",
+  "Vigilant Assault": "e_pog_damage",
+  "Kheldian's Grace": "e_pog_damage",
+  "Essence Transfer": "e_pog_damage",
+  "Command of the Mastermind": "e_pog_damage",
+  "Mark of Supremacy": "e_pog_damage",
+  "Scrapper's Strike": "e_pog_damage",
+  "Critical Strikes": "e_pog_damage",
+  "Sentinel's Ward": "e_pog_damage",
+  "Opportunity Strikes": "e_pog_damage",
+  "Dominion of Arachnos": "e_pog_damage",
+  "Spider's Bite": "e_pog_damage",
+  "Stalker's Guile": "e_pog_damage",
+  "Assassin's Mark": "e_pog_damage",
+  "Might of the Tanker": "e_pog_damage",
+  "Gauntleted Fist": "e_pog_damage",
+};
 
 function enhancementIcon(name: string, icon: string, attuned: boolean): string {
   const rarity = setRarity.get(name);
@@ -497,7 +588,11 @@ function enhancementIcon(name: string, icon: string, attuned: boolean): string {
   }
   const stem = iconStem(icon).replace(/^e_icon_/, "");
   const file = `${stem}_${frame.replace(/^e_ori?gin_/, "")}.png`;
-  const pog = pogs[stem.replace(/^gen_|_01$/g, "")];
+  const pog = pogs[stem.replace(/^gen_|_01$/g, "")] ?? setPogs[setGroup.get(name) ?? ""];
+  const previous = icons.enhancements.get(file);
+  if (previous && previous.pog !== pog) {
+    throw new Error(`${file} is drawn on both ${previous.pog} and ${pog}`);
+  }
   icons.enhancements.set(file, pog ? { icon: iconStem(icon), frame, pog } : { icon: iconStem(icon), frame });
   return file;
 }
@@ -525,7 +620,7 @@ const pogs: Record<string, string> = {
   range: "e_pog_range_increase",
   recharge: "e_pog_recharge_time",
   recovery: "e_pog_recovery",
-  resist_damage: "e_pog_damage_resist",
+  resist_damage: "e_pog_buff_damage_resist",
   run: "e_pog_run_speed",
   sleep: "e_pog_sleep_duration",
   snare: "e_pog_slow_movement",
@@ -872,6 +967,7 @@ function enhancementSymbols(): void {
     `\
 // Generated by src/rules/data.ts. A build stores each enhancement as its index here.
 // Append only: reordering or removing names corrupts existing builds. Index 0 is empty.
+// It started out ordered by use in real builds, so common pieces get one-byte ids.
 export const enhancementSymbols: Array<string> = [
 ${symbols.map((name) => `  ${JSON.stringify(name)},`).join("\n")}
 ];

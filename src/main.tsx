@@ -1,4 +1,3 @@
-import "react-widgets/styles.css";
 import "./index.css";
 
 import React from "react";

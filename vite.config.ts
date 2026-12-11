@@ -11,9 +11,4 @@ export default defineConfig({
     sourcemap: false,
     chunkSizeWarningLimit: 8000,
   },
-  rollupOptions: {
-    maxParallelFileOps: 2,
-    cache: false,
-    external: ["react", "react-dom"],
-  },
 });
