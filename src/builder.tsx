@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { deflate, inflate } from "pako";
 
 import { build } from "./avro";
+import { powerSymbol } from "./avro/power.ts";
 import { AvroHero, Hero } from "./models";
 import { ruleset } from "./data";
 
@@ -53,7 +54,13 @@ export default function Builder() {
     (updates: Partial<AvroHero>) => {
       console.log("setHero");
       console.log(updates);
-      const updated = { ...hero.serialize(), ...updates };
+      const merged = { ...hero.serialize(), ...updates };
+      // Builds store powers as avro enum symbols, not raw game names.
+      const updated = {
+        ...merged,
+        powers: merged.powers.map(powerSymbol),
+        slots: merged.slots.map((slot) => ({ ...slot, power: powerSymbol(slot.power) })),
+      };
       const buf = Buffer.from(deflate(build.toBuffer(updated)));
       window.location.href = "#" + buf.toString("base64");
     },

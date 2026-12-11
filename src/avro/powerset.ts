@@ -240,6 +240,12 @@ export const powerset = avro.Type.forSchema({
     "ninja_sword",
     "umbral_blast",
     "umbral_aura",
+    "light_affinity",
+    "marine_affinity",
+    "psionic_armor",
+    "pyrotechnic_control",
+    "sonic_aura",
+    "sonic_melee",
     // Insert New Entries Here
   ],
 });

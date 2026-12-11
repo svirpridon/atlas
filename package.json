@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "data:export": "bash scripts/export-game-data.sh",
     "data": "tsx src/rules/data.ts",
-    "hygen": "hygen city_of_data reprocess",
+    "data:icons": "python3 -I scripts/extract-icons.py",
     "dev": "vite --host",
     "tsc": "tsc",
     "build": "tsc && vite build",

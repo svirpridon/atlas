@@ -1,5 +1,6 @@
 import { Archetype, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
+import { powerSymbol } from "../avro/power.ts";
 
 interface AvroSlot {
   power: string;
@@ -23,7 +24,7 @@ export class Slot {
 
   public serialize(): AvroSlot {
     return {
-      power: this.power.name,
+      power: powerSymbol(this.power.name),
       enhancement: this.enhancement,
       level: this.level,
       relativeLevel: this.relativeLevel,
@@ -64,10 +65,15 @@ export class Hero {
       );
       // This maintains the power selection order from the build
       const allPowers = this.powersets.flatMap((powerset: PowerSet) => [...powerset.powers.values()]);
-      const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [power.name, power]));
-      this.powers = powers.map((name: string) => availablePowers.get(name) as Power);
-      const selectedPowers = new Map<string, Power>(this.powers.map((power: Power) => [power.name, power]));
-      this.slots = slots.map((data: AvroSlot) => new Slot(selectedPowers, data));
+      const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [powerSymbol(power.name), power]));
+      // Powers the current data doesn't have (removed from the game) are dropped.
+      this.powers = powers.map((name: string) => availablePowers.get(name)).filter((power) => power !== undefined);
+      const selectedPowers = new Map<string, Power>(
+        this.powers.map((power: Power) => [powerSymbol(power.name), power]),
+      );
+      this.slots = slots
+        .filter((data: AvroSlot) => selectedPowers.has(data.power))
+        .map((data: AvroSlot) => new Slot(selectedPowers, data));
     } else {
       this.powersets = [];
       this.powers = [];
@@ -152,7 +158,7 @@ export class Hero {
       name: this.name,
       archetype: this.archetype ? this.archetype.name : null,
       powersets: this.powersets.map((powerset: PowerSet) => powerset.name),
-      powers: this.powers.map((power: Power) => power.name),
+      powers: this.powers.map((power: Power) => powerSymbol(power.name)),
       slots: this.slots.map((slot: Slot) => slot.serialize()),
     };
   }
