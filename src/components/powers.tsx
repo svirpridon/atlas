@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import DropdownList, { DropdownHandle } from "react-widgets/DropdownList";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 
 import { Hero, Slot } from "../models";
 import { Power } from "../rules";
@@ -46,23 +55,15 @@ interface PowersType {
   setHero: any;
 }
 
+// How many empty sockets a power bar shows after its slots.
+const GHOST_SLOTS = 3;
+
 function Enhancement({ slot, onClick }: { slot: Slot; onClick: () => void }) {
   return (
     <button className="enhancement-slot" title={`${slot.enhancement?.display_name} (${slot.level})`} onClick={onClick}>
       {slot.enhancement && <EnhancementIcon enhancement={slot.enhancement} size={24} />}
     </button>
   );
-}
-
-// Whether the power at pick `from` can move to pick `to`, swapping with whatever is there:
-// each power has to stay at or above its own level.
-function canMove(hero: Hero, from: number, to: number): boolean {
-  const moving = hero.picks[from];
-  const displaced = hero.picks[to];
-  if (!moving) {
-    return false;
-  }
-  return hero.canPick(moving, to) && (!displaced || hero.canPick(displaced, from));
 }
 
 function PowerBar({
@@ -86,11 +87,17 @@ function PowerBar({
         {slots.map((slot, i) => (
           <Enhancement slot={slot} key={i} onClick={onEdit} />
         ))}
-        {slots.length < MAX_SLOTS ? (
-          <button className="enhancement-slot empty" title="Add enhancements" onClick={onEdit}>
-            +
+        {/* Empty sockets trailing off after the slotted ones, to invite adding more. */}
+        {Array.from({ length: Math.min(GHOST_SLOTS, MAX_SLOTS - slots.length) }, (_, i) => (
+          <button
+            key={`ghost${i}`}
+            className={`enhancement-slot empty ghost-${i}`}
+            title="Add enhancements"
+            onClick={onEdit}
+          >
+            {i === 0 ? "+" : ""}
           </button>
-        ) : null}
+        ))}
       </span>
       <button
         className="remove-power-btn"
@@ -159,83 +166,104 @@ function EmptyPick({ hero, setHero, pick }: PowersType & { pick: number }) {
   );
 }
 
-// One power pick: its level and the power taken there (or an empty bar). Each pick is
-// its own drop target, disabled while dragging a power that can't go there.
+// One power pick: its level and the power shown there (or an empty bar). Every pick is a
+// drop target, disabled while dragging a power that can't go there, and a filled pick
+// can be dragged. While dragging, picks show where powers would end up; `landing` marks
+// the pick the dragged power would land in.
 function PickRow({
   hero,
   setHero,
   pick,
-  dragging,
+  power,
+  landing,
+  blocked,
   onEdit,
-}: PowersType & { pick: number; dragging: number | null; onEdit: (power: Power) => void }) {
-  const power = hero.picks[pick];
-  const blocked = dragging !== null && dragging !== pick && !canMove(hero, dragging, pick);
+}: PowersType & {
+  pick: number;
+  power: Power | null;
+  landing: boolean;
+  blocked: boolean;
+  onEdit: (power: Power) => void;
+}) {
+  const { setNodeRef: dropRef } = useDroppable({ id: pick, disabled: blocked });
+  const { setNodeRef: dragRef, listeners, attributes } = useDraggable({ id: pick, disabled: !hero.picks[pick] });
   return (
-    <Droppable droppableId={`${pick}`} isDropDisabled={blocked}>
-      {(provided, snapshot) => (
-        <div
-          className={`pick ${blocked ? "blocked" : ""} ${snapshot.isDraggingOver ? "over" : ""}`}
-          ref={provided.innerRef}
-          {...provided.droppableProps}
-        >
-          <span className="pick-level">{hero.rules.power_levels[pick]}</span>
-          {power ? (
-            <Draggable draggableId={power.name} index={0}>
-              {(drag) => (
-                <div className="power-row" ref={drag.innerRef} {...drag.draggableProps} {...drag.dragHandleProps}>
-                  <PowerBar hero={hero} setHero={setHero} power={power} pick={pick} onEdit={() => onEdit(power)} />
-                </div>
-              )}
-            </Draggable>
-          ) : (
-            <EmptyPick hero={hero} setHero={setHero} pick={pick} />
-          )}
-          {/* The library's placeholder would grow the target pick while dragging over it. */}
-          <div className="pick-placeholder">{provided.placeholder}</div>
+    <div className={`pick ${blocked ? "blocked" : ""}`} ref={dropRef}>
+      <span className="pick-level">{hero.rules.power_levels[pick]}</span>
+      {power ? (
+        <div className={`power-row ${landing ? "landing" : ""}`} ref={dragRef} {...listeners} {...attributes}>
+          <PowerBar hero={hero} setHero={setHero} power={power} pick={pick} onEdit={() => onEdit(power)} />
         </div>
+      ) : (
+        <EmptyPick hero={hero} setHero={setHero} pick={pick} />
       )}
-    </Droppable>
+    </div>
   );
 }
 
-function AddPower({ hero, setHero }: PowersType) {
-  const [open, setOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
+// A sidebar listing every power that can still be added, grouped by powerset. Clicking one
+// puts it in the first free pick at or above its level; the list stays open for more.
+function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void }) {
+  const [filter, setFilter] = useState("");
+  const available = new Set(hero.availablePowers);
+  const match = filter.trim().toLowerCase();
+  const groups = hero.powersets
+    .map((set) => ({
+      set,
+      powers: set._powers.filter(
+        (power) => available.has(power) && (!match || power.display_name.toLowerCase().includes(match)),
+      ),
+    }))
+    .filter((group) => group.powers.length > 0);
 
   return (
-    <div className="add-power" ref={anchor}>
-      <DropdownList
-        open={open}
-        dropUp={dropUp}
-        onToggle={(isOpen: boolean) => {
-          if (isOpen) setDropUp(shouldDropUp(anchor.current));
-          setOpen(isOpen);
-        }}
-        data={hero.availablePowers}
-        filter="contains"
-        onChange={(value: Power) => {
-          // The first empty pick at or above the power's level.
-          const pick = hero.firstFreePick(value);
-          if (pick >= 0) {
-            setHero({ powers: hero.pickNames(hero.picks.with(pick, value)) });
-          }
-        }}
-        placeholder="Bulk add powers..."
-        renderListItem={renderPower}
-        {...powerMenuGroups(hero)}
-        textField="display_name"
-        value={null}
+    <aside className="bulk-add">
+      <h3>
+        Bulk add powers
+        <button className="bulk-close" title="Close" onClick={onClose}>
+          ×
+        </button>
+      </h3>
+      <input
+        className="bulk-filter"
+        placeholder="Filter..."
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
       />
-    </div>
+      {groups.map(({ set, powers }) => (
+        <div key={set.name} className="bulk-group">
+          <span className="power-group" style={{ background: setColor(set) }}>
+            <SetIcon set={set} />
+            {set.display_name}
+          </span>
+          {powers.map((power) => (
+            <button
+              key={power.name}
+              className="bulk-power"
+              onClick={() => {
+                const pick = hero.firstFreePick(power);
+                if (pick >= 0) {
+                  setHero({ powers: hero.pickNames(hero.picks.with(pick, power)) });
+                }
+              }}
+            >
+              {renderPower({ item: power })}
+            </button>
+          ))}
+        </div>
+      ))}
+    </aside>
   );
 }
 
 export default function Powers({ hero, setHero }: PowersType) {
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
-  const editingPower = hero.powers.find((power) => power.name === editing);
+  const editingPower = hero.powers.find((power) => power.full_name === editing);
   const [sortStat, setSortStat] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
+  // Nothing more can be added once every pick is filled.
+  const canAdd = hero.availablePowers.length > 0;
 
   // Every power bar uses the width of the longest name, so names never wrap or
   // get cut off and the slots line up in one column.
@@ -250,47 +278,77 @@ export default function Powers({ hero, setHero }: PowersType) {
     document.fonts.ready.then(measure);
   }, [hero.powers]);
 
-  // The pick being dragged from, so other picks can refuse a power that can't go there.
+  // While dragging: the pick dragged from, and the pick it's over (null when over nowhere
+  // it can go). The list previews the move as it would land.
   const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const preview = dragging !== null && over !== null ? hero.movedPicks(dragging, over) : null;
+  const shown = preview ?? hero.picks;
+  const landing = dragging === null ? null : preview ? over : dragging;
+  // A small move first, so clicks on slots and the remove button aren't drags.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const draggedPower = dragging === null ? null : hero.picks[dragging];
 
-  function onDragEnd(result: DropResult): void {
+  function endDrag(): void {
     setDragging(null);
-    const from = Number(result.source.droppableId);
-    const to = result.destination ? Number(result.destination.droppableId) : from;
-    if (from === to || !canMove(hero, from, to)) {
-      return;
-    }
-    const picks = hero.picks.with(from, hero.picks[to]).with(to, hero.picks[from]);
-    setHero({ powers: hero.pickNames(picks) });
+    setOver(null);
   }
 
   return (
-    <div className="powers" ref={list} style={{ "--name-width": `${nameWidth}px` } as React.CSSProperties}>
-      {/* Gone once every pick has a power (or nothing more can be added). */}
-      {hero.picks.includes(null) && hero.availablePowers.length > 0 && <AddPower hero={hero} setHero={setHero} />}
-      <DragDropContext onDragStart={(start) => setDragging(Number(start.source.droppableId))} onDragEnd={onDragEnd}>
-        {hero.picks.map((_, pick) => (
-          <PickRow
-            key={pick}
+    <div className="powers-layout">
+      <div className="powers" ref={list} style={{ "--name-width": `${nameWidth}px` } as React.CSSProperties}>
+        {canAdd && !bulkOpen && (
+          <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
+            Bulk add powers...
+          </button>
+        )}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={(event) => setDragging(Number(event.active.id))}
+          onDragOver={(event) => setOver(event.over ? Number(event.over.id) : null)}
+          onDragEnd={() => {
+            if (preview) {
+              setHero({ powers: hero.pickNames(preview) });
+            }
+            endDrag();
+          }}
+          onDragCancel={endDrag}
+        >
+          {shown.map((power, pick) => (
+            <PickRow
+              key={pick}
+              hero={hero}
+              setHero={setHero}
+              pick={pick}
+              power={power}
+              landing={pick === landing}
+              blocked={dragging !== null && pick !== dragging && !hero.movedPicks(dragging, pick)}
+              onEdit={(power) => setEditing(power.full_name)}
+            />
+          ))}
+          {/* The power under the pointer while dragging. */}
+          <DragOverlay>
+            {draggedPower && dragging !== null && (
+              <div className="power-row dragged">
+                <PowerBar hero={hero} setHero={setHero} power={draggedPower} pick={dragging} onEdit={() => {}} />
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+        {editingPower && (
+          <EnhancementPicker
+            key={editingPower.name}
             hero={hero}
             setHero={setHero}
-            pick={pick}
-            dragging={dragging}
-            onEdit={(power) => setEditing(power.name)}
+            power={editingPower}
+            onClose={() => setEditing(null)}
+            sortStat={sortStat}
+            setSortStat={setSortStat}
           />
-        ))}
-      </DragDropContext>
-      {editingPower && (
-        <EnhancementPicker
-          key={editingPower.name}
-          hero={hero}
-          setHero={setHero}
-          power={editingPower}
-          onClose={() => setEditing(null)}
-          sortStat={sortStat}
-          setSortStat={setSortStat}
-        />
-      )}
+        )}
+      </div>
+      {canAdd && bulkOpen && <BulkAdd hero={hero} setHero={setHero} onClose={() => setBulkOpen(false)} />}
     </div>
   );
 }

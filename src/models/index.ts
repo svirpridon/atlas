@@ -72,7 +72,11 @@ export class Hero {
       const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [powerSymbol(power.name), power]));
       // A build lists its picks in level order. Powers the current data doesn't have
       // (removed from the game) leave their pick empty; picks past the last level are dropped.
-      const picks = rules.power_levels.map((_, i) => availablePowers.get(powers[i] ?? EMPTY_PICK) ?? null);
+      // Granted powers someone managed to pick in an older version of the builder are dropped too.
+      const picks = rules.power_levels.map((_, i) => {
+        const power = availablePowers.get(powers[i] ?? EMPTY_PICK);
+        return power && !power.auto_issue ? power : null;
+      });
       this.picks = picks;
       this.powers = picks.filter((power) => power !== null);
       // A level 1 pick with only one possible power (usually the secondary's first power)
@@ -182,9 +186,13 @@ export class Hero {
     };
   }
 
-  // Whether a power can be taken at a pick: not before the power's own level, and the two
+  // Whether a power can be taken at a pick: not one the game grants on its own (Speed Phase
+  // with Super Speed, Kheldian form attacks), not before the power's own level, and the two
   // level 1 picks are exactly one primary power and one secondary power.
   public canPick(power: Power, pick: number): boolean {
+    if (power.auto_issue) {
+      return false;
+    }
     if (pick === 0 && !this.primary?._powers.includes(power)) {
       return false;
     }
@@ -204,6 +212,23 @@ export class Hero {
     return this.powersets
       .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
       .filter((power: Power) => !this.powers.includes(power) && isAvailable(power) && this.canPick(power, pick));
+  }
+
+  // The picks after dragging the power at `from` to `to`: the powers in between shift one pick
+  // back toward `from`, stopping at the first empty pick, which takes the last of them. Null
+  // if there's nothing to move or a power would land in a pick it can't go in.
+  public movedPicks(from: number, to: number): Array<Power | null> | null {
+    if (from === to || !this.picks[from]) {
+      return null;
+    }
+    const picks = this.picks.with(from, null);
+    const step = to < from ? 1 : -1;
+    let carry: Power | null = this.picks[from];
+    for (let i = to; carry; i += step) {
+      [picks[i], carry] = [carry, picks[i]];
+    }
+    const valid = picks.every((power, i) => !power || power === this.picks[i] || this.canPick(power, i));
+    return valid ? picks : null;
   }
 
   // The first empty pick a power can go in, or -1.

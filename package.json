@@ -16,9 +16,9 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@hello-pangea/dnd": "^18.0.1",
     "@mui/material": "^9.6.0",
     "avsc": "^5.7.9",
     "ohm-js": "^17.5.0",

@@ -94,7 +94,7 @@ export default function Basics({ hero, setHero }: BasicsType) {
       <Multiselect
         data={offeredPowerSets(hero)}
         filter="contains"
-        groupBy="category"
+        groupBy={(set: PowerSet) => set.category}
         onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
         disabled={!hero.archetype}
         placeholder={powersetPrompt(hero)}

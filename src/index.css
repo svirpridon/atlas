@@ -124,18 +124,20 @@ body {
   font-size: 14px;
 }
 
-.pick.over {
-  background: rgba(58, 123, 224, 0.25);
-}
 
 /* While dragging, picks the power can't go to (below its level) fade out. */
 .pick.blocked {
   opacity: 0.35;
 }
 
-.pick-placeholder {
-  height: 0;
-  overflow: hidden;
+/* While dragging: where the dragged power would land, and the power under the pointer. */
+.power-row.landing {
+  opacity: 0.4;
+}
+
+.power-row.dragged {
+  cursor: grabbing;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
 }
 
 /* An empty pick looks like the game's unpicked powers: a dark pill with an empty socket. */
@@ -258,10 +260,6 @@ button.power-bar {
 
 .enhancement-slot.empty:hover {
   background: #163066;
-}
-
-.add-power {
-  margin-top: 6px;
 }
 
 .remove-power-btn {
@@ -759,4 +757,116 @@ button.power-bar {
 .rw-list-optgroup:has(.power-group) {
   padding-left: 0.5em;
   padding-right: 0.5em;
+}
+
+/* Empty sockets fade out after the first. */
+.enhancement-slot.empty.ghost-1 { opacity: 0.5; }
+.enhancement-slot.empty.ghost-2 { opacity: 0.22; }
+.enhancement-slot.empty:hover { opacity: 1; }
+
+/* The power list with the bulk add sidebar to its right, which follows the page as it
+   scrolls. */
+.powers-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bulk-add {
+  position: sticky;
+  top: 8px;
+  width: 17rem;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  background: rgba(0, 12, 40, 0.8);
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+}
+
+.bulk-add h3 {
+  margin: 2px 0 4px;
+  font-size: 15px;
+  color: #ffd84a;
+}
+
+.bulk-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  font: inherit;
+  color: #e8f4ff;
+  background: #071530;
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+}
+
+.bulk-filter::placeholder {
+  color: #7f9cc4;
+}
+
+.bulk-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.bulk-group .power-group {
+  margin: 0 0 2px;
+}
+
+.bulk-power {
+  display: block;
+  width: 100%;
+  padding: 1px 4px;
+  font: inherit;
+  color: #e8f4ff;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.bulk-power:hover {
+  background: #163066;
+}
+
+.bulk-add h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bulk-close {
+  background: none;
+  border: none;
+  color: #9ab8dc;
+  cursor: pointer;
+  font-family: sans-serif;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.bulk-close:hover {
+  color: white;
+}
+
+.bulk-toggle {
+  display: block;
+  margin: 0 0 6px calc(1.8em + 6px);
+  padding: 3px 10px;
+  font: inherit;
+  color: #e8f4ff;
+  background: rgba(0, 12, 40, 0.8);
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.bulk-toggle:hover {
+  background: #163066;
 }
