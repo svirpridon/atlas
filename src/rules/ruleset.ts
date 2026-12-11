@@ -18,6 +18,8 @@ export class Ruleset {
     public readonly strengthTables: Record<string, Array<number>>,
     // Enhancement diversification tiers by boost type, with a "default".
     public readonly diversification: Record<string, Array<[number, number]>>,
+    // The character level of each power pick, in order: 1, 1, 2, 4, ... 49.
+    public readonly power_levels: Array<number>,
   ) {}
 
   @Cacheable()

@@ -1,6 +1,6 @@
 import { Archetype, Enhancement, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
-import { powerSymbol } from "../avro/power.ts";
+import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
 
 export interface AvroSlot {
@@ -47,6 +47,9 @@ export class Hero {
   readonly name: string;
   readonly archetype: null | Archetype;
   readonly powersets: Array<PowerSet>;
+  // One entry per power pick, at the levels in rules.power_levels; null is an empty pick.
+  readonly picks: Array<Power | null>;
+  // The picked powers, in pick order.
   readonly powers: Array<Power>;
   readonly slots: Array<Slot>;
   [key: string]: any;
@@ -67,8 +70,20 @@ export class Hero {
       // This maintains the power selection order from the build
       const allPowers = this.powersets.flatMap((powerset: PowerSet) => [...powerset.powers.values()]);
       const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [powerSymbol(power.name), power]));
-      // Powers the current data doesn't have (removed from the game) are dropped.
-      this.powers = powers.map((name: string) => availablePowers.get(name)).filter((power) => power !== undefined);
+      // A build lists its picks in level order. Powers the current data doesn't have
+      // (removed from the game) leave their pick empty; picks past the last level are dropped.
+      const picks = rules.power_levels.map((_, i) => availablePowers.get(powers[i] ?? EMPTY_PICK) ?? null);
+      this.picks = picks;
+      this.powers = picks.filter((power) => power !== null);
+      // A level 1 pick with only one possible power (usually the secondary's first power)
+      // takes it without asking.
+      for (const pick of [0, 1]) {
+        const choices = picks[pick] === null ? this.choicesFor(pick) : [];
+        if (choices.length === 1) {
+          picks[pick] = choices[0];
+          this.powers = picks.filter((power) => power !== null);
+        }
+      }
       const selectedPowers = new Map<string, Power>(
         this.powers.map((power: Power) => [powerSymbol(power.name), power]),
       );
@@ -79,6 +94,7 @@ export class Hero {
         .filter((slot: Slot) => slot.enhancement !== null);
     } else {
       this.powersets = [];
+      this.picks = rules.power_levels.map(() => null);
       this.powers = [];
       this.slots = [];
     }
@@ -128,7 +144,7 @@ export class Hero {
       return this.powersets
         .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
         .filter((power: Power) => {
-          return !this.powers.includes(power) && isAvailable(power);
+          return !this.powers.includes(power) && isAvailable(power) && this.firstFreePick(power) >= 0;
         });
     } else {
       return [];
@@ -161,9 +177,48 @@ export class Hero {
       name: this.name,
       archetype: this.archetype ? this.archetype.name : null,
       powersets: this.powersets.map((powerset: PowerSet) => powerset.name),
-      powers: this.powers.map((power: Power) => powerSymbol(power.name)),
+      powers: this.pickNames(),
       slots: this.slots.map((slot: Slot) => slot.serialize()),
     };
+  }
+
+  // Whether a power can be taken at a pick: not before the power's own level, and the two
+  // level 1 picks are exactly one primary power and one secondary power.
+  public canPick(power: Power, pick: number): boolean {
+    if (pick === 0 && !this.primary?._powers.includes(power)) {
+      return false;
+    }
+    if (pick === 1 && !this.secondary?._powers.includes(power)) {
+      return false;
+    }
+    return this.rules.power_levels[pick] > power.available_level;
+  }
+
+  // The powers that could fill a pick: from the picked powersets, not already taken,
+  // with their requirements met, and allowed at that pick.
+  public choicesFor(pick: number): Array<Power> {
+    if (!(this.archetype instanceof Archetype)) {
+      return [];
+    }
+    const isAvailable = isAvailableForHero(this);
+    return this.powersets
+      .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
+      .filter((power: Power) => !this.powers.includes(power) && isAvailable(power) && this.canPick(power, pick));
+  }
+
+  // The first empty pick a power can go in, or -1.
+  public firstFreePick(power: Power): number {
+    return this.picks.findIndex((picked, i) => picked === null && this.canPick(power, i));
+  }
+
+  // The picks as stored in a build: power symbols, with empty picks marked and trailing
+  // empty picks left off.
+  public pickNames(picks: Array<Power | null> = this.picks): Array<string> {
+    const names = picks.map((power) => (power ? powerSymbol(power.name) : EMPTY_PICK));
+    while (names.at(-1) === EMPTY_PICK) {
+      names.pop();
+    }
+    return names;
   }
 
   public slotsFor(power: Power): Array<Slot> {

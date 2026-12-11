@@ -1247,8 +1247,12 @@ export const power = avro.Type.forSchema({
     "Toroidal_Bubble",
     "Wellspring",
     "Whitecap",
+    // Not a power: an empty pick, so picks keep their level.
+    "Empty_Pick",
   ],
 });
+
+export const EMPTY_PICK = "Empty_Pick";
 
 const symbols = new Map((power as avro.types.EnumType).symbols.map((symbol: string) => [symbol.toLowerCase(), symbol]));
 

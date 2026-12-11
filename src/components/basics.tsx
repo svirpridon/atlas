@@ -3,6 +3,7 @@ import Multiselect from "react-widgets/Multiselect";
 
 import { Hero } from "../models";
 import { Archetype, PowerSet } from "../rules";
+import { SetIcon, setColor } from "./powersets.tsx";
 
 function renderArchetype({ item }: { item: Archetype }) {
   // The image should just be inlined into Archetype and used from there
@@ -16,12 +17,50 @@ function renderArchetype({ item }: { item: Archetype }) {
   );
 }
 
+// Categories have colors of their own (the menu's headings, the bar on each tag); each
+// powerset is drawn with its iconic power's icon and color (see powersets.tsx).
+const categoryOrder = ["Primary", "Secondary", "Epic", "Pool"];
+
 function renderPowersetGroup({ group }: { group: string }) {
-  return <span>{group} Powerset</span>;
+  return <span className={`powerset-group ${group.toLowerCase()}`}>{group} Powersets</span>;
 }
 
 function renderPowersetItem({ item }: { item: PowerSet }) {
-  return <span>{item.display_name}</span>;
+  return (
+    <span className="powerset-item">
+      <SetIcon set={item} />
+      {item.display_name}
+    </span>
+  );
+}
+
+function renderPowersetTag({ item }: { item: PowerSet }) {
+  return (
+    <span className={`powerset-tag ${item.category.toLowerCase()}`} style={{ background: setColor(item) }}>
+      <SetIcon set={item} />
+      {item.display_name}
+    </span>
+  );
+}
+
+function powersetPrompt(hero: Hero): string {
+  if (!hero.archetype) {
+    return "Choose an archetype first";
+  }
+  return hero.primary && hero.secondary ? "Add epic or pool powersets..." : "Choose primary and secondary powersets...";
+}
+
+// By category, then name. Until a primary and a secondary are picked, offer only those;
+// epics and pools come after.
+function offeredPowerSets(hero: Hero): Array<PowerSet> {
+  const ready = hero.primary && hero.secondary;
+  return hero.availablePowerSets
+    .filter((set) => ready || set.category === "Primary" || set.category === "Secondary")
+    .sort(
+      (a, b) =>
+        categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) ||
+        a.display_name.localeCompare(b.display_name),
+    );
 }
 
 interface BasicsType {
@@ -53,13 +92,15 @@ export default function Basics({ hero, setHero }: BasicsType) {
         />
       </div>
       <Multiselect
-        data={hero.availablePowerSets}
+        data={offeredPowerSets(hero)}
         filter="contains"
         groupBy="category"
         onChange={(value: Array<PowerSet>) => setHero({ powersets: value.map((e) => e.name) })}
-        placeholder="Choose Powersets..."
+        disabled={!hero.archetype}
+        placeholder={powersetPrompt(hero)}
         renderListGroup={renderPowersetGroup}
         renderListItem={renderPowersetItem}
+        renderTagValue={renderPowersetTag}
         showSelectedItemsInList
         textField="display_name"
         value={hero.powersets}

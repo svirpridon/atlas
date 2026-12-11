@@ -392,9 +392,15 @@ function archetypes(): string {
   return `const archetypes = [\n  ${playerArchetypes().map(archetype).join(",\n  ")}\n];`;
 }
 
+// The level of each power pick: 1, 1, 2, 4, ... 49 (the schedule is 0-based).
+function powerLevels(): string {
+  const { schedule } = readJson(`${powersDir}/leveling_schedule.json`);
+  return `const powerLevels = [${schedule.power.map((level: number) => level + 1).join(", ")}];`;
+}
+
 function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels);`;
 }
 
 fs.writeFileSync(
@@ -426,6 +432,7 @@ function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[
 ${epics()}
 ${pools()}
 ${archetypes()}
+${powerLevels()}
 ${ruleset()}
 `,
 );

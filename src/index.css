@@ -2,10 +2,69 @@
     font-family: 'Red Circle';
     src: url('/REDCIRCL.ttf') format('truetype');
 }
+/* The page uses the game's character creation skyline (extracted to public/ui) and
+   its colors: black sky, blue glow, navy panels, light text, yellow headings. */
 body {
   font-family: 'Red Circle';
   font-size: 13px;
   margin: 8px;
+  min-height: calc(100vh - 16px);
+  color: #e8f4ff;
+  background: #000 url('/ui/background.png') center top / cover fixed;
+}
+
+/* react-widgets controls as the game's dark blue-framed panels. */
+.rw-widget-picker,
+.hero-name {
+  background: rgba(0, 12, 40, 0.8) !important;
+  border: 1px solid #3a7be0 !important;
+  color: #e8f4ff !important;
+}
+
+.rw-widget-input,
+.rw-multiselect-input,
+.rw-dropdown-list-value {
+  color: #e8f4ff;
+}
+
+.rw-widget-input::placeholder,
+.rw-multiselect-input::placeholder,
+.hero-name::placeholder,
+.rw-placeholder {
+  color: #7f9cc4 !important;
+}
+
+.rw-state-disabled > .rw-widget-picker {
+  background: rgba(0, 12, 40, 0.5) !important;
+  border-color: #2a4a7a !important;
+}
+
+.rw-picker-caret {
+  color: #9ab8dc;
+}
+
+.rw-popup {
+  background: #071530;
+  border: 1px solid #3a7be0;
+  color: #e8f4ff;
+}
+
+.rw-list-option,
+.rw-list-empty,
+.rw-list-optgroup {
+  color: #e8f4ff;
+}
+
+.rw-list-option:hover,
+.rw-list-option.rw-state-focus {
+  background: #163066;
+  border-color: #163066;
+  color: white;
+}
+
+.rw-list-option.rw-state-selected {
+  background: #1f5fbf;
+  border-color: #1f5fbf;
 }
 
 .rw-popup .rw-list { max-height: none; }
@@ -48,6 +107,81 @@ body {
   gap: 4px;
 }
 
+/* Power picks: the pick's level, then its power bar or an empty bar. A pick keeps its
+   height while its power is dragged out. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: 1.2em;
+}
+
+.pick-level {
+  flex: 0 0 1.8em;
+  text-align: right;
+  color: #9ab8dc;
+  font-size: 14px;
+}
+
+.pick.over {
+  background: rgba(58, 123, 224, 0.25);
+}
+
+/* While dragging, picks the power can't go to (below its level) fade out. */
+.pick.blocked {
+  opacity: 0.35;
+}
+
+.pick-placeholder {
+  height: 0;
+  overflow: hidden;
+}
+
+/* An empty pick looks like the game's unpicked powers: a dark pill with an empty socket. */
+.power-bar.empty-pick {
+  background: linear-gradient(to bottom, #3a3a3a, #050505);
+  border-color: #2a2a2a;
+  cursor: pointer;
+}
+
+.power-bar.empty-pick:hover:not(:disabled) {
+  border-color: #3a7be0;
+}
+
+/* Reset the button so it renders like a power bar. */
+button.power-bar {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.power-bar.empty-pick:disabled {
+  cursor: default;
+}
+
+.pick-chooser {
+  width: 24rem;
+}
+
+.power-bar.empty-pick .power-icon {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #555;
+  background: radial-gradient(circle at 40% 35%, #444, #111);
+}
+
+.empty-pick .power-name {
+  color: #5f6a79;
+  font-weight: normal;
+  text-shadow: none;
+}
+
+.power-bar.too-early {
+  border-color: #d03030;
+}
+
 /* Power rows: icon overlapping a pill bar that holds name, slots and remove. */
 .power-row {
   display: flex;
@@ -71,6 +205,7 @@ body {
 }
 
 .power-name {
+  font-size: 16px;
   flex: 0 0 auto;
   min-width: var(--name-width, auto);
   white-space: nowrap;
@@ -80,7 +215,9 @@ body {
   text-shadow: 0 0 2px black;
 }
 
+/* Sans, because Red Circle has no parentheses. */
 .power-level {
+  font-family: sans-serif;
   opacity: 0.6;
 }
 
@@ -89,14 +226,14 @@ body {
   display: flex;
   align-items: center;
   gap: 3px;
-  width: calc(6 * 20px + 5 * 3px);
+  width: calc(6 * 24px + 5 * 3px);
 }
 
 .enhancement-slot {
   flex: 0 0 auto;
   box-sizing: border-box;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border: none;
   border-radius: 50%;
   background: none;
@@ -114,8 +251,8 @@ body {
   border: 2px solid #3a7be0;
   color: #9ae5fc;
   font: inherit;
-  font-size: 0.7em;
-  line-height: 16px;
+  font-size: 0.8em;
+  line-height: 20px;
   text-align: center;
 }
 
@@ -532,4 +669,94 @@ body {
   color: #6f6;
   font-family: sans-serif;
   font-size: 0.85em;
+}
+
+/* Powerset categories: primary gold, secondary blue, epic purple, pool green. */
+.powerset-group {
+  font-weight: bold;
+}
+
+.powerset-group.primary { color: #ffd24a; }
+.powerset-group.secondary { color: #6fa8ff; }
+.powerset-group.epic { color: #c58cff; }
+.powerset-group.pool { color: #7fdc7f; }
+
+.powerset-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.powerset-icon {
+  display: block;
+  border-radius: 50%;
+}
+
+/* A picked powerset: its own color, with a bar in its category's color. The tag's inner
+   span carries the color; the widget's own tag box only frames it. */
+.rw-multiselect-taglist .rw-multiselect-tag:has(.powerset-tag) {
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: #444;
+  color: white;
+}
+
+/* Slim tags, so the powerset bar doesn't outweigh the name and archetype above it. Sets
+   come off through the menu (or backspace), so the tags have no remove button. */
+.rw-multiselect-tag:has(.powerset-tag) {
+  min-height: 0 !important;
+  margin-top: 2px !important;
+}
+
+.rw-multiselect-tag-btn {
+  display: none !important;
+}
+
+.rw-multiselect-taglist {
+  padding-bottom: 2px;
+}
+
+.powerset-tag {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px;
+  font-size: 12px;
+  border-left: 5px solid;
+  color: white;
+  text-shadow: 0 0 2px black, 0 0 2px black;
+}
+
+.powerset-tag.primary { border-left-color: #f0c020; }
+.powerset-tag.secondary { border-left-color: #3a7be0; }
+.powerset-tag.epic { border-left-color: #a050e0; }
+.powerset-tag.pool { border-left-color: #40b040; }
+
+/* Power menus: options grouped under a header in each powerset's style. */
+.power-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.power-option img {
+  border-radius: 50%;
+}
+
+.power-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -0.5em;
+  padding: 2px 0.5em;
+  border-radius: 3px;
+  color: white;
+  text-shadow: 0 0 2px black, 0 0 2px black;
+}
+
+.rw-list-optgroup:has(.power-group) {
+  padding-left: 0.5em;
+  padding-right: 0.5em;
 }

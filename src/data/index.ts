@@ -4955,4 +4955,5 @@ const archetypes = [
     ...pools
   ])
 ];
-export const ruleset = new Ruleset("homecoming-20261207", archetypes, enhancements, boostSets, strengthTables, diversification);
+const powerLevels = [1, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 38, 41, 44, 47, 49];
+export const ruleset = new Ruleset("homecoming-20261207", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels);
