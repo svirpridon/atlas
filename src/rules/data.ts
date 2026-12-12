@@ -217,7 +217,25 @@ for (const category of listDirs(powersDir)) {
 // Damage tables (e.g. Melee_Damage) are per archetype, so powers record the table
 // name and scale, and the archetype carries the table's value.
 const damageTable = /^(Melee|Ranged)_(Damage|InherentDamage|TempDamage)$/;
+
+// The game looks tables up ignoring case, and powers don't always match the archetypes'
+// spelling (Judgement's "Ranged_Tempdamage" is "Ranged_TempDamage"). Powers refer to them by
+// the archetypes' spelling, so the lookup finds them.
+const tableNames = new Map(
+  Object.keys(readJson(`${root}/tables/brute.json`).named_tables).map((name) => [name.toLowerCase(), name]),
+);
+function tableName(table: string): string {
+  return tableNames.get((table ?? "").toLowerCase()) ?? table;
+}
 const critterOnly = JSON.stringify(["enttype", "target>", "critter", "eq"]);
+// "A foe, other than the caster, while the caster isn't held, stunned, asleep or afraid":
+// Lightning Field's and Lightning Clap's damage. A planned character isn't mezzed.
+const foeWhileFree = JSON.stringify(
+  (
+    "enttype target> critter eq entref source> entref target> eq ! && cur.kHeld source> 0 > " +
+    "cur.kStun source> 0 > || cur.kSleep source> 0 > || cur.kTerrorized source> 0 > || ! &&"
+  ).split(" "),
+);
 
 // An effect that always happens in PvE: no PvP-only, chance or conditional effects.
 function alwaysInPvE(effect: Json): boolean {
@@ -228,8 +246,14 @@ function alwaysInPvE(effect: Json): boolean {
     return false;
   }
   const requires = effect.requires_expression || [];
-  return requires.length === 0 || JSON.stringify(requires) === critterOnly;
+  const expression = JSON.stringify(requires);
+  return requires.length === 0 || expression === critterOnly || expression === foeWhileFree;
 }
+
+// Area toggles that also hit the caster (Hybrid's Embodiments) split their effects: one for
+// the caster itself (target is the source), the rest once per foe in range. The caster's own
+// part always happens; the per-foe part needs foes and is left out.
+const onCaster = JSON.stringify(["entref", "target>", "entref", "source>", "eq"]);
 
 function seconds(duration: string): number {
   return parseFloat(duration) || 0;
@@ -255,15 +279,71 @@ function expectedTicks(t: Json): number {
 }
 
 // [damage type, table, scale, enhanceable] for each damage a power always does to a foe.
+// Expression templates work out their magnitude with a formula, usually the standard value
+// (table times scale, "@StdResult") adjusted for something: Boxing's +15% for each of Kick
+// and Cross Punch owned. This gives the formula's factor on the standard value for a
+// character at full health that owns no other powers, or `unknown` for formulas that depend
+// on what can't be known ahead (distance, the target's state, tokens): damage takes the
+// standard value (1), the character's own buffs leave the effect out (null). Null for
+// Magnitude templates' "no formula" and for formulas without @StdResult, which aren't
+// scaled values.
+function expressionFactor(t: Json, unknown: number | null = 1): number | null {
+  const tokens: string[] = t.magnitude_expression || [];
+  if (t.type !== "Expression" || !tokens.includes("@StdResult")) {
+    return null;
+  }
+  const stack: number[] = [];
+  const binary: Record<string, (a: number, b: number) => number> = {
+    "+": (a, b) => a + b,
+    "-": (a, b) => a - b,
+    "*": (a, b) => a * b,
+    "/": (a, b) => (b ? a / b : 0),
+  };
+  for (const token of tokens) {
+    if (token === "@StdResult") {
+      stack.push(1);
+    } else if (/^-?(\d+\.?\d*|\.\d+)$/.test(token)) {
+      stack.push(parseFloat(token));
+    } else if (binary[token] && stack.length >= 2) {
+      const b = stack.pop()!;
+      const a = stack.pop()!;
+      stack.push(binary[token](a, b));
+    } else if (token === "minmax" && stack.length >= 3) {
+      const max = stack.pop()!;
+      const min = stack.pop()!;
+      stack.push(Math.min(max, Math.max(min, stack.pop()!)));
+    } else if (/^[A-Z][A-Za-z_]*\.[A-Za-z_]+\.[A-Za-z0-9_]+$/.test(token)) {
+      stack.push(NaN); // a power's name, for the ownership test that follows
+    } else if (token === "source.ownPowerNum?" || token === "source.ownPower?") {
+      stack.pop();
+      stack.push(0);
+    } else if (token === "kHitPoints%") {
+      stack.push(NaN); // the attribute, read by "source>" next
+    } else if (token === "source>" && Number.isNaN(stack.at(-1))) {
+      stack.pop();
+      stack.push(100); // at full health
+    } else {
+      return unknown;
+    }
+  }
+  return stack.length === 1 && Number.isFinite(stack[0]) ? stack[0] : unknown;
+}
+
+// Some attacks (Ion Judgement) spell out the to-hit check that every attack's damage needs.
+const onHit = JSON.stringify(["@ToHitRoll", "@ToHit", "<"]);
+
 function powerDamage(effects: Json[]): string[] {
   const damage: string[] = [];
   for (const effect of effects || []) {
-    if (!alwaysInPvE(effect)) {
+    const hitOnly = JSON.stringify(effect.requires_expression) === onHit;
+    if (!alwaysInPvE(hitOnly ? { ...effect, requires_expression: [] } : effect)) {
       continue;
     }
     damage.push(...powerDamage(effect.child_effects));
     for (const t of effect.templates || []) {
-      if (t.type !== "Magnitude" || t.target === "Self" || !damageTable.test(t.table)) {
+      const table = tableName(t.table);
+      const factor = expressionFactor(t) ?? (t.type === "Magnitude" ? 1 : null);
+      if (!factor || t.target === "Self" || !damageTable.test(table)) {
         continue;
       }
       const ticks = expectedTicks(t);
@@ -271,7 +351,9 @@ function powerDamage(effects: Json[]): string[] {
         if (attrib.endsWith("_Dmg") && attrib !== "Heal_Dmg") {
           const type = attrib.replace(/_Dmg$/, "").replace(/_/g, " ");
           const enhanceable = !(t.flags || []).includes("IgnoreStrength");
-          damage.push(`[${quote(type)}, "${t.table}", ${+(t.scale * t.magnitude * ticks).toFixed(4)}, ${enhanceable}]`);
+          damage.push(
+            `[${quote(type)}, "${table}", ${+(t.scale * t.magnitude * ticks * factor).toFixed(4)}, ${enhanceable}]`,
+          );
         }
       }
     }
@@ -289,13 +371,40 @@ function selfEffects(data: Json): string[] {
   const allowed: string[] = data.boosts_allowed || [];
   const lasting = data.type === "Click";
   const result: string[] = [];
-  for (const effect of data.effects || []) {
-    if (!alwaysInPvE(effect)) {
-      continue;
+  // Effects nest: Psionic Shield wraps its resistances in PvE-only and PvP-only children.
+  // Crash effects are skipped, children included.
+  const effects: Json[] = [];
+  const collect = (list: Json[]) => {
+    for (const effect of list || []) {
+      // A crash (Overload's -Recovery, Conduit of Pain's -Damage) comes when the buff ends,
+      // never alongside it.
+      if ((effect.tags || []).includes("Crash")) {
+        continue;
+      }
+      const casterOnly = JSON.stringify(effect.requires_expression) === onCaster;
+      if (alwaysInPvE(casterOnly ? { ...effect, requires_expression: [], requires_default: "SATISFIED" } : effect)) {
+        effects.push(effect);
+        collect(effect.child_effects);
+      }
     }
+  };
+  collect(data.effects);
+  for (const effect of effects) {
     for (const t of effect.templates || []) {
       const self = t.target === "Self" || (selfAffected && (t.target === "AnyAffected" || t.target === "SelfAndPets"));
-      if (!self || t.type !== "Magnitude" || t.magnitude_expression?.length) {
+      // Incarnate powers work through hidden powers they grant while they run (Hybrid's
+      // extra regeneration): count what those do too.
+      if (self && data.full_name.startsWith("Incarnate.") && t.attribs.includes("Grant_Power")) {
+        for (const name of t.params?.power_names ?? []) {
+          const granted = powerFiles.get(name);
+          if (granted && granted.type === "Auto") {
+            result.push(...selfEffects({ ...granted, type: data.type }));
+          }
+        }
+        continue;
+      }
+      const factor = t.type === "Magnitude" && !t.magnitude_expression?.length ? 1 : expressionFactor(t, null);
+      if (!self || !factor) {
         continue;
       }
       const enhanceable = !(t.flags || []).includes("IgnoreStrength");
@@ -311,7 +420,7 @@ function selfEffects(data: Json): string[] {
         const type = (enhanceable && !resists && boostType(attrib, t.table, allowed)) || "";
         const duration = lasting ? seconds(t.duration) : 0;
         result.push(
-          `[${quote(stat)}, "${t.table}", ${+(t.scale * (t.magnitude ?? 1)).toFixed(5)}, "${type}", ${duration}]`,
+          `[${quote(stat)}, "${tableName(t.table)}", ${+(t.scale * (t.magnitude ?? 1) * factor).toFixed(5)}, "${type}", ${duration}]`,
         );
       }
     }
@@ -337,11 +446,135 @@ function isOffByDefault(data: Json): boolean {
   return attribs.some((a: string) => /Speed$|^Fly$/.test(a)) && attribs.every((a: string) => movementAttribs.test(a));
 }
 
+// Some powers have no effects of their own and redirect to another power, picked by game
+// state (Consume Psyche always; snipes by whether the character is in combat). Follow the
+// usual case: the unconditional fallback, or the branch for a caster or target that's
+// still standing, over a defeated one. Without either, the first.
+const aliveTest = /HitPoints%? (source|target)> 0 >$/;
+function redirected(data: Json, depth = 0): Json {
+  const redirects: Json[] = data.redirect || [];
+  if ((data.effects || []).length > 0 || redirects.length === 0 || depth > 4) {
+    return data;
+  }
+  const usual =
+    redirects.find((r) => aliveTest.test((r.condition_expression || []).join(" "))) ??
+    redirects.find((r) => (r.condition_expression || []).join(" ") === "1") ??
+    redirects[0];
+  const target = powerFiles.get(usual.name);
+  return target ? redirected(target, depth + 1) : data;
+}
+
+// Whether a power rolls to hit: it affects foes, and isn't autohit against them.
+function needsHitCheck(data: Json): boolean {
+  const foes = (list: string[] | null) => (list || []).some((t) => t === "Foe" || t === "Any");
+  return foes(data.targets_affected) && !foes(data.targets_autohit);
+}
+
+// Summoned entities (game_data/entities), by name, lowercased: their AI and powers.
+const entities = new Map<string, Json>();
+if (fs.existsSync(`${root}/entities`)) {
+  for (const file of fs.readdirSync(`${root}/entities`)) {
+    const entity = file.endsWith(".json") ? readJson(`${root}/entities/${file}`) : null;
+    if (entity?.name) {
+      entities.set(entity.name.toLowerCase(), entity);
+    }
+  }
+}
+
+// AI that just stands there firing its powers: a pseudopet's (Rain of Fire's), not a pet's.
+const pseudopetAI = new Set(["Pets_Ignore", "Default_Stationary_Untargetable", "Pets_Stationary"]);
+// Longer lived summons fight on their own like pets (Voltaic Sentinel), which atlas doesn't rate.
+const PSEUDOPET_LIFE = 120;
+
+// Damage a power does through pseudopets: summoned things that can't be commanded and just
+// fire their powers until they vanish (Rain of Fire, Meteor, Category Five). Each of their
+// powers counts once, or once per pulse over the summon's life. Their powers take the
+// caster's enhancements. Pets proper (henchmen, Phantasm, Gun Drone) are left out.
+function pseudopetDamage(effects: Json[], depth = 0): string[] {
+  const damage: string[] = [];
+  for (const effect of effects || []) {
+    if (!alwaysInPvE(effect) || (effect.tags || []).includes("Crash") || depth > 3) {
+      continue;
+    }
+    damage.push(...pseudopetDamage(effect.child_effects, depth + 1));
+    for (const t of effect.templates || []) {
+      if (!t.attribs.includes("Create_Entity")) {
+        continue;
+      }
+      const life = seconds(t.duration);
+      const params = t.params || {};
+      const entity = params.entity_def ? entities.get(params.entity_def.toLowerCase()) : null;
+      const pseudopet = entity
+        ? !entity.commandable_pet && pseudopetAI.has(entity.defaults?.ai_config)
+        : !params.entity_def && (params.redirects || []).length > 0;
+      // Chain jumps (Ion Judgement's) carry the chain on to other foes, not the one hit.
+      const jump = /_Jump\d*$/i.test(params.entity_def || "");
+      if (!pseudopet || jump || !(life > 0) || life > PSEUDOPET_LIFE) {
+        continue;
+      }
+      const powers: string[] = entity ? entity.defaults.power_full_names || [] : params.redirects;
+      for (const name of powers) {
+        const original = powerFiles.get(name);
+        if (!original) {
+          continue;
+        }
+        const pet = redirected(original);
+        const period = pet.activate_period ?? 0;
+        // An auto or toggle power pulses each period while the summon lasts; anything else,
+        // or one with a period past the summon's life, goes off once.
+        const pulses = pet.type !== "Click" && period > 0 && period < life ? Math.floor(life / period) : 1;
+        const petEffects = [...(pet.effects || []), ...executedEffects(pet.effects)];
+        for (const each of powerDamage(petEffects)) {
+          // [type, table, scale, enhanceable]: scale times the pulses.
+          damage.push(
+            each.replace(
+              /, (-?[\d.e-]+), (true|false)\]$/,
+              (_, scale) => `, ${+(parseFloat(scale) * pulses).toFixed(4)}, true]`,
+            ),
+          );
+        }
+      }
+    }
+  }
+  return damage;
+}
+
+// Some powers do their work by running another power on what they hit (Head Splitter runs
+// Redirects.Broad_Sword.Head_Splitter, or its glancing version on a near miss): their
+// effects, followed through redirects, count as the power's own. Of several, the first.
+function executedEffects(effects: Json[], depth = 0): Json[] {
+  const result: Json[] = [];
+  for (const effect of effects || []) {
+    // Crashes run their penalty as a power too (Power Surge's): not part of the power.
+    if (!alwaysInPvE(effect) || (effect.tags || []).includes("Crash") || depth > 3) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      const name = t.attribs.includes("Execute_Power") ? t.params?.power_names?.[0] : undefined;
+      const executed = name && powerFiles.get(name);
+      if (executed) {
+        const target = redirected(executed);
+        result.push(...(target.effects || []), ...executedEffects(target.effects, depth + 1));
+      }
+    }
+    result.push(...executedEffects(effect.child_effects, depth + 1));
+  }
+  return result;
+}
+
 function load_power(power_name: string): string {
-  const data = powerFiles.get(power_name);
-  if (!data) {
+  const original = powerFiles.get(power_name);
+  if (!original) {
     throw new Error(`No exported power ${power_name}`);
   }
+  // What the power does comes from where it redirects; what it costs and takes, from itself.
+  const target = redirected(original);
+  const data = {
+    ...original,
+    effects: [...(target.effects || []), ...executedEffects(target.effects)],
+    targets_affected: target.targets_affected,
+    targets_autohit: target.targets_autohit,
+  };
   const full_name = data.full_name.replace(/ /g, "_");
 
   let requires = infix(data.requires);
@@ -360,7 +593,7 @@ function load_power(power_name: string): string {
   // The export only records IgnoreStrength on individual effects, not on the power.
   const ignore_strength = false;
 
-  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${powerDamage(data.effects).join(", ")}], [${selfEffects(data).join(", ")}], ${data.activate_period ?? 0}, ${isOffByDefault(data)}`;
+  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${[...powerDamage(data.effects), ...pseudopetDamage(data.effects)].join(", ")}], [${selfEffects(data).join(", ")}], ${data.activate_period ?? 0}, ${isOffByDefault(data)}, ${needsHitCheck(data)}`;
 
   switch (data.effect_area) {
     case "Chain":
@@ -513,6 +746,155 @@ function inherents(): string {
   return `const inherents = new InherentPowerSet("inherent", "Inherent.Inherent", "Inherent", [\n  ${inherentPowers.map(load_power).join(",\n  ")},\n]);`;
 }
 
+// Incarnate slots Homecoming has opened, in the order the game lists them. Genesis and the
+// rest exist in the files but aren't live.
+const incarnateSlots = ["alpha", "judgement", "interface", "lore", "destiny", "hybrid"];
+
+// Only the tier 4 (very rare) powers of each slot: on Homecoming everyone gets there, so
+// the path up to it isn't worth planning. They're the ones with very rare icons.
+function incarnates(): string {
+  const sets = incarnateSlots.map((slot) => {
+    const index = powersetIndex("incarnate", slot);
+    const names = index.powers.filter((name: string) => iconStem(powerFiles.get(name)?.icon).endsWith("_veryrare"));
+    if (slot === "alpha") {
+      incarnateBoostPowers.push(...names);
+    }
+    incarnateShiftPowers.push(...names);
+    const powers = names.map(load_power);
+    if (powers.length === 0) {
+      throw new Error(`No tier 4 powers in Incarnate.${index.display_name}`);
+    }
+    return `new IncarnatePowerSet("${slot}", "${index.key}", ${quote(index.display_name)}, [\n    ${powers.join(",\n    ")},\n  ])`;
+  });
+  return `const incarnates = [\n  ${sets.join(",\n  ")},\n];`;
+}
+
+// Alpha powers work by granting hidden GlobalBoost powers, one per enhancement type, named
+// for it ("Damage_Plus_Very_Rare", "Defense_Debuff_Very_Rare").
+const alphaTypes: Record<string, string> = {
+  accuracy: "Accuracy",
+  confuse: "Confuse",
+  damage: "Damage",
+  defense_buff: "Buff_Defense",
+  defense_debuff: "Debuff_Defense",
+  endurance_reduction: "EnduranceDiscount",
+  fear: "Fear",
+  fly: "SpeedFlying",
+  heal: "Heal",
+  hold: "Hold",
+  immobilize: "Immobilize",
+  intangible: "Heal",
+  interrupt: "Interrupt",
+  jump: "Jump",
+  knockback: "Knockback",
+  range: "Range",
+  recharge: "Recharge",
+  recovery: "Recovery",
+  res_damage: "Res_Damage",
+  run: "SpeedRunning",
+  sleep: "Sleep",
+  snare: "Slow",
+  stun: "Stun",
+  taunt: "Taunt",
+  tohit_buff: "Buff_ToHit",
+  tohit_debuff: "Debuff_ToHit",
+};
+
+// What each Alpha power adds to the enhancement of every power that takes the type:
+// [type, the part enhancement diversification applies to, the part it doesn't].
+function alphaBoosts(): string {
+  const rows = incarnateBoostPowers.map((full_name) => {
+    const boosts: string[] = [];
+    for (const effect of powerFiles.get(full_name).effects) {
+      for (const t of effect.templates) {
+        if (!t.attribs.includes("Grant_Power")) {
+          continue;
+        }
+        for (const name of t.params?.power_names ?? []) {
+          const granted = powerFiles.get(name);
+          const key = name
+            .split(".")
+            .at(-1)
+            .toLowerCase()
+            .replace(/(_plus)?_very_rare$/, "");
+          const type = alphaTypes[key];
+          if (!granted || granted.type !== "GlobalBoost" || !type) {
+            throw new Error(`Don't know what ${name} (from ${full_name}) boosts`);
+          }
+          // The first effect is the boost; some have a second for related attributes.
+          const parts = granted.effects[0].templates.filter((each: Json) => each.aspect === "Strength");
+          const amount = (free: boolean) =>
+            +parts
+              .filter((each: Json) => (each.flags || []).includes("BoostIgnoreDiminishing") === free)
+              .reduce((sum: number, each: Json) => sum + each.scale * (each.magnitude ?? 1), 0)
+              .toFixed(4);
+          boosts.push(`["${type}", ${amount(false)}, ${amount(true)}]`);
+        }
+      }
+    }
+    return `  ${JSON.stringify(full_name)}: [${boosts.join(", ")}],`;
+  });
+  return `const incarnateBoosts: Record<string, Array<[string, number, number]>> = {\n${rows.join("\n")}\n};`;
+}
+const incarnateBoostPowers: string[] = [];
+
+// The level shift each incarnate power gives: [everywhere, only in incarnate content]. Alpha's
+// is its own Combat_Mod_Shift; Destiny's and Lore's come from a granted Level_Shift power
+// whose shift needs an incarnate zone or trial.
+function incarnateShifts(): string {
+  const shiftOf = (data: Json): [number, number] => {
+    const shift: [number, number] = [0, 0];
+    const walk = (effects: Json[]) => {
+      for (const effect of effects || []) {
+        for (const t of effect.templates || []) {
+          if (t.attribs.includes("Combat_Mod_Shift")) {
+            shift[(effect.requires_expression || []).length ? 1 : 0] += t.scale * (t.magnitude ?? 1);
+          }
+          if (t.attribs.includes("Grant_Power")) {
+            for (const name of t.params?.power_names ?? []) {
+              const granted = powerFiles.get(name);
+              if (granted && /Level_Shift$/.test(name)) {
+                const [always, incarnate] = shiftOf(granted);
+                shift[0] += always;
+                shift[1] += incarnate;
+              }
+            }
+          }
+        }
+        walk(effect.child_effects);
+      }
+    };
+    walk(data.effects);
+    return shift;
+  };
+  const rows = incarnateShiftPowers.flatMap((full_name) => {
+    const shift = shiftOf(powerFiles.get(full_name));
+    return shift[0] || shift[1] ? [`  ${JSON.stringify(full_name)}: [${shift.join(", ")}],`] : [];
+  });
+  return `const incarnateShifts: Record<string, [number, number]> = {\n${rows.join("\n")}\n};`;
+}
+const incarnateShiftPowers: string[] = [];
+
+// Builds store an incarnate power as its index in this list: append only, like enhancements.
+function incarnateSymbols(code: string): void {
+  const path = "src/avro/incarnate.ts";
+  const existing: string[] = fs.existsSync(path)
+    ? [...fs.readFileSync(path, "utf8").matchAll(/^\s*"([^"]*)",?$/gm)].map((m) => m[1])
+    : [""];
+  const names = [...code.matchAll(/"(Incarnate\.[A-Za-z_]+\.[A-Za-z0-9_]+)"/g)].map((m) => m[1]);
+  const symbols = [...existing, ...names.filter((name) => !existing.includes(name))];
+  fs.writeFileSync(
+    path,
+    `\
+// Generated by src/rules/data.ts. A build stores each incarnate power as its index here.
+// Append only: reordering or removing names corrupts existing builds. Index 0 is empty.
+export const incarnateSymbols: Array<string> = [
+${symbols.map((name) => `  ${JSON.stringify(name)},`).join("\n")}
+];
+`,
+  );
+}
+
 function archetypes(): string {
   return `const archetypes = [\n  ${playerArchetypes().map(archetype).join(",\n  ")}\n];`;
 }
@@ -533,7 +915,7 @@ function powerLevels(): string {
 
 function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents, slotLevels, poolLevels, epicLevel);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents, slotLevels, poolLevels, epicLevel, incarnates, incarnateBoosts, incarnateShifts);`;
 }
 
 // Enhancements
@@ -1092,6 +1474,8 @@ enhancementSymbols();
 
 // Written last: powers use the effect tables defined further down.
 function writeIndex() {
+  const incarnateList = incarnates();
+  incarnateSymbols(incarnateList);
   fs.writeFileSync(
     `src/data/index.ts`,
     `\
@@ -1101,6 +1485,7 @@ import {
   ChainPower,
   ConePower,
   EpicPowerSet,
+  IncarnatePowerSet,
   InherentPowerSet,
   PoolPowerSet,
   Power,
@@ -1123,6 +1508,9 @@ ${epics()}
 ${pools()}
 ${archetypes()}
 ${inherents()}
+${incarnateList}
+${alphaBoosts()}
+${incarnateShifts()}
 ${powerLevels()}
 ${ruleset()}
 `,

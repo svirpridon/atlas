@@ -4,8 +4,10 @@ import { flushSync } from "react-dom";
 import { Hero } from "../models";
 import { powerStats } from "../models/stats.ts";
 import type { Totals } from "../models/totals.ts";
-import { Power, PowerType } from "../rules";
-import { StatTable, globalBuffs } from "./enhancements.tsx";
+import { BoostSet, Power, PowerType } from "../rules";
+import type { BonusInstance } from "../models/setbonuses.ts";
+import { StatTable, bonusSummary, globalBuffs } from "./enhancements.tsx";
+import { pieceLabel } from "./labels.ts";
 
 // Hover details for a power, in the space right of the power list on a wide window: the
 // power's numbers in a card that points at its bar, with the powers above and below it
@@ -96,9 +98,51 @@ function Header({ hero, power }: { hero: Hero; power: Power }) {
   );
 }
 
+// The set bonuses the power's slotting earns, by set: how many pieces each needs (or the
+// unique piece that gives it) and what it adds. Bonuses past the rule of five are dimmed.
+function SetBonuses({ hero, power }: { hero: Hero; power: Power }) {
+  const bySet = new Map<BoostSet, Array<BonusInstance>>();
+  for (const instance of hero.setBonuses) {
+    if (instance.power === power) {
+      bySet.set(instance.set, [...(bySet.get(instance.set) ?? []), instance]);
+    }
+  }
+  if (bySet.size === 0) {
+    return null;
+  }
+  const label = ({ bonus, piece }: BonusInstance) =>
+    piece?.enhancement ? pieceLabel(piece.enhancement.pieceName) : `${bonus.min_boosts}`;
+  return (
+    <div className="detail-bonuses">
+      <h4>Set bonuses</h4>
+      {[...bySet].map(([set, instances]) => (
+        <div key={set.name}>
+          <div className="bonus-title">
+            {set.display_name} <small>({instances[0].pieces.length} slotted)</small>
+          </div>
+          {instances.map((instance) => (
+            <div
+              key={instance.bonus.id}
+              className={`bonus ${instance.counted ? "active" : "uncounted"}`}
+              title={
+                instance.counted
+                  ? instance.bonus.text
+                  : `${instance.bonus.text}\nNot counted: the build already has this bonus five times (the rule of five)`
+              }
+            >
+              <span className="bonus-count">{label(instance)}</span>
+              {bonusSummary(instance.bonus)}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Card({ hero, totals, power }: { hero: Hero; totals: Totals; power: Power }) {
   const stats = hero.archetype
-    ? powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals))
+    ? powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts)
     : [];
   return (
     <>
@@ -107,6 +151,7 @@ function Card({ hero, totals, power }: { hero: Hero; totals: Totals; power: Powe
       <StatTable
         groups={[stats.filter((stat) => stat.kind === "primary"), stats.filter((stat) => stat.kind === "secondary")]}
       />
+      <SetBonuses hero={hero} power={power} />
     </>
   );
 }

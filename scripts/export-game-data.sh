@@ -31,6 +31,8 @@ mkdir -p "$OUT"
 cd sidekick/tools/bin-crawler
 python3 -m bin_crawler.export_powers --assets-dir "$ASSETS/live" --allow-unregistered-source --output-dir "$OUT/powers"
 python3 -m bin_crawler.export_classes --assets-dir "$ASSETS/live" --allow-unregistered-source --output-dir "$OUT/tables"
+# Summoned entities (pets, and pseudopets like Rain of Fire's) and the powers they have.
+python3 -m bin_crawler.export_entities --assets-dir "$ASSETS/live" --allow-unregistered-source --output-dir "$OUT/entities"
 cd - > /dev/null
 
 cat > "$OUT/source.json" <<EOF

@@ -3,10 +3,10 @@ import { describe, it } from "node:test";
 
 import { ruleset } from "../data/index.ts";
 import { diversify } from "../rules";
-import { SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
+import { PSIONIC_ARMOR, SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
 import { Hero } from "./index.ts";
 import { RULE_OF_FIVE, buildPowers, setBonuses } from "./setbonuses.ts";
-import { enhancementTotals, powerStats } from "./stats.ts";
+import { enhancementLevels, enhancementTotals, hitChance, powerStats } from "./stats.ts";
 import { DAMAGE_TYPES, DEFAULT_FURY, computeTotals } from "./totals.ts";
 
 // A power's numbers, the set bonuses the slotting earns, and the character's totals.
@@ -30,10 +30,65 @@ describe("enhancement totals", () => {
     assert.ok(totals.Damage > 1);
   });
 
+  it("take boosters as 5% of the piece's strength each: +5 is 1.25 times", () => {
+    const one = (boosted: boolean) => withSlots(hero, [{ ...slot(lunge, "crafted_damage"), boosted }]).slotsFor(lunge);
+    const plain = enhancementTotals(ruleset, lunge, one(false)).Damage;
+    near(plain, 0.424, 3);
+    near(enhancementTotals(ruleset, lunge, one(true)).Damage, plain * 1.25);
+  });
+
   it("leave out what the power doesn't take", () => {
     // An attack takes damage but not resistance.
     const totals = enhancementTotals(ruleset, lunge, slotted(["crafted_damage", "crafted_res_damage"]));
     assert.deepEqual(Object.keys(totals), ["Damage"]);
+  });
+});
+
+describe("enhancement diversification levels", () => {
+  const levelOf = (count: number) =>
+    enhancementLevels(ruleset, lunge, slotted(Array(count).fill("crafted_damage"))).find((l) => l.type === "Damage")!;
+
+  it("say when there's room, enough, or too much", () => {
+    // A level 50 damage IO is 42.4%: one has room, two or three are near the cap, more is waste.
+    assert.equal(levelOf(1).status, "room");
+    assert.equal(levelOf(2).status, "good");
+    assert.equal(levelOf(3).status, "over");
+    assert.equal(levelOf(6).status, "over");
+  });
+
+  it("match the diversified totals", () => {
+    const level = levelOf(3);
+    near(level.effective, enhancementTotals(ruleset, lunge, slotted(Array(3).fill("crafted_damage"))).Damage);
+    near(level.target, diversify(level.hardCap, ruleset.diversification.default));
+  });
+
+  it("leave out what nothing slotted enhances", () => {
+    assert.deepEqual(enhancementLevels(ruleset, lunge, []), []);
+  });
+});
+
+describe("what a power does for the character", () => {
+  it("find effects nested inside others, in PvE only", () => {
+    // Psionic Shield's resistances sit in a PvE-only child effect (and a PvP-only twin).
+    const brute = heroFrom(PSIONIC_ARMOR);
+    const shield = powerNamed(brute, "Psionic Shield");
+    const resistance = (kinds: string) =>
+      powerStats(ruleset, brute.archetype!, shield, []).find((each) => each.label === `Resistance (${kinds})`)!;
+    near(resistance("F/C/T").base, 0.17);
+    near(resistance("E/N").base, 0.255);
+    near(resistance("P").base, 0.06375);
+  });
+
+  it("follow a power that redirects to another, and add a stat's parts", () => {
+    // Consume Psyche's effects are in the power it redirects to: +50% regeneration, then
+    // +35% for each foe (one here), for 45 seconds. That makes it a click you can mark used.
+    const brute = heroFrom(PSIONIC_ARMOR);
+    const consume = powerNamed(brute, "Consume Psyche");
+    assert.ok(consume.timedBuff);
+    const rows = powerStats(ruleset, brute.archetype!, consume, []);
+    near(rows.find((each) => each.label === "Regeneration")!.base, 0.85);
+    near(rows.find((each) => each.label === "Recovery")!.base, 0.15);
+    assert.equal(rows.filter((each) => each.label === "Regeneration").length, 1);
   });
 });
 
@@ -49,7 +104,7 @@ describe("power numbers", () => {
     assert.deepEqual(
       unslotted.map((each) => [each.label, each.format(each.base)]),
       [
-        ["Accuracy", "100%"],
+        ["Hit chance vs +0", "75%"],
         ["Lethal damage", "45.05"],
         ["Toxic damage", "13.18"],
         ["Total damage", "58.23"],
@@ -250,5 +305,28 @@ describe("totals", () => {
     assert.equal(empty.sources.size, 0);
     assert.ok(Object.values(empty.defense).every((value) => value === 0));
     assert.ok(Number.isFinite(empty.endurancePerSecond));
+  });
+});
+
+describe("hit chance", () => {
+  it("follows the purple patch, accuracy, To Hit and the 5%/95% limits", () => {
+    near(hitChance(0, 0, 1), 0.75);
+    near(hitChance(4, 0, 1), 0.39);
+    near(hitChance(4, 0, 1.95), 0.39 * 1.95);
+    near(hitChance(3, 0.1, 1.5), (0.48 + 0.1) * 1.5);
+    near(hitChance(0, 0, 2), 0.95);
+    near(hitChance(7, -0.5, 1), 0.05);
+  });
+
+  it("closes the gap by the build's level shift", () => {
+    const hero = heroFrom(SPINES_SONIC);
+    const lunge = hero.powers.find((power) => power.display_name === "Lunge")!;
+    const hit = (shift: number) =>
+      powerStats(ruleset, hero.archetype!, lunge, [], { targetLevel: 4, levelShift: shift }).find((each) =>
+        each.label.startsWith("Hit chance"),
+      )!;
+    near(hit(0).base, 0.39);
+    near(hit(1).base, 0.48);
+    assert.equal(hit(1).label, "Hit chance vs +4 (+1 shift)");
   });
 });

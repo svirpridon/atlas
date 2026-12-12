@@ -2,8 +2,8 @@ import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 
 import { enhancementId } from "../avro/index.ts";
 import type { SetHero } from "../builder.tsx";
-import { Hero, Slot } from "../models";
-import { GlobalBuffs, Stat, powerStats } from "../models/stats.ts";
+import { Hero, Slot, maxBoost } from "../models";
+import { EnhancementLevel, GlobalBuffs, Stat, enhancementLevels, powerStats } from "../models/stats.ts";
 import type { Totals } from "../models/totals.ts";
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
@@ -19,6 +19,9 @@ export function globalBuffs(totals: Totals): GlobalBuffs {
     accuracy: totals.accuracy,
     recharge: totals.recharge,
     enduranceDiscount: totals.enduranceDiscount,
+    toHit: totals.toHit,
+    targetLevel: totals.target.level,
+    levelShift: totals.levelShift,
   };
 }
 
@@ -58,7 +61,7 @@ const kindNames: Record<string, string> = { Defense: "def", Resistance: "res" };
 
 // "+1.5% smashing/lethal res, +2.5% mez resistance": a bonus's stats, grouped where
 // several share a value. Bonuses with nothing atlas ranks fall back to the game's text.
-function bonusSummary(bonus: SetBonus): string {
+export function bonusSummary(bonus: SetBonus): string {
   if (bonus.stats.length === 0) {
     return bonus.text;
   }
@@ -151,6 +154,48 @@ export function StatTable({ groups }: { groups: Array<Array<Stat>> }) {
         </tbody>
       ))}
     </table>
+  );
+}
+
+const pct = (value: number) => `${Math.round(value * 100)}%`;
+
+const statusText: Record<EnhancementLevel["status"], string> = {
+  room: "room for more",
+  good: "near the cap",
+  over: "past the cap: most of the extra is lost",
+};
+
+// One meter per enhanced aspect, against enhancement diversification: the shaded band is
+// where returns diminish, and its right edge is the most worth slotting.
+export function DiversificationMeters({ levels }: { levels: Array<EnhancementLevel> }) {
+  if (levels.length === 0) {
+    return null;
+  }
+  return (
+    <div className="ed-meters">
+      {levels.map((level) => {
+        const scale = Math.max(level.hardCap * 1.25, level.raw);
+        const at = (value: number) => `${(Math.min(value, scale) / scale) * 100}%`;
+        const title = [
+          `${level.label}: ${pct(level.raw)} slotted, ${pct(level.effective)} after diversification (${statusText[level.status]}).`,
+          `Full value up to ${pct(level.softCap)}; past ${pct(level.hardCap)} (${pct(level.target)} effective) only 15% counts.`,
+        ].join("\n");
+        return (
+          <div className={`ed-meter ${level.status}`} key={level.type} title={title}>
+            <span className="ed-label">{level.label}</span>
+            <span className="ed-bar">
+              <span
+                className="ed-zone"
+                style={{ left: at(level.softCap), width: `calc(${at(level.hardCap)} - ${at(level.softCap)})` }}
+              />
+              <span className="ed-fill" style={{ width: at(level.raw) }} />
+              <span className="ed-cap" style={{ left: at(level.hardCap) }} />
+            </span>
+            <span className="ed-value">{pct(level.effective)}</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -262,6 +307,11 @@ export default function EnhancementPicker({
   const remove = (removed: Slot) => {
     setHero({ slots: hero.slots.filter((slot) => slot !== removed).map((slot) => slot.serialize()) });
   };
+  // In the slot row: click boosts a piece (+5, or +3 for specials); right-click takes the
+  // boost off, or removes the piece if it wasn't boosted.
+  const setBoosted = (changed: Slot, boosted: boolean) => {
+    setHero({ slots: hero.slots.map((slot) => ({ ...slot.serialize(), ...(slot === changed ? { boosted } : {}) })) });
+  };
   // Swap the power's slotting for a suggested one.
   const replaceSlotting = (pieces: Array<Enhancement>) => {
     setHero({
@@ -353,7 +403,9 @@ export default function EnhancementPicker({
   });
   const countOf = (enh: Enhancement) => slots.filter((slot) => slot.enhancement === enh).length;
 
-  const stats = hero.archetype ? powerStats(rules, hero.archetype, power, slots, globalBuffs(totals)) : [];
+  const stats = hero.archetype
+    ? powerStats(rules, hero.archetype, power, slots, globalBuffs(totals), hero.alphaBoosts)
+    : [];
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
@@ -374,19 +426,39 @@ export default function EnhancementPicker({
               if (!slot?.enhancement) {
                 return <span className="picker-socket" key={i} />;
               }
+              const canBoost = maxBoost(slot.enhancement) > 0;
+              const hint = slot.boosted
+                ? "right-click to unboost"
+                : canBoost
+                  ? "click to boost, right-click to remove"
+                  : "right-click to remove";
               const { status, title } = slotProblems(
                 hero,
                 slot,
-                `${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`,
+                `${slot.enhancement.display_name} (level ${slot.levelLabel}) — ${hint}`,
               );
               return (
-                <button className={`picker-socket filled ${status}`} key={i} title={title} onClick={() => remove(slot)}>
+                <button
+                  className={`picker-socket filled ${status}`}
+                  key={i}
+                  title={title}
+                  onClick={() => canBoost && !slot.boosted && setBoosted(slot, true)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    if (slot.boosted) {
+                      setBoosted(slot, false);
+                    } else {
+                      remove(slot);
+                    }
+                  }}
+                >
                   <EnhancementIcon enhancement={slot.enhancement} size={32} />
                   <span className="slot-level">{slot.levelLabel}</span>
                 </button>
               );
             })}
           </div>
+          <DiversificationMeters levels={enhancementLevels(rules, power, slots)} />
           <Suggestions hero={hero} power={power} apply={replaceSlotting} />
           <div className="picker-summary">
             {/* Side by side here, to keep the header short. */}

@@ -33,6 +33,8 @@ export class Power {
     public readonly activate_period: number,
     // A toggle that's off unless turned on: travel (Sprint, Fly), forms, Hibernate.
     public readonly default_off: boolean,
+    // Whether it rolls to hit: it affects foes and isn't autohit against them.
+    public readonly hit_check: boolean = false,
     // ADD: target_type
   ) {}
 

@@ -65,3 +65,15 @@ export class InherentPowerSet extends PowerSet {
     return 0;
   }
 }
+
+// An incarnate slot (Alpha, Judgement, ...): one power from it can be slotted at level 50.
+// Not a powerset people pick, so never offered as one.
+export class IncarnatePowerSet extends PowerSet {
+  public get category(): string {
+    return "Incarnate";
+  }
+
+  public get maxSelected(): number {
+    return 0;
+  }
+}

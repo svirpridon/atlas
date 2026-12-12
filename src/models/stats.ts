@@ -17,23 +17,102 @@ export interface Stat {
   divider?: boolean;
 }
 
-// Total strength per boost type from the slotted enhancements, after enhancement
+// Each Enhancement Booster adds 5% of the piece's own strength: +5 is 1.25 times it (a level 50
+// IO's 42.4% damage becomes 53%). Specials' +3 works the same way.
+export function boostMultiplier(boosts: number): number {
+  return 1 + 0.05 * boosts;
+}
+
+// Strength per boost type from the slotted enhancements, before enhancement
 // diversification, counting only types the power accepts.
-export function enhancementTotals(rules: Ruleset, power: Power, slots: Array<Slot>): Record<string, number> {
+function rawEnhancement(power: Power, slots: Array<Slot>, rules: Ruleset): Record<string, number> {
   const raw: Record<string, number> = {};
   for (const slot of slots) {
-    const strengths = slot.enhancement?.strengths(rules.strengthTables, slot.level + slot.boost) ?? {};
+    const strengths = slot.enhancement?.strengths(rules.strengthTables, slot.level) ?? {};
     for (const [type, value] of Object.entries(strengths)) {
       if (acceptsBoost(power, type)) {
-        raw[type] = (raw[type] ?? 0) + value;
+        raw[type] = (raw[type] ?? 0) + value * boostMultiplier(slot.boost);
       }
+    }
+  }
+  return raw;
+}
+
+function tiersFor(rules: Ruleset, type: string): Array<[number, number]> {
+  return rules.diversification[type] ?? rules.diversification.default;
+}
+
+// What the character's Alpha incarnate adds to every power that takes each type, as if slotted
+// there: [type, part diversification applies to, part it doesn't] (see Hero.alphaBoosts).
+export type AlphaBoosts = Array<[string, number, number]>;
+
+// Total strength per boost type from the slotted enhancements and the Alpha, after
+// enhancement diversification, counting only types the power accepts. The Alpha's capped
+// part joins the slotted strength before diversification; the rest is added after it.
+export function enhancementTotals(
+  rules: Ruleset,
+  power: Power,
+  slots: Array<Slot>,
+  alpha: AlphaBoosts = [],
+): Record<string, number> {
+  const raw = rawEnhancement(power, slots, rules);
+  const free: Record<string, number> = {};
+  for (const [type, capped, uncapped] of alpha) {
+    if (acceptsBoost(power, type)) {
+      raw[type] = (raw[type] ?? 0) + capped;
+      free[type] = (free[type] ?? 0) + uncapped;
     }
   }
   const totals: Record<string, number> = {};
   for (const [type, value] of Object.entries(raw)) {
-    totals[type] = diversify(value, rules.diversification[type] ?? rules.diversification.default);
+    totals[type] = diversify(value, tiersFor(rules, type)) + (free[type] ?? 0);
   }
   return totals;
+}
+
+// How far a boost type is slotted against enhancement diversification:
+// - "room": under the first tier, where every bit counts in full;
+// - "good": in the tiers, close to the most worth slotting (about 95% for most types);
+// - "over": past the last tier's start, where only 15% of the extra counts.
+export type DiversificationStatus = "room" | "good" | "over";
+
+export interface EnhancementLevel {
+  type: string;
+  label: string;
+  raw: number;
+  effective: number;
+  // Where diversification starts and where it bites hardest (raw strengths).
+  softCap: number;
+  hardCap: number;
+  // The effective strength at the hard cap: what "enough" looks like.
+  target: number;
+  status: DiversificationStatus;
+}
+
+// Slotted strength is a sum of rounded table values; leave room for that.
+const CAP_SLACK = 0.005;
+
+export function enhancementLevels(rules: Ruleset, power: Power, slots: Array<Slot>): Array<EnhancementLevel> {
+  return Object.entries(rawEnhancement(power, slots, rules))
+    .filter(([, raw]) => raw > 0)
+    .map(([type, raw]) => {
+      const tiers = tiersFor(rules, type);
+      const softCap = tiers[0]?.[0] ?? Infinity;
+      const hardCap = tiers.at(-1)?.[0] ?? Infinity;
+      const status: DiversificationStatus =
+        raw > hardCap + CAP_SLACK ? "over" : raw >= softCap - CAP_SLACK ? "good" : "room";
+      return {
+        type,
+        label: boostTypeNames[type] ?? type,
+        raw,
+        effective: diversify(raw, tiers),
+        softCap,
+        hardCap,
+        target: diversify(hardCap, tiers),
+        status,
+      };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 const number =
@@ -103,38 +182,108 @@ function effectFormat(label: string): (value: number) => string {
   return (value) => `${value >= 0 ? "+" : ""}${(value * 100).toFixed(1)}%`;
 }
 
-// Global buffs from the rest of the build, as fractions over the base.
+// Global buffs from the rest of the build, as fractions over the base, and the foes attacks
+// are rated against: levels above the character, and the character's level shift.
 export interface GlobalBuffs {
   damage: number;
   accuracy: number;
   recharge: number;
   enduranceDiscount: number;
+  toHit: number;
+  targetLevel: number;
+  levelShift: number;
 }
 
-const NO_BUFFS: GlobalBuffs = { damage: 0, accuracy: 0, recharge: 0, enduranceDiscount: 0 };
+const NO_BUFFS: GlobalBuffs = {
+  damage: 0,
+  accuracy: 0,
+  recharge: 0,
+  enduranceDiscount: 0,
+  toHit: 0,
+  targetLevel: 0,
+  levelShift: 0,
+};
+
+// A player's base chance to hit by how many levels the foe is above them (the purple
+// patch): 75% even, down to 39% at +4; up to 95% against foes four levels below.
+const BASE_TO_HIT: Record<number, number> = {
+  [-4]: 0.95,
+  [-3]: 0.9,
+  [-2]: 0.85,
+  [-1]: 0.8,
+  0: 0.75,
+  1: 0.65,
+  2: 0.56,
+  3: 0.48,
+  4: 0.39,
+  5: 0.3,
+  6: 0.2,
+  7: 0.08,
+};
+
+const clampHit = (value: number) => Math.min(0.95, Math.max(0.05, value));
+
+// The chance to hit a foe `levels` above the character: base to-hit for the level gap plus
+// To Hit buffs (between 5% and 95%), times the power's accuracy, between 5% and 95% again.
+export function hitChance(levels: number, toHit: number, accuracy: number): number {
+  const base = BASE_TO_HIT[Math.min(7, Math.max(-4, Math.round(levels)))];
+  return clampHit(clampHit(base + toHit) * accuracy);
+}
+
+// A power's chance to hit the target foe with everything counted: its slotting and the
+// Alpha, the build's global accuracy and To Hit buffs, and level shifts. Null for powers
+// that don't roll to hit.
+export function powerHitChance(
+  rules: Ruleset,
+  power: Power,
+  slots: Array<Slot>,
+  buffs: Partial<GlobalBuffs>,
+  alpha: AlphaBoosts = [],
+): number | null {
+  if (!power.hit_check) {
+    return null;
+  }
+  const global: GlobalBuffs = { ...NO_BUFFS, ...buffs };
+  const accuracy = enhancementTotals(rules, power, slots, alpha).Accuracy ?? 0;
+  return hitChance(
+    global.targetLevel - global.levelShift,
+    global.toHit,
+    power.accuracy * (1 + accuracy + global.accuracy),
+  );
+}
+
+// "vs +4", or with level shifts "vs +4 (+1 shift)".
+export function targetLabel(targetLevel: number, levelShift: number): string {
+  return `vs +${targetLevel}${levelShift ? ` (+${levelShift} shift)` : ""}`;
+}
 
 export function powerStats(
   rules: Ruleset,
   archetype: Archetype,
   power: Power,
   slots: Array<Slot>,
-  global: GlobalBuffs = NO_BUFFS,
+  buffs: Partial<GlobalBuffs> = {},
+  alpha: AlphaBoosts = [],
 ): Array<Stat> {
-  const e = enhancementTotals(rules, power, slots);
+  const global: GlobalBuffs = { ...NO_BUFFS, ...buffs };
+  const e = enhancementTotals(rules, power, slots, alpha);
   const stats: Array<Omit<Stat, "total"> & { total?: number }> = [];
   // The archetype's caps on the whole multiplier (7 is +600% damage).
   const damageCap = archetype.limits.damage_cap;
   const rechargeCap = archetype.limits.recharge_cap;
 
   // Primary: accuracy, damage by type, total damage, then other enhanced effects.
+  // Accuracy shown as what it does: the chance to hit the target foe. Base and slotted leave
+  // out the build's To Hit buffs; total has them, with global accuracy.
   if (acceptsBoost(power, "Accuracy")) {
-    const base = power.accuracy;
+    const levels = global.targetLevel - global.levelShift;
+    const accuracy = power.accuracy;
     stats.push({
       kind: "primary",
-      label: "Accuracy",
-      base,
-      enhanced: base * (1 + (e.Accuracy ?? 0)),
-      total: base * (1 + (e.Accuracy ?? 0) + global.accuracy),
+      label: `Hit chance ${targetLabel(global.targetLevel, global.levelShift)}`,
+      base: hitChance(levels, 0, accuracy),
+      enhanced: hitChance(levels, 0, accuracy * (1 + (e.Accuracy ?? 0))),
+      total: hitChance(levels, global.toHit, accuracy * (1 + (e.Accuracy ?? 0) + global.accuracy)),
       format: percent,
     });
   }
@@ -162,8 +311,14 @@ export function powerStats(
   // base and slotted, alike effects in one row: "Resistance (Smashing, Lethal, Toxic)".
   const effects = new Map<string, { label: string; kinds: Array<string>; base: number; enhanced: number }>();
   const effectTypes = new Set<string>();
+  // A stat can come in parts (Consume Psyche's regeneration, then more per foe): add them.
+  const parts = new Map<string, { stat: string; type: string; base: number }>();
   for (const [stat, table, scale, type] of power.self) {
-    const base = (archetype.tables[table] ?? 0) * scale;
+    const key = `${stat}|${type}`;
+    const base = (parts.get(key)?.base ?? 0) + (archetype.tables[table] ?? 0) * scale;
+    parts.set(key, { stat, type, base });
+  }
+  for (const { stat, type, base } of parts.values()) {
     const boost = acceptsBoost(power, type) ? (e[type] ?? 0) : 0;
     effectTypes.add(type);
     const [, family, kind] = stat.match(/^(.*?) \((.*)\)$/) ?? [stat, stat, ""];

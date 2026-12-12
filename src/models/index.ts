@@ -1,6 +1,7 @@
 import {
   Archetype,
   Enhancement,
+  IncarnatePowerSet,
   Power,
   PowerSet,
   PowerType,
@@ -12,7 +13,7 @@ import {
 import { isAvailableForHero } from "../rules/requires.ts";
 import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
-import { Validation, validateBuild } from "./validation.ts";
+import { MAX_SLOTS, Validation, validateBuild } from "./validation.ts";
 import { BonusInstance, setBonuses } from "./setbonuses.ts";
 
 import type { Build as AvroHero, BuildSlot as AvroSlot } from "../avro/index.ts";
@@ -76,9 +77,20 @@ export class Slot {
   }
 }
 
-// Powers the build can switch on and off: toggles, and clicks with a lasting buff.
+export function isIncarnate(power: Power): boolean {
+  return power.full_name.startsWith("Incarnate.");
+}
+
+// Powers the build can switch on and off: toggles, clicks with a lasting buff, and incarnate
+// autos (Alpha, Interface), so a build can be seen with and without them.
 export function switchable(power: Power): boolean {
-  return power.type === PowerType.Toggle || power.timedBuff;
+  return power.type === PowerType.Toggle || power.timedBuff || (isIncarnate(power) && power.type === PowerType.Auto);
+}
+
+// How a power the build turned the other way from its default is stored: incarnates by full
+// name, other powers by symbol.
+function toggledName(power: Power): string {
+  return isIncarnate(power) ? power.full_name : powerSymbol(power.name);
 }
 
 export class Hero {
@@ -96,14 +108,27 @@ export class Hero {
 
   // Toggles and timed buff clicks turned the other way from their default (see isOn).
   readonly toggled: Set<Power>;
+  // The incarnate power in each slot that has one, by slot (rules.incarnates' order).
+  readonly incarnates: Map<IncarnatePowerSet, Power>;
 
-  constructor(rules: Ruleset, { name, archetype, powersets, powers, slots, toggled = [] }: AvroHero) {
+  constructor(rules: Ruleset, { name, archetype, powersets, powers, slots, toggled = [], incarnates = [] }: AvroHero) {
     this.rules = rules;
     this.name = name;
     if (typeof archetype === "string") {
       this.archetype = rules.archetypes.get(archetype) as Archetype;
     } else {
       this.archetype = null;
+    }
+    // One per slot: if a link somehow has two, the first wins.
+    this.incarnates = new Map();
+    if (this.archetype) {
+      for (const fullName of incarnates) {
+        const slot = rules.incarnates.find((set) => set.powers.has(fullName.split(".").at(-1)!));
+        const power = slot?._powers.find((each) => each.full_name === fullName);
+        if (slot && power && !this.incarnates.has(slot)) {
+          this.incarnates.set(slot, power);
+        }
+      }
     }
     if (this.archetype instanceof Archetype) {
       // This sorts the selected powersets as pri->sec->epic->pool
@@ -141,9 +166,10 @@ export class Hero {
         .map((data: AvroSlot) => new Slot(rules, selectedPowers, data, level))
         // Slots from before enhancements were stored, or for enhancements the data dropped.
         .filter((slot: Slot) => slot.enhancement !== null);
+      const chosenIncarnates = new Map([...this.incarnates.values()].map((power) => [power.full_name, power]));
       this.toggled = new Set(
         toggled.flatMap((symbol) => {
-          const power = selectedPowers.get(symbol);
+          const power = selectedPowers.get(symbol) ?? chosenIncarnates.get(symbol);
           return power && switchable(power) ? [power] : [];
         }),
       );
@@ -169,6 +195,35 @@ export class Hero {
   public get validation(): Validation {
     this.checked ??= validateBuild(this);
     return this.checked;
+  }
+
+  // Empty sockets to show on each power, by power (in the power list's order): a power's
+  // own first slot until it's filled, and the added slots not placed yet, shared out evenly
+  // (earlier powers get any extra), never past MAX_SLOTS in a power. They go as slots are
+  // placed; placing more than the character has is still allowed, and flagged.
+  private sockets?: Map<Power, number>;
+  public get openSockets(): Map<Power, number> {
+    if (this.sockets) {
+      return this.sockets;
+    }
+    const powers = [...this.powers, ...this.inherents];
+    const room = new Map(powers.map((power) => [power, Math.max(0, MAX_SLOTS - this.slotsFor(power).length)]));
+    const sockets = new Map(powers.map((power) => [power, this.slotsFor(power).length === 0 ? 1 : 0]));
+    const { used, granted } = this.validation.addedSlots;
+    let left = Math.max(0, granted - used);
+    // Round by round, one more for each power with room, until none are left.
+    while (left > 0) {
+      const open = powers.filter((power) => sockets.get(power)! < room.get(power)!);
+      if (open.length === 0) {
+        break;
+      }
+      for (const power of open.slice(0, left)) {
+        sockets.set(power, sockets.get(power)! + 1);
+        left--;
+      }
+    }
+    this.sockets = sockets;
+    return sockets;
   }
 
   // The character's level: 50, or with picks left empty, the level before the first of them,
@@ -249,21 +304,24 @@ export class Hero {
       powersets: this.powersets.map((powerset: PowerSet) => powerset.name),
       powers: this.pickNames(),
       slots: this.slots.map((slot: Slot) => slot.serialize()),
-      toggled: [...this.toggled].map((power) => powerSymbol(power.name)),
+      toggled: [...this.toggled].map(toggledName),
+      incarnates: [...this.incarnates.values()].map((power) => power.full_name),
     };
   }
 
-  // Whether a power counts: auto powers always, toggles unless turned off (travel powers and
-  // the like start off), timed buff clicks (Hasten, Build Up) unless marked unused, other
-  // clicks never.
+  // Whether a power counts: auto powers always (incarnate ones unless turned off), toggles
+  // unless turned off (travel powers and the like start off), timed buff clicks (Hasten,
+  // Build Up) unless marked unused, other clicks never. Incarnate clicks (Destiny) are used
+  // now and then rather than kept up, so they start unused.
   public isOn(power: Power): boolean {
+    const flipped = this.toggled.has(power);
     if (power.type === PowerType.Auto) {
-      return true;
+      return !(isIncarnate(power) && flipped);
     }
     if (power.type === PowerType.Toggle) {
-      return power.default_off === this.toggled.has(power);
+      return power.default_off === flipped;
     }
-    return power.timedBuff && !this.toggled.has(power);
+    return power.timedBuff && (isIncarnate(power) ? flipped : !flipped);
   }
 
   // The toggles turned the other way from their default after switching one.
@@ -272,7 +330,7 @@ export class Hero {
     if (!toggled.delete(power)) {
       toggled.add(power);
     }
-    return [...toggled].map((each) => powerSymbol(each.name));
+    return [...toggled].map(toggledName);
   }
 
   // Whether a power can be taken at a pick: not one the game grants on its own (Speed Phase
@@ -345,6 +403,36 @@ export class Hero {
       .map((slot) => ({ slot, key: key(slot) }))
       .sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.key[2] - b.key[2])
       .map(({ slot }) => slot);
+  }
+
+  // Levels the incarnates shift the character up: Alpha's everywhere, Destiny's and Lore's
+  // only in incarnate content. Slotted is enough; they needn't be turned on.
+  public levelShift(incarnateContent: boolean): number {
+    return [...this.incarnates.values()].reduce((total, power) => {
+      const [always, incarnate] = this.rules.incarnate_shifts[power.full_name] ?? [0, 0];
+      return total + always + (incarnateContent ? incarnate : 0);
+    }, 0);
+  }
+
+  // What the Alpha incarnate adds to every power's enhancement, while it's on.
+  public get alphaBoosts(): Array<[string, number, number]> {
+    return [...this.incarnates.values()].flatMap((power) =>
+      this.isOn(power) ? (this.rules.incarnate_boosts[power.full_name] ?? []) : [],
+    );
+  }
+
+  // The incarnates after putting a power in a slot, or emptying it (null).
+  public withIncarnate(slot: IncarnatePowerSet, power: Power | null): Array<string> {
+    const incarnates = new Map(this.incarnates);
+    if (power) {
+      incarnates.set(slot, power);
+    } else {
+      incarnates.delete(slot);
+    }
+    return this.rules.incarnates.flatMap((each) => {
+      const chosen = incarnates.get(each);
+      return chosen ? [chosen.full_name] : [];
+    });
   }
 
   public get tags(): Array<string> {

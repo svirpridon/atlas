@@ -45,6 +45,9 @@ export interface Totals {
   enduranceUse: number; // per second
   // Global endurance cost reduction (set bonuses), over the base.
   enduranceDiscount: number;
+  // The foes attacks are rated against, and how far level shifts close the gap to them.
+  target: Target;
+  levelShift: number;
   // What makes up each stat ("Defense (Melee)", "Recharge", ...), by source.
   sources: Map<string, Array<Source>>;
 }
@@ -55,13 +58,35 @@ const SETTLE = 20;
 // A Brute's Fury when nothing says otherwise: a Brute that's fighting, not one at full Fury.
 export const DEFAULT_FURY = 90;
 
-export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAULT_FURY): Totals {
+// The foes attacks are rated against: how many levels above the character (before level
+// shifts), and whether it's incarnate content, where Destiny's and Lore's shifts count.
+export interface Target {
+  level: number;
+  incarnateContent: boolean;
+}
+
+// Level 50 content is mostly fought at +4.
+export const DEFAULT_TARGET: Target = { level: 4, incarnateContent: false };
+
+export function computeTotals(
+  hero: Hero,
+  mode: ClickMode,
+  fury: number = DEFAULT_FURY,
+  target: Target = DEFAULT_TARGET,
+): Totals {
   const archetype = hero.archetype;
   const limits = archetype?.limits;
   const sources = new Map<string, Array<Source>>();
+  // Parts of one stat from one source (Consume Psyche's regeneration, then more per foe)
+  // are listed as one.
   const add = (stat: string, label: string, value: number) => {
     if (value) {
-      sources.set(stat, [...(sources.get(stat) ?? []), { label, value }]);
+      const list = sources.get(stat) ?? [];
+      const same = list.findIndex((source) => source.label === label);
+      sources.set(
+        stat,
+        same < 0 ? [...list, { label, value }] : list.with(same, { label, value: list[same].value + value }),
+      );
     }
   };
   const sum = (stat: string) => (sources.get(stat) ?? []).reduce((total, { value }) => total + value, 0);
@@ -97,9 +122,10 @@ export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAUL
     }
 
     // Powers. Running ones (autos, toggles that are on) count fully; clicks in use by mode.
-    const powers = buildPowers(hero).map((power) => ({
+    // Incarnates count too, while they're on (see Hero.isOn).
+    const powers = [...buildPowers(hero), ...hero.incarnates.values()].map((power) => ({
       power,
-      enhancement: enhancementTotals(hero.rules, power, hero.slotsFor(power)),
+      enhancement: enhancementTotals(hero.rules, power, hero.slotsFor(power), hero.alphaBoosts),
     }));
     const effects = (power: Power, enhancement: Record<string, number>, share: (duration: number) => number) => {
       for (const [stat, table, scale, type, duration] of power.self) {
@@ -164,7 +190,7 @@ export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAUL
   const enduranceUse = buildPowers(hero)
     .filter((power) => power.type === PowerType.Toggle && hero.isOn(power) && power.activate_period > 0)
     .reduce((total, power) => {
-      const enhancement = enhancementTotals(hero.rules, power, hero.slotsFor(power));
+      const enhancement = enhancementTotals(hero.rules, power, hero.slotsFor(power), hero.alphaBoosts);
       return (
         total + power.endurance_cost / power.activate_period / (1 + (enhancement.EnduranceDiscount ?? 0) + discount)
       );
@@ -191,6 +217,8 @@ export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAUL
     endurancePerSecond: (maxEndurance * recoveryBase * (1 + recovery)) / 60,
     enduranceUse,
     enduranceDiscount: discount,
+    target,
+    levelShift: hero.levelShift(target.incarnateContent),
     sources,
   };
 }

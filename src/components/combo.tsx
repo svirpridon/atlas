@@ -1,11 +1,16 @@
-import { ReactNode } from "react";
+import { ReactNode, RefObject, createContext, useContext } from "react";
 import { Combobox } from "@base-ui/react/combobox";
+
+// Where menus open: the page, or inside a modal dialog, since a modal dialog makes the rest
+// of the page inert (a menu opened outside it couldn't be clicked).
+export const PopupContainer = createContext<RefObject<HTMLElement | null> | null>(null);
 
 // The popup every menu (Base UI comboboxes) uses: a dark, blue-framed panel under its
 // field, which flips above it when there isn't room below.
 export function ComboPopup({ children, empty, className }: { children: ReactNode; empty: string; className?: string }) {
+  const container = useContext(PopupContainer);
   return (
-    <Combobox.Portal>
+    <Combobox.Portal container={container ?? undefined}>
       <Combobox.Positioner className="combo-positioner" align="start" sideOffset={2}>
         <Combobox.Popup className={`combo-popup ${className ?? ""}`}>
           {children}

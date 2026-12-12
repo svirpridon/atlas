@@ -3,6 +3,7 @@ import { deflateRaw, inflateRaw } from "pako";
 
 import { archetype } from "./archetype.ts";
 import { enhancementSymbols } from "./enhancement.ts";
+import { incarnateSymbols } from "./incarnate.ts";
 import { powerset } from "./powerset.ts";
 import { power } from "./power.ts";
 
@@ -20,7 +21,8 @@ const slot = avro.Type.forSchema({
 // A build as stored. Enhancement levels aren't stored: a piece is at its set's top level or
 // the character's level (see Slot). Whether each slot is boosted is a bitmap, one bit per
 // slot in order, since almost every slot is either all boosted or not at all.
-const buildFields: Array<avro.schema.RecordType["fields"][number]> = [
+type Field = avro.schema.RecordType["fields"][number];
+const buildFields: Array<Field> = [
   { name: "name", type: "string", default: "" },
   { name: "archetype", type: ["null", archetype as any], default: null },
 
@@ -43,13 +45,30 @@ const buildFields: Array<avro.schema.RecordType["fields"][number]> = [
 ];
 // Toggles the other way from their default (on, but off for travel powers and the like): bit
 // i is for powers[i], then past the picks, for the inherent powers in INHERENTS order.
+const toggledField: Field = { name: "toggled", type: "bytes", default: "" };
+// The incarnate powers slotted, at most one per slot: each an index into incarnateSymbols,
+// with whether it's turned the other way from its default kept beside it, so the list can
+// grow (more slots) without anything else moving.
+const incarnate = avro.Type.forSchema({
+  name: "incarnate",
+  type: "record",
+  fields: [
+    { name: "power", type: "int" },
+    { name: "toggled", type: "boolean", default: false },
+  ],
+});
+const incarnatesField: Field = { name: "incarnates", type: { type: "array", items: incarnate }, default: [] };
 const stored = avro.Type.forSchema({
   name: "build",
   type: "record",
-  fields: [...buildFields, { name: "toggled", type: "bytes", default: "" }],
+  fields: [...buildFields, toggledField, incarnatesField],
 });
-// Links from before toggles were stored.
-const storedWithoutToggles = avro.Type.forSchema({ name: "build", type: "record", fields: buildFields });
+// Older links, newest first: from before incarnates, and from before toggles were stored.
+// Each newer field goes on the end, so an older link runs out of bytes in a newer schema.
+const olderSchemas = [
+  avro.Type.forSchema({ name: "build", type: "record", fields: [...buildFields, toggledField] }),
+  avro.Type.forSchema({ name: "build", type: "record", fields: buildFields }),
+];
 
 // The inherent powers' symbols, in the order rules.inherents has them.
 export const INHERENTS = ["Stamina", "Health", "Hurdle", "Swift", "Sprint", "Brawl"];
@@ -68,6 +87,8 @@ export interface Build {
   slots: Array<BuildSlot>;
   // Power symbols of the toggles turned the other way from their default.
   toggled?: Array<string>;
+  // Full names of the incarnate powers slotted ("Incarnate.Alpha.Musculature_Core_Paragon").
+  incarnates?: Array<string>;
 }
 
 function bitmap(bits: Array<boolean>): Buffer {
@@ -87,11 +108,15 @@ const bit = (bytes: Buffer, i: number) => ((bytes[i >> 3] ?? 0) & (1 << (i & 7))
 // shorter. Small builds don't compress.
 export function encodeBuild(build: Build): string {
   const toggled = new Set(build.toggled ?? []);
+  const incarnates = build.incarnates ?? [];
   const bytes = stored.toBuffer({
     ...build,
     boosted: bitmap(build.slots.map((slot) => slot.boosted)),
     slots: build.slots.map(({ power, enhancement }) => ({ power, enhancement })),
     toggled: bitmap([...build.powers, ...INHERENTS].map((power) => toggled.has(power))),
+    incarnates: incarnates
+      .map((name) => ({ power: incarnateId(name), toggled: toggled.has(name) }))
+      .filter(({ power }) => power > 0),
   });
   const deflated = Buffer.from(deflateRaw(bytes));
   return deflated.length < bytes.length ? "z" + toBase64Url(deflated) : "a" + toBase64Url(bytes);
@@ -105,20 +130,37 @@ export function decodeBuild(hash: string): Build | null {
     if (!bytes) {
       return null;
     }
-    let decoded;
-    try {
-      decoded = stored.fromBuffer(bytes);
-    } catch {
-      decoded = { ...storedWithoutToggles.fromBuffer(bytes), toggled: Buffer.alloc(0) };
+    const decoded = [stored, ...olderSchemas].reduce<any>((found, schema) => {
+      if (found) {
+        return found;
+      }
+      try {
+        return schema.fromBuffer(bytes);
+      } catch {
+        return null;
+      }
+    }, null);
+    if (!decoded) {
+      return null;
     }
-    const { boosted, slots, toggled, ...build } = decoded;
+    const { boosted, slots, toggled = Buffer.alloc(0), incarnates = [], ...build } = decoded;
+    const chosen: Array<{ name: string; toggled: boolean }> = incarnates
+      .map(({ power, toggled }: { power: number; toggled: boolean }) => ({
+        name: incarnateSymbols[power] ?? "",
+        toggled,
+      }))
+      .filter(({ name }: { name: string }) => name);
     return {
       ...build,
       slots: slots.map((slot: { power: string; enhancement: number }, i: number) => ({
         ...slot,
         boosted: bit(boosted, i),
       })),
-      toggled: [...build.powers, ...INHERENTS].filter((_: string, i: number) => bit(toggled, i)),
+      toggled: [
+        ...[...build.powers, ...INHERENTS].filter((_: string, i: number) => bit(toggled, i)),
+        ...chosen.filter((each) => each.toggled).map((each) => each.name),
+      ],
+      incarnates: chosen.map((each) => each.name),
     };
   } catch {
     return null;
@@ -138,4 +180,10 @@ export function enhancementId(name: string): number {
 
 export function enhancementName(id: number): string {
   return enhancementSymbols[id] ?? "";
+}
+
+const incarnateIds = new Map<string, number>(incarnateSymbols.map((name, index) => [name, index]));
+
+function incarnateId(name: string): number {
+  return incarnateIds.get(name) ?? 0;
 }

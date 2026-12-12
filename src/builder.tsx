@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { decodeBuild, encodeBuild } from "./avro";
 import { powerSymbol } from "./avro/power.ts";
 import { AvroHero, AvroSlot, Hero } from "./models";
 import { ruleset } from "./data";
 
-import Basics from "./components/basics.tsx";
+import BuildSummary, { View } from "./components/settings.tsx";
+import Incarnates from "./components/incarnates.tsx";
 import Powers from "./components/powers.tsx";
-import Overview, { View } from "./components/overview.tsx";
+import Overview from "./components/overview.tsx";
 import PowerDetail, { useHoveredPower } from "./components/detail.tsx";
-import { ClickMode, DEFAULT_FURY, computeTotals } from "./models/totals.ts";
+import { ClickMode, DEFAULT_FURY, DEFAULT_TARGET, Target, computeTotals } from "./models/totals.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -33,10 +34,11 @@ export default function Builder() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  const hero: Hero = useMemo(() => {
-    // A link that doesn't decode (mistyped, or cut short by a chat app) opens a new build.
-    return new Hero(ruleset, (hash.length > 1 && decodeBuild(hash.substring(1))) || EMPTY_BUILD);
-  }, [hash]);
+  // A link that doesn't decode (mistyped, cut short by a chat app, or made by a version of
+  // the builder that stored builds differently) opens a new build, and says so.
+  const decoded = useMemo(() => (hash.length > 1 ? decodeBuild(hash.substring(1)) : null), [hash]);
+  const unreadable = hash.length > 1 && !decoded;
+  const hero: Hero = useMemo(() => new Hero(ruleset, decoded || EMPTY_BUILD), [decoded]);
 
   const setHero: SetHero = (updates) => {
     const merged = { ...hero.serialize(), ...updates };
@@ -53,12 +55,15 @@ export default function Builder() {
     document.title = hero.description;
   }, [hero]);
 
-  // How click buffs count and how much Fury a Brute has are ways of looking at the build,
-  // not part of it: not saved.
+  // How click buffs count, how much Fury a Brute has and which foes attacks are rated
+  // against are ways of looking at the build, not part of it: not saved.
   const [mode, setMode] = useState<ClickMode>("perma");
   const [fury, setFury] = useState(DEFAULT_FURY);
-  const totals = useMemo(() => computeTotals(hero, mode, fury), [hero, mode, fury]);
-  const view: View = { mode, setMode, fury, setFury };
+  const [target, setTarget] = useState<Target>(DEFAULT_TARGET);
+  const totals = useMemo(() => computeTotals(hero, mode, fury, target), [hero, mode, fury, target]);
+  const view: View = { mode, setMode, fury, setFury, target, setTarget };
+  // A new build starts with its settings open, to pick an archetype and powersets.
+  const [settingsOpen, setSettingsOpen] = useState(() => !hero.archetype);
   // The power under the pointer, for its details beside the list.
   const [hovered, setHovered] = useHoveredPower();
 
@@ -66,12 +71,42 @@ export default function Builder() {
   // hover details in the space left over. Narrow ones stack them (see index.css).
   return (
     <div className="builder-layout">
+      {unreadable && <UnreadableLink />}
       <div className="builder-sidebar">
-        <Basics hero={hero} setHero={setHero} />
-        <Overview hero={hero} totals={totals} view={view} />
+        <BuildSummary
+          hero={hero}
+          setHero={setHero}
+          totals={totals}
+          view={view}
+          open={settingsOpen}
+          setOpen={setSettingsOpen}
+        />
+        <Incarnates hero={hero} setHero={setHero} />
+        <Overview hero={hero} totals={totals} />
       </div>
       <Powers hero={hero} setHero={setHero} totals={totals} hovered={hovered} onHover={setHovered} />
       <PowerDetail hero={hero} totals={totals} power={hovered} />
     </div>
+  );
+}
+
+// Shown over the builder when the link's build can't be read. The link stays in the address
+// bar (and the history) so it isn't lost; the button opens the builder without it.
+function UnreadableLink() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog className="notice" ref={dialog}>
+      <h2>This build link can&apos;t be read</h2>
+      <p>
+        It may have been cut short when it was copied, or made by a version of the builder that saved builds
+        differently. The link is still in the address bar if you want to keep it.
+      </p>
+      <a className="notice-button" href={window.location.pathname}>
+        Start a new build
+      </a>
+    </dialog>
   );
 }

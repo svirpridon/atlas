@@ -5,7 +5,7 @@
 
 import { Archetype } from "./archetypes.ts";
 import { BoostSet, Enhancement } from "./enhancements.ts";
-import { InherentPowerSet } from "./powersets.ts";
+import { IncarnatePowerSet, InherentPowerSet } from "./powersets.ts";
 
 // The level superior pieces can be slotted at.
 export const SUPERIOR_LEVEL = 50;
@@ -30,6 +30,14 @@ export class Ruleset {
     public readonly pool_levels: Array<number>,
     // The level the epic powerset opens up at.
     public readonly epic_level: number,
+    // The incarnate slots, each with the powers it can hold (tier 4 only).
+    public readonly incarnates: Array<IncarnatePowerSet>,
+    // What each Alpha power adds to the enhancement of every power that takes the type, by
+    // full name: [type, part diversification applies to, part it doesn't].
+    public readonly incarnate_boosts: Record<string, Array<[string, number, number]>>,
+    // The level shift each incarnate power gives, by full name: [everywhere, only in
+    // incarnate content (trials, Dark Astoria and the like)].
+    public readonly incarnate_shifts: Record<string, [number, number]>,
   ) {
     this.archetypes = new Map(_archetypes.map((at) => [at.name, at]));
     this.boosts = new Map(_boosts.map((enh) => [enh.name, enh]));

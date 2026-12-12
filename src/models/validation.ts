@@ -17,6 +17,8 @@ export interface Validation {
   // Not wrong, but probably not what was meant: a set bonus past the rule of five that a
   // bigger bonus from the same pieces makes up for.
   slotWarnings: Map<Slot, Array<string>>;
+  // Added slots (past each power's own) placed, and how many the character has by its level.
+  addedSlots: { used: number; granted: number };
 }
 
 // The most slots a power can hold.
@@ -25,7 +27,13 @@ export const MAX_SLOTS = 6;
 const INHERENT_LEVEL = 1;
 
 export function validateBuild(hero: Hero): Validation {
-  const result: Validation = { picks: new Map(), powersets: new Map(), slots: new Map(), slotWarnings: new Map() };
+  const result: Validation = {
+    picks: new Map(),
+    powersets: new Map(),
+    slots: new Map(),
+    slotWarnings: new Map(),
+    addedSlots: { used: 0, granted: 0 },
+  };
   if (!hero.archetype) {
     return result;
   }
@@ -119,6 +127,7 @@ export function validateBuild(hero: Hero): Validation {
   // use: that fits the most slots. Whatever's left over has no slot to come from.
   const grants = hero.rules.slot_levels.filter((level) => level <= hero.level);
   const used = grants.map(() => false);
+  result.addedSlots = { used: added.length, granted: grants.length };
   added.sort((a, b) => b.level - a.level);
   // An empty pick makes the character that level (see Hero.level), with only the slots
   // granted by then: say so, or "too many slots" is a puzzle.

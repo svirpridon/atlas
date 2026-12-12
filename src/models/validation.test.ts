@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
-import type { Hero } from "./index.ts";
+import { ruleset } from "../data/index.ts";
+import { Hero } from "./index.ts";
 
 const base = heroFrom(SPINES_SONIC);
 const attacks = ["Lunge", "Spine Burst", "Impale", "Ripper", "Throw Spines", "Sonic Boom"].map((name) =>
@@ -78,5 +79,38 @@ describe("rule of five", () => {
     assert.equal(warnings.length, 1);
     assert.equal(warnings[0][0], "Throw Spines");
     assert.match(warnings[0][2], /2-piece Detonation bonus/);
+  });
+});
+
+describe("added slots", () => {
+  it("count the slots placed past each power's own, out of those granted", () => {
+    // Lunge with three slots uses two added ones.
+    const hero = withSlots(base, [
+      slot(attacks[0], "crafted_damage"),
+      slot(attacks[0], "crafted_damage"),
+      slot(attacks[0], "crafted_damage"),
+    ]);
+    assert.deepEqual(hero.validation.addedSlots, { used: 2, granted: hero.rules.slot_levels.length });
+  });
+});
+
+describe("open sockets", () => {
+  it("share the unplaced added slots out evenly, and go as slots are placed", () => {
+    const empty = new Hero(ruleset, { ...heroFrom(SPINES_SONIC).serialize(), slots: [] });
+    const { granted } = empty.validation.addedSlots;
+    const counts = [...empty.openSockets.values()];
+    // Each power's own slot, plus every added slot.
+    assert.equal(
+      counts.reduce((a, b) => a + b, 0),
+      empty.powers.length + empty.inherents.length + granted,
+    );
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+
+    const full = heroFrom(SPINES_SONIC);
+    if (full.validation.addedSlots.used >= full.validation.addedSlots.granted) {
+      for (const [power, open] of full.openSockets) {
+        assert.equal(open, full.slotsFor(power).length === 0 ? 1 : 0, power.display_name);
+      }
+    }
   });
 });

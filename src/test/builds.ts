@@ -15,6 +15,11 @@ export const SPINES_SONIC =
 export const SPINES_SONIC_FULL =
   "zVcMxi9NgGAfw_J_36ds-JWQIDqWDFKcbnRwkFM4pUye_gHCRIgiB-wI3BAlFXpzkOBwdyg2dioQiTuEGEYdDREoIIbx0kE4v7wcQB_HuB7-HaTZbZNnZ-ex0tnjxOiMdvYXDDpqCKHhs9UFcuJdeOm5kudgMPK_HtWrFaCspF9G8RELTYBLcUcHqhqxuyeqOrO7JaktW_yIXVuTClXJhoVz4Q7nwq3Lhlg5SjP7d39ncm-8lP0ieHpFyykxzKnFECS7BxMRTnnJiKNkhqZA8SgySD2ilGP2fxw_iJ_ElYs9RHG3Qy6SXj-ilQC9v0MsVPD_1fOL5Mzy38LyC53ew8txKDSvbv5WV32zFo1Y9anVDtfo2rNVxWCuHWrUwegejb2F0BaN_wuhPMNrQetwMN4O841cdv6eOv6PjC-r4ZcfPFrz8MlpeD4I_";
 
+// A Psionic Armor/Super Strength Brute, whose Psionic Shield nests its resistances in a
+// PvE-only effect.
+export const PSIONIC_ARMOR =
+  "aGFRlbXBlc3QgMjAwMAIGDDQeugECAA4AMMoCrAHCA6oBzALACKYB3ARo3gT0AZoTTqgBxAKkAUgAhA4AiAE8BAIAABCsAS6sASqsASysAZQBqgEcqgFGqgFkqgGABQAA";
+
 export function heroFrom(hash: string): Hero {
   const build = decodeBuild(hash);
   if (!build) {

@@ -1,7 +1,7 @@
-import { MouseEvent, useRef } from "react";
+import { Fragment, KeyboardEvent, MouseEvent, useRef, useState } from "react";
 
 import { Hero } from "../models";
-import { ClickMode, DAMAGE_TYPES, POSITIONS, Totals } from "../models/totals.ts";
+import { DAMAGE_TYPES, POSITIONS, Totals } from "../models/totals.ts";
 
 // The character overview: the whole build's numbers (what the in-game Combat Attributes
 // window shows). Beside the powers on a wide window; on a narrow one, a summary bar that
@@ -29,6 +29,23 @@ function breakdown(totals: Totals, stats: Array<string>, format: (value: number)
   return lines.length ? lines.join("\n") : "Nothing in the build adds to this";
 }
 
+// The same sources, for an expanded row: biggest first.
+function Sources({ totals, stats, note }: { totals: Totals; stats: Array<string>; note?: string }) {
+  const sources = stats.flatMap((stat) => totals.sources.get(stat) ?? []).sort((a, b) => b.value - a.value);
+  return (
+    <ul className="overview-sources">
+      {sources.length === 0 && <li className="none">Nothing in the build adds to this</li>}
+      {sources.map(({ label, value }, i) => (
+        <li key={i}>
+          <span title={label}>{label}</span>
+          <span className="value">{percent(value)}</span>
+        </li>
+      ))}
+      {note && <li className="none">{note}</li>}
+    </ul>
+  );
+}
+
 function Row({ label, value, detail, title }: { label: string; value: string; detail?: string; title?: string }) {
   return (
     <div className="overview-row" title={title}>
@@ -39,17 +56,8 @@ function Row({ label, value, detail, title }: { label: string; value: string; de
   );
 }
 
-export interface View {
-  mode: ClickMode;
-  setMode: (mode: ClickMode) => void;
-  fury: number;
-  setFury: (fury: number) => void;
-}
-
-function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View }) {
-  const { mode, setMode, fury, setFury } = view;
+function Panel({ hero, totals }: { hero: Hero; totals: Totals }) {
   const limits = hero.archetype?.limits;
-  const toHitBase = limits?.to_hit_base ?? 0.75;
   // Endurance gained each second with the toggles that are on running.
   const net = totals.endurancePerSecond - totals.enduranceUse;
   // Attacks are checked against the better of their damage type's defense and their
@@ -57,51 +65,35 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
   const bestTyped = Math.max(...DAMAGE_TYPES.map((type) => totals.defense[type]));
   const bestPositional = Math.max(...POSITIONS.map((type) => totals.defense[type]));
   const defenseClass = (value: number) => (value >= SOFT_CAP ? "capped" : "");
+  // Rows opened to show what adds up to them, by position or damage type.
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (key: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) {
+        next.add(key);
+      }
+      return next;
+    });
+  // An expandable row: a click (or Enter or Space) opens or closes it.
+  const opener = (key: string) => ({
+    className: `expandable ${open.has(key) ? "open" : ""}`,
+    tabIndex: 0,
+    "aria-expanded": open.has(key),
+    onClick: () => toggle(key),
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggle(key);
+      }
+    },
+  });
   return (
     <div className="overview-panel">
-      <div className="overview-mode" role="radiogroup" aria-label="Click powers">
-        <span>Click buffs:</span>
-        {(["perma", "average"] as const).map((each) => (
-          <button
-            key={each}
-            role="radio"
-            aria-checked={mode === each}
-            className={mode === each ? "selected" : ""}
-            title={
-              each === "perma"
-                ? "Count buffs like Hasten and Build Up as always running"
-                : "Count buffs like Hasten and Build Up by how much of the time they run"
-            }
-            onClick={() => setMode(each)}
-          >
-            {each === "perma" ? "Perma" : "Averaged"}
-          </button>
-        ))}
-      </div>
-
-      {!!limits?.fury_damage && (
-        <label className="overview-fury" title="Brutes do more damage the more Fury they have (0 to 100)">
-          <span>Fury:</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={fury}
-            onChange={(event) => setFury(Number(event.target.value))}
-          />
-          <span className="overview-fury-value">{fury}</span>
-        </label>
-      )}
-
       <section>
         <h3>Offense</h3>
         <Row label="Accuracy" value={plus(totals.accuracy)} title={breakdown(totals, ["Accuracy"])} />
-        <Row
-          label="To Hit"
-          value={plus(totals.toHit)}
-          detail={`base ${percent(toHitBase, 0)}`}
-          title={breakdown(totals, ["To Hit"])}
-        />
+        <Row label="To Hit" value={plus(totals.toHit)} title={breakdown(totals, ["To Hit"])} />
         <Row
           label="Damage"
           value={plus(totals.damage)}
@@ -133,8 +125,7 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
         <Row
           label="Regeneration"
           value={`${totals.hpPerSecond.toFixed(2)} HP/s`}
-          detail={plus(totals.regeneration)}
-          title={breakdown(totals, ["Regeneration"])}
+          title={`${plus(totals.regeneration)} regeneration\n\n${breakdown(totals, ["Regeneration"])}`}
         />
         <Row
           label="Max endurance"
@@ -144,8 +135,7 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
         <Row
           label="Recovery"
           value={`${totals.endurancePerSecond.toFixed(2)}/s`}
-          detail={plus(totals.recovery)}
-          title={breakdown(totals, ["Recovery"])}
+          title={`${plus(totals.recovery)} recovery\n\n${breakdown(totals, ["Recovery"])}`}
         />
         <Row
           label="Net endurance"
@@ -158,22 +148,35 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
         <h3>Positional</h3>
         <table className={`overview-table ${bestPositional > bestTyped ? "leading" : ""}`}>
           <tbody>
-            {POSITIONS.map((type) => (
-              <tr key={type} title={breakdown(totals, [`Defense (${type})`, "Defense (All)"])}>
-                <th>{type}</th>
-                <td className={defenseClass(totals.defense[type])}>{percent(totals.defense[type])}</td>
-              </tr>
-            ))}
+            {POSITIONS.map((type) => {
+              const stats = [`Defense (${type})`, "Defense (All)"];
+              return (
+                <Fragment key={type}>
+                  <tr {...opener(type)} title={open.has(type) ? undefined : breakdown(totals, stats)}>
+                    <th>{type}</th>
+                    <td className={defenseClass(totals.defense[type])}>{percent(totals.defense[type])}</td>
+                  </tr>
+                  {open.has(type) && (
+                    <tr className="overview-expanded">
+                      <td colSpan={2}>
+                        <Sources totals={totals} stats={stats} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </section>
 
       <section>
+        <h3>Damage type</h3>
         <table className="overview-table typed">
           <thead>
             <tr>
               <th>Defense</th>
-              <th>Damage type</th>
+              <th />
               <th>Resistance</th>
             </tr>
           </thead>
@@ -181,27 +184,46 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
             {DAMAGE_TYPES.map((type) => {
               const resistance = totals.resistance[type];
               const over = totals.resistanceUncapped[type] > totals.resistanceCap + 1e-9;
+              const defenseStats = [`Defense (${type})`, "Defense (All)"];
+              const resistanceStats = [`Resistance (${type})`];
+              const capNote = over
+                ? `Capped at ${percent(totals.resistanceCap, 0)} (${percent(totals.resistanceUncapped[type])} in all)`
+                : undefined;
+              const shut = !open.has(type);
               return (
-                <tr key={type}>
-                  <td
-                    className={`${defenseClass(totals.defense[type])} ${bestTyped >= bestPositional ? "" : "trailing"}`}
-                    title={breakdown(totals, [`Defense (${type})`, "Defense (All)"])}
-                  >
-                    {percent(totals.defense[type])}
-                  </td>
-                  <th>{type}</th>
-                  <td
-                    className={resistance >= totals.resistanceCap - 1e-9 ? "capped" : ""}
-                    title={
-                      breakdown(totals, [`Resistance (${type})`]) +
-                      (over
-                        ? `\nCapped at ${percent(totals.resistanceCap, 0)} (${percent(totals.resistanceUncapped[type])} in all)`
-                        : "")
-                    }
-                  >
-                    {percent(resistance)}
-                  </td>
-                </tr>
+                <Fragment key={type}>
+                  <tr {...opener(type)}>
+                    <td
+                      className={`${defenseClass(totals.defense[type])} ${bestTyped >= bestPositional ? "" : "trailing"}`}
+                      title={shut ? breakdown(totals, defenseStats) : undefined}
+                    >
+                      {percent(totals.defense[type])}
+                    </td>
+                    <th>{type}</th>
+                    <td
+                      className={resistance >= totals.resistanceCap - 1e-9 ? "capped" : ""}
+                      title={shut ? breakdown(totals, resistanceStats) + (capNote ? `\n${capNote}` : "") : undefined}
+                    >
+                      {percent(resistance)}
+                    </td>
+                  </tr>
+                  {!shut && (
+                    <tr className="overview-expanded">
+                      <td colSpan={3}>
+                        <div className="overview-split">
+                          <div>
+                            <div className="overview-split-head">Defense</div>
+                            <Sources totals={totals} stats={defenseStats} />
+                          </div>
+                          <div>
+                            <div className="overview-split-head">Resistance</div>
+                            <Sources totals={totals} stats={resistanceStats} note={capNote} />
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>
@@ -218,7 +240,7 @@ function summary(totals: Totals): string {
   return `Def ${percent(defense, 0)} · Res ${percent(resistance, 0)} · Rech ${plus(totals.recharge)} · ${totals.maxHP.toFixed(0)} HP`;
 }
 
-export default function Overview({ hero, totals, view }: { hero: Hero; totals: Totals; view: View }) {
+export default function Overview({ hero, totals }: { hero: Hero; totals: Totals }) {
   const sheet = useRef<HTMLDialogElement>(null);
   if (!hero.archetype) {
     return null;
@@ -226,7 +248,7 @@ export default function Overview({ hero, totals, view }: { hero: Hero; totals: T
   return (
     <>
       <aside className="overview">
-        <Panel hero={hero} totals={totals} view={view} />
+        <Panel hero={hero} totals={totals} />
       </aside>
       {/* Narrow windows: a bar along the bottom that opens the overview as a sheet. */}
       <button className="overview-bar" onClick={() => sheet.current?.showModal()}>
@@ -243,7 +265,7 @@ export default function Overview({ hero, totals, view }: { hero: Hero; totals: T
         <button className="overview-sheet-close" title="Close" onClick={() => sheet.current?.close()}>
           ×
         </button>
-        <Panel hero={hero} totals={totals} view={view} />
+        <Panel hero={hero} totals={totals} />
       </dialog>
     </>
   );

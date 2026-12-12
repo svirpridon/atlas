@@ -1,0 +1,210 @@
+import { MouseEvent, useEffect, useRef } from "react";
+
+import type { SetHero } from "../builder.tsx";
+import { Hero } from "../models";
+import { ClickMode, Target, Totals } from "../models/totals.ts";
+import { ArchetypeIcon, ArchetypePicker, PowersetPicker } from "./basics.tsx";
+import { PopupContainer } from "./combo.tsx";
+import { withProblems } from "./problems.ts";
+import { SetIcon } from "./powersets.tsx";
+
+// How the build is looked at: none of it is saved in the link.
+export interface View {
+  mode: ClickMode;
+  setMode: (mode: ClickMode) => void;
+  fury: number;
+  setFury: (fury: number) => void;
+  target: Target;
+  setTarget: (target: Target) => void;
+}
+
+interface SettingsProps {
+  hero: Hero;
+  setHero: SetHero;
+  totals: Totals;
+  view: View;
+}
+
+// The purple patch runs to +7; past that nothing hits.
+const MAX_TARGET = 7;
+
+function ClickBuffs({ view: { mode, setMode } }: { view: View }) {
+  return (
+    <div className="settings-row" role="radiogroup" aria-label="Click buffs">
+      <span className="settings-label">Click buffs</span>
+      {(["perma", "average"] as const).map((each) => (
+        <button
+          key={each}
+          role="radio"
+          aria-checked={mode === each}
+          className={`settings-choice ${mode === each ? "selected" : ""}`}
+          title={
+            each === "perma"
+              ? "Count buffs like Hasten and Build Up as always running"
+              : "Count buffs like Hasten and Build Up by how much of the time they run"
+          }
+          onClick={() => setMode(each)}
+        >
+          {each === "perma" ? "Perma" : "Averaged"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Which foes hit chances are rated against, +0 to +7, and whether it's incarnate content,
+// where Destiny's and Lore's level shifts count as well as Alpha's.
+function Foes({ hero, totals, view: { target, setTarget } }: { hero: Hero; totals: Totals; view: View }) {
+  const shiftsInTrials = hero.levelShift(true) > hero.levelShift(false);
+  return (
+    <>
+      <label className="settings-row" title="How many levels above you the foes are that hit chances are rated against">
+        <span className="settings-label">Foes</span>
+        <input
+          type="range"
+          min={0}
+          max={MAX_TARGET}
+          value={target.level}
+          onChange={(event) => setTarget({ ...target, level: Number(event.target.value) })}
+        />
+        <span className="settings-value">+{target.level}</span>
+      </label>
+      {totals.levelShift > 0 && (
+        <div className="settings-note">
+          Level shift +{totals.levelShift}: fought as +{Math.max(0, target.level - totals.levelShift)}
+        </div>
+      )}
+      {shiftsInTrials && (
+        <label
+          className="settings-row"
+          title="Destiny's and Lore's level shifts only work in incarnate content: trials, Dark Astoria and the like"
+        >
+          <span className="settings-label" />
+          <input
+            type="checkbox"
+            checked={target.incarnateContent}
+            onChange={(event) => setTarget({ ...target, incarnateContent: event.target.checked })}
+          />
+          Incarnate content
+        </label>
+      )}
+    </>
+  );
+}
+
+function Fury({ view: { fury, setFury } }: { view: View }) {
+  return (
+    <label className="settings-row" title="Brutes do more damage the more Fury they have (0 to 100)">
+      <span className="settings-label">Fury</span>
+      <input
+        type="range"
+        className="settings-fury"
+        min={0}
+        max={100}
+        value={fury}
+        onChange={(event) => setFury(Number(event.target.value))}
+      />
+      <span className="settings-value">{fury}</span>
+    </label>
+  );
+}
+
+// Everything about the build that isn't its powers and slotting (name, archetype,
+// powersets), and the ways of looking at it (click buffs, foes, Fury).
+function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  const onBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === dialog.current) {
+      dialog.current?.close();
+    }
+  };
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog className="settings" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label="Build settings">
+      <PopupContainer.Provider value={dialog}>
+        <header className="settings-header">
+          <h2>Build settings</h2>
+          <button className="picker-close" title="Close" onClick={() => dialog.current?.close()}>
+            ×
+          </button>
+        </header>
+        <section>
+          <h3>Character</h3>
+          <div className="basics">
+            <input
+              className="hero-name"
+              onChange={(e) => setHero({ name: e.target.value })}
+              maxLength={20}
+              placeholder="Name"
+              value={hero.name}
+            />
+            <ArchetypePicker hero={hero} setHero={setHero} />
+            <PowersetPicker hero={hero} setHero={setHero} />
+          </div>
+        </section>
+        {hero.archetype && (
+          <section>
+            <h3>View</h3>
+            <ClickBuffs view={view} />
+            <Foes hero={hero} totals={totals} view={view} />
+            {!!hero.archetype.limits.fury_damage && <Fury view={view} />}
+          </section>
+        )}
+      </PopupContainer.Provider>
+    </dialog>
+  );
+}
+
+// The build at a glance at the top of the sidebar: its archetype and powersets as icons on
+// one line (the name is in the page title). It and the button open the settings.
+export default function BuildSummary({
+  hero,
+  setHero,
+  totals,
+  view,
+  open,
+  setOpen,
+}: SettingsProps & { open: boolean; setOpen: (open: boolean) => void }) {
+  return (
+    <div className="build-summary">
+      <button className="build-summary-main" title="Build settings" onClick={() => setOpen(true)}>
+        <span className="build-summary-sets">
+          {hero.archetype ? (
+            <>
+              <span className="build-summary-set" title={hero.archetype.display_name}>
+                <ArchetypeIcon archetype={hero.archetype} size={26} />
+              </span>
+              {hero.powersets.map((set) => (
+                <span
+                  key={set.name}
+                  className={`build-summary-set ${hero.validation.powersets.has(set) ? "invalid" : ""}`}
+                  title={withProblems(set.display_name, hero.validation.powersets.get(set))}
+                >
+                  <SetIcon set={set} size={26} />
+                </span>
+              ))}
+            </>
+          ) : (
+            <span className="build-summary-empty">Choose an archetype and powersets</span>
+          )}
+        </span>
+      </button>
+      <button
+        className="build-summary-menu"
+        title="Build settings"
+        aria-label="Build settings"
+        onClick={() => setOpen(true)}
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
+          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+      {open && (
+        <SettingsDialog hero={hero} setHero={setHero} totals={totals} view={view} onClose={() => setOpen(false)} />
+      )}
+    </div>
+  );
+}

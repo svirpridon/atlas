@@ -15,6 +15,11 @@ describe("build links", () => {
     assert.ok(hero.powers.length > 20);
   });
 
+  it("decode links made before incarnates were stored", () => {
+    assert.deepEqual(decodeBuild(SPINES_SONIC)!.incarnates, []);
+    assert.equal(heroFrom(SPINES_SONIC).powers.length, 24);
+  });
+
   it("round-trip a build", () => {
     const again = new Hero(ruleset, decodeBuild(encodeBuild(hero.serialize()))!);
     assert.deepEqual(again.serialize(), hero.serialize());
@@ -45,7 +50,15 @@ describe("link encoding", () => {
   });
 
   it("round-trips a build with no archetype", () => {
-    const build: Build = { name: "Nobody", archetype: null, powersets: [], powers: [], slots: [], toggled: [] };
+    const build: Build = {
+      name: "Nobody",
+      archetype: null,
+      powersets: [],
+      powers: [],
+      slots: [],
+      toggled: [],
+      incarnates: [],
+    };
     assert.deepEqual(roundTrip(build), build);
   });
 
@@ -66,6 +79,11 @@ describe("link encoding", () => {
   it("keeps inherent toggles as well as picked ones", () => {
     const build = { ...hero.serialize(), toggled: ["Sprint", "Quills"] };
     assert.deepEqual(roundTrip(build)!.toggled!.sort(), ["Quills", "Sprint"]);
+  });
+
+  it("keeps incarnate powers", () => {
+    const incarnates = ["Incarnate.Alpha.Musculature_Core_Paragon", "Incarnate.Hybrid.Melee_Genome_9"];
+    assert.deepEqual(roundTrip({ ...hero.serialize(), incarnates })!.incarnates, incarnates);
   });
 
   it("turns anything that isn't a link into null", () => {

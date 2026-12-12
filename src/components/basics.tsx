@@ -7,8 +7,8 @@ import { ComboPopup, ComboTrigger } from "./combo.tsx";
 import { withProblems } from "./problems.ts";
 import { SetIcon, setColor } from "./powersets.tsx";
 
-function ArchetypeIcon({ archetype }: { archetype: Archetype }) {
-  return <img src={`/atlas/archetype/${archetype.icon}`} width={24} height={24} alt={""} />;
+export function ArchetypeIcon({ archetype, size = 24 }: { archetype: Archetype; size?: number }) {
+  return <img src={`/atlas/archetype/${archetype.icon}`} width={size} height={size} alt={""} />;
 }
 
 // Categories have colors of their own (the menu's headings, the bar on each tag); each
@@ -50,7 +50,7 @@ function offeredPowerSets(hero: Hero): Array<{ category: string; items: Array<Po
     .filter((group) => group.items.length > 0);
 }
 
-function ArchetypePicker({ hero, setHero }: BasicsType) {
+export function ArchetypePicker({ hero, setHero }: BasicsType) {
   return (
     <Combobox.Root
       items={hero.availableArchetypes}
@@ -79,7 +79,7 @@ function ArchetypePicker({ hero, setHero }: BasicsType) {
 
 // Picked powersets show as tags; the menu stays open to pick several, and picking a set
 // again takes it off (as does backspace).
-function PowersetPicker({ hero, setHero }: BasicsType) {
+export function PowersetPicker({ hero, setHero }: BasicsType) {
   return (
     <Combobox.Root
       multiple
@@ -128,22 +128,4 @@ function PowersetPicker({ hero, setHero }: BasicsType) {
 interface BasicsType {
   hero: Hero;
   setHero: SetHero;
-}
-
-export default function Basics({ hero, setHero }: BasicsType) {
-  return (
-    <div className="basics">
-      <div className="basics-row">
-        <input
-          className="hero-name"
-          onChange={(e) => setHero({ name: e.target.value })}
-          maxLength={20}
-          placeholder="Name"
-          value={hero.name}
-        />
-        <ArchetypePicker hero={hero} setHero={setHero} />
-      </div>
-      <PowersetPicker hero={hero} setHero={setHero} />
-    </div>
-  );
 }

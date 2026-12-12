@@ -14,8 +14,9 @@ import {
 import type { SetHero } from "../builder.tsx";
 import { Hero, Slot, switchable } from "../models";
 import type { Totals } from "../models/totals.ts";
+import { powerHitChance, targetLabel } from "../models/stats.ts";
 import { Power, PowerSet, PowerType } from "../rules";
-import EnhancementPicker, { EnhancementIcon, MAX_SLOTS } from "./enhancements.tsx";
+import EnhancementPicker, { EnhancementIcon, globalBuffs } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
@@ -63,6 +64,27 @@ function PowerGroupLabel({ set }: { set: PowerSet }) {
 interface PowersType {
   hero: Hero;
   setHero: SetHero;
+  // The build's totals, for hit chances; left out where a bar is only a preview (dragging).
+  totals?: Totals;
+}
+
+// "[82%]" after a power's name when it rolls to hit and could miss the target foes.
+function HitFlag({ hero, power, totals }: { hero: Hero; power: Power; totals?: Totals }) {
+  if (!totals) {
+    return null;
+  }
+  const chance = powerHitChance(hero.rules, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts);
+  if (chance === null || chance >= 0.95 - 1e-9) {
+    return null;
+  }
+  return (
+    <span
+      className="hit-flag"
+      title={`${Math.round(chance * 100)}% chance to hit ${targetLabel(totals.target.level, totals.levelShift).replace(/^vs /, "")} foes`}
+    >
+      [{Math.round(chance * 100)}%]
+    </span>
+  );
 }
 
 // Hovering a power (or focusing it) shows its details beside the list, where there's room;
@@ -71,9 +93,6 @@ interface HoverType {
   hovered: Power | null;
   onHover: (power: Power | null) => void;
 }
-
-// How many empty sockets a power bar shows after its slots.
-const GHOST_SLOTS = 3;
 
 // A slotted enhancement: click to edit the power's slotting, right-click to take it out.
 function Enhancement({
@@ -118,6 +137,7 @@ function PowerBar({
   power,
   pick,
   onEdit,
+  totals,
 }: PowersType & { power: Power; pick: number | null; onEdit: () => void }) {
   const slots = hero.slotsFor(power);
   // What's wrong with the power where it's taken. While dragging, picks preview powers in
@@ -144,6 +164,7 @@ function PowerBar({
       )}
       <button className="power-name" title="Details and enhancements" onClick={onEdit}>
         {power.display_name}
+        <HitFlag hero={hero} power={power} totals={totals} />
       </button>
       <span className="enhancement-container">
         {slots.map((slot, i) => (
@@ -157,14 +178,9 @@ function PowerBar({
             }
           />
         ))}
-        {/* Empty sockets trailing off after the slotted ones, to invite adding more. */}
-        {Array.from({ length: Math.min(GHOST_SLOTS, MAX_SLOTS - slots.length) }, (_, i) => (
-          <button
-            key={`ghost${i}`}
-            className={`enhancement-slot empty ghost-${i}`}
-            title="Add enhancements"
-            onClick={onEdit}
-          >
+        {/* Empty sockets: the power's share of the slots not placed yet (see openSockets). */}
+        {Array.from({ length: hero.openSockets.get(power) ?? 0 }, (_, i) => (
+          <button key={`open${i}`} className="enhancement-slot empty" title="Add enhancements" onClick={onEdit}>
             {i === 0 ? "+" : ""}
           </button>
         ))}
@@ -237,6 +253,7 @@ function EmptyPick({ hero, setHero, pick }: PowersType & { pick: number }) {
 function PickRow({
   hero,
   setHero,
+  totals,
   pick,
   power,
   landing,
@@ -267,7 +284,14 @@ function PickRow({
           {...listeners}
           {...attributes}
         >
-          <PowerBar hero={hero} setHero={setHero} power={power} pick={pick} onEdit={() => onEdit(power)} />
+          <PowerBar
+            hero={hero}
+            setHero={setHero}
+            totals={totals}
+            power={power}
+            pick={pick}
+            onEdit={() => onEdit(power)}
+          />
         </div>
       ) : (
         <EmptyPick hero={hero} setHero={setHero} pick={pick} />
@@ -374,10 +398,12 @@ export default function Powers({
   return (
     <div className="powers-layout">
       <div className="powers" ref={list} style={{ "--name-width": `${nameWidth}px` } as React.CSSProperties}>
-        {canAdd && !bulkOpen && (
-          <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
-            Bulk add powers...
-          </button>
+        {hero.archetype && canAdd && !bulkOpen && (
+          <div className="powers-toolbar">
+            <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
+              Bulk add powers...
+            </button>
+          </div>
         )}
         <DndContext
           sensors={sensors}
@@ -400,6 +426,7 @@ export default function Powers({
               key={pick}
               hero={hero}
               setHero={setHero}
+              totals={totals}
               pick={pick}
               power={power}
               landing={pick === landing}
@@ -429,7 +456,14 @@ export default function Powers({
               onMouseEnter={() => onHover(power)}
               onFocus={() => onHover(power)}
             >
-              <PowerBar hero={hero} setHero={setHero} power={power} pick={null} onEdit={() => edit(power)} />
+              <PowerBar
+                hero={hero}
+                setHero={setHero}
+                totals={totals}
+                power={power}
+                pick={null}
+                onEdit={() => edit(power)}
+              />
             </div>
           </div>
         ))}
