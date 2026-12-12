@@ -235,6 +235,25 @@ function seconds(duration: string): number {
   return parseFloat(duration) || 0;
 }
 
+// How many times a damage effect lands, on average: once, or for one over time, a tick each
+// period. Ticks can each have a chance; with CancelOnMiss the effect stops at the first miss,
+// so the k-th tick lands with chance p^k (Lunge's poison: 0.8 + 0.8² + ... + 0.8⁷ = 3.16).
+function expectedTicks(t: Json): number {
+  const count = t.application_period > 0 ? Math.floor(seconds(t.duration) / t.application_period) + 1 : 1;
+  const p = t.tick_chance ?? 1;
+  if (p >= 1) {
+    return count;
+  }
+  if ((t.flags || []).includes("CancelOnMiss")) {
+    let expected = 0;
+    for (let k = 1; k <= count; k++) {
+      expected += p ** k;
+    }
+    return expected;
+  }
+  return count * p;
+}
+
 // [damage type, table, scale, enhanceable] for each damage a power always does to a foe.
 function powerDamage(effects: Json[]): string[] {
   const damage: string[] = [];
@@ -247,7 +266,7 @@ function powerDamage(effects: Json[]): string[] {
       if (t.type !== "Magnitude" || t.target === "Self" || !damageTable.test(t.table)) {
         continue;
       }
-      const ticks = t.application_period > 0 ? Math.floor(seconds(t.duration) / t.application_period) + 1 : 1;
+      const ticks = expectedTicks(t);
       for (const attrib of t.attribs) {
         if (attrib.endsWith("_Dmg") && attrib !== "Heal_Dmg") {
           const type = attrib.replace(/_Dmg$/, "").replace(/_/g, " ");
@@ -258,6 +277,64 @@ function powerDamage(effects: Json[]): string[] {
     }
   }
   return damage;
+}
+
+// What a power does to the character itself: [stat, table, scale, enhancement type, seconds].
+// The stat is a set bonus's ("Defense (Melee)"), the enhancement type the one that makes it
+// stronger ("" when nothing does), and seconds how long a click's effect lasts (0 for a toggle
+// or auto power, while it runs). Effects that only sometimes apply (procs, conditions, formulas)
+// are left out.
+function selfEffects(data: Json): string[] {
+  const selfAffected = (data.targets_affected || []).some((t: string) => t === "Self" || t === "Caster");
+  const allowed: string[] = data.boosts_allowed || [];
+  const lasting = data.type === "Click";
+  const result: string[] = [];
+  for (const effect of data.effects || []) {
+    if (!alwaysInPvE(effect)) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      const self = t.target === "Self" || (selfAffected && (t.target === "AnyAffected" || t.target === "SelfAndPets"));
+      if (!self || t.type !== "Magnitude" || t.magnitude_expression?.length) {
+        continue;
+      }
+      const enhanceable = !(t.flags || []).includes("IgnoreStrength");
+      const seen = new Set<string>();
+      for (const attrib of t.attribs) {
+        const stat = bonusStat(attrib, t.aspect);
+        if (!stat || seen.has(stat)) {
+          continue;
+        }
+        seen.add(stat);
+        // Resistance to mez (unlike damage resistance) isn't enhanced.
+        const resists = t.aspect === "Resistance" && !attrib.endsWith("_Dmg");
+        const type = (enhanceable && !resists && boostType(attrib, t.table, allowed)) || "";
+        const duration = lasting ? seconds(t.duration) : 0;
+        result.push(
+          `[${quote(stat)}, "${t.table}", ${+(t.scale * (t.magnitude ?? 1)).toFixed(5)}, "${type}", ${duration}]`,
+        );
+      }
+    }
+  }
+  return result;
+}
+
+// A toggle that's off by default: one that only moves the character (Sprint, Fly, Super
+// Speed), since it's not run in a fight, or that changes what the character is (Hibernate,
+// Kheldian forms, Walk).
+const movementAttribs =
+  /Speed$|^Jump|^Fly$|^Movement|^Stealth|^Translucency|^Immobilized$|^Set_Mode$|^Global_Chance_Mod$|^Grant_Power$|^Ninja_Run$|^ThreatLevel$|^Null$|^PerceptionRadius$|^Knock|^Repel$/;
+function isOffByDefault(data: Json): boolean {
+  if (data.type !== "Toggle") {
+    return false;
+  }
+  const attribs = (data.effects || []).flatMap((effect: Json) =>
+    (effect.templates || []).filter((t: Json) => t.target === "Self").flatMap((t: Json) => t.attribs),
+  );
+  if (attribs.some((a: string) => /^(Untouchable|Intangible|Set_Costume|OnlyAffectsSelf)$/.test(a))) {
+    return true;
+  }
+  return attribs.some((a: string) => /Speed$|^Fly$/.test(a)) && attribs.every((a: string) => movementAttribs.test(a));
 }
 
 function load_power(power_name: string): string {
@@ -283,7 +360,7 @@ function load_power(power_name: string): string {
   // The export only records IgnoreStrength on individual effects, not on the power.
   const ignore_strength = false;
 
-  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${powerDamage(data.effects).join(", ")}]`;
+  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${powerDamage(data.effects).join(", ")}], [${selfEffects(data).join(", ")}], ${data.activate_period ?? 0}, ${isOffByDefault(data)}`;
 
   switch (data.effect_area) {
     case "Chain":
@@ -357,18 +434,51 @@ function archetypeIcon(icon: string): string {
   return `${stem}.png`;
 }
 
+// Brutes' Fury: the damage buff per point of Fury, from the inherent's expression
+// [kRage, source>, .02, *] (Fury times 0.02).
+function furyDamage(): number {
+  const data = readJson(`${powersDir}/inherent/inherent/rage_buff.json`);
+  for (const effect of data.effects) {
+    for (const t of effect.templates) {
+      const expression: string[] = t.magnitude_expression || [];
+      if (t.attribs.some((a: string) => a.endsWith("_Dmg")) && expression[0] === "kRage") {
+        return parseFloat(expression[2]);
+      }
+    }
+  }
+  throw new Error("No Fury damage in Rage_Buff");
+}
+
 function archetype(file: string): string {
   const { name, display_name, icon, primary_category, secondary_category } = readJson(`${root}/tables/${file}`);
   const primary = load_category(primary_category, "PrimaryPowerSet");
   const secondary = load_category(secondary_category, "SecondaryPowerSet");
   const at = name.replace(/^Class_/, "").toLowerCase();
-  const { named_tables } = readJson(`${root}/tables/${file}`);
-  // Level 50 values of the damage tables powers refer to.
+  const { named_tables, attribs } = readJson(`${root}/tables/${file}`);
+  // Level 50 values of the tables powers refer to (damage, buffs, ...).
   const tables = Object.keys(named_tables)
-    .filter((table) => damageTable.test(table))
+    .filter((table) => named_tables[table][49])
     .map((table) => `${table}: ${+named_tables[table][49].toFixed(4)}`);
+  // Level 50 bases and caps.
+  const at50 = (value: number | number[]) => +(Array.isArray(value) ? value[49] : value).toFixed(4);
+  const limits = {
+    hit_points: at50(attribs.hit_points),
+    hp_cap: at50(attribs.hp_cap),
+    absorb_cap: at50(attribs.absorb_cap),
+    resistance_cap: at50(attribs.resistance_cap),
+    damage_cap: at50(attribs.damage_cap),
+    recharge_cap: at50(attribs.recharge_cap),
+    to_hit_base: at50(attribs.to_hit_base),
+    regeneration_base: at50(attribs.regeneration_base),
+    regeneration_cap: at50(attribs.regeneration_cap),
+    recovery_base: at50(attribs.recovery_base),
+    recovery_cap: at50(attribs.recovery_cap),
+    max_endurance: at50(attribs.max_endurance),
+    max_endurance_cap: at50(attribs.max_endurance_cap),
+    fury_damage: name === "Class_Brute" ? furyDamage() : 0,
+  };
   const list = `[\n    ${[...primary, ...secondary].join(",\n    ")},\n    ...applicable(epics, "${at}"),\n    ...pools\n  ]`;
-  return `new Archetype("${at}", ${quote(display_name)}, "${archetypeIcon(icon)}", { ${tables.join(", ")} }, ${list})`;
+  return `new Archetype("${at}", ${quote(display_name)}, "${archetypeIcon(icon)}", { ${tables.join(", ")} }, ${list}, ${JSON.stringify(limits)})`;
 }
 
 // Player archetypes have villain_rank 0; the tables also hold every NPC class.
@@ -425,42 +535,6 @@ function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
   return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents, slotLevels, poolLevels, epicLevel);`;
 }
-
-fs.writeFileSync(
-  `src/data/index.ts`,
-  `\
-import {
-  Archetype,
-  AreaPower,
-  ChainPower,
-  ConePower,
-  EpicPowerSet,
-  InherentPowerSet,
-  PoolPowerSet,
-  Power,
-  PrimaryPowerSet,
-  Ruleset,
-  SecondaryPowerSet,
-  SingleTargetPower,
-  isAvailableFor,
-} from "../rules";
-import { boostSets, diversification, enhancements, strengthTables } from "./enhancements";
-
-function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
-  const isAvailable = isAvailableFor(archetype, [], []);
-  return powersets.filter(
-    (powerset: EpicPowerSet) => powerset._powers.some((power: Power) => isAvailable(power))
-  );
-}
-
-${epics()}
-${pools()}
-${archetypes()}
-${inherents()}
-${powerLevels()}
-${ruleset()}
-`,
-);
 
 // Enhancements
 
@@ -642,6 +716,7 @@ const pogs: Record<string, string> = {
 // Defense and ToHit pieces can be buffs or debuffs; the piece's own types decide.
 const defenseAttribs = new Set([
   "Base_Defense",
+  "Toxic",
   "Melee",
   "Ranged",
   "Area",
@@ -673,6 +748,8 @@ const attribTypes: Record<string, string> = {
   Knockup: "Knockback",
   Knockback: "Knockback",
   Endurance: "Recovery",
+  Recovery: "Recovery",
+  Regeneration: "Heal",
   RunningSpeed: "SpeedRunning",
   FlyingSpeed: "SpeedFlying",
   JumpingSpeed: "Jump",
@@ -730,6 +807,32 @@ function pieceBoosts(data: Json): string[] {
   return boosts;
 }
 
+// What a piece does for the character just by being slotted (Numina's +Regeneration,
+// Miracle's +Recovery): [stat, value] for its always-on effects on the character that
+// aren't enhancement.
+function pieceGlobals(data: Json): string[] {
+  const result: string[] = [];
+  for (const effect of data.effects || []) {
+    if (!alwaysInPvE(effect)) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      if ((t.flags || []).includes("Boost") || t.target !== "Self" || t.type !== "Magnitude") {
+        continue;
+      }
+      if (t.table !== "Melee_Ones" || t.magnitude_expression?.length) {
+        continue;
+      }
+      for (const stat of new Set(t.attribs.map((a: string) => bonusStat(a, t.aspect)))) {
+        if (stat) {
+          result.push(`[${quote(stat as string)}, ${+t.scale.toFixed(5)}]`);
+        }
+      }
+    }
+  }
+  return result;
+}
+
 const origins = new Set(["Magic", "Mutation", "Natural", "Science", "Technology"]);
 // Families atlas offers: invention pieces and the special (uber) enhancements.
 // Origin enhancements (TO/DO/SO) and the per-level copies of basic IOs are left out.
@@ -753,7 +856,7 @@ function enhancement(dir: string): string {
   const boostable = name.startsWith("crafted_");
   const icon = enhancementIcon(name, data.icon, attuned);
   const allowed = boostFlag(data.boosts_allowed.filter((type: string) => !origins.has(type)));
-  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}])`;
+  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}], [${pieceGlobals(data).join(", ")}])`;
 }
 
 // The set's piece names, one per slot of the set: the crafted piece where there is one,
@@ -836,6 +939,7 @@ function bonusStat(attrib: string, aspect: string): string | undefined {
   if (aspect === "Maximum") {
     if (attrib === "HitPoints") return "Max HP";
     if (attrib === "Endurance") return "Max endurance";
+    if (attrib === "Absorb") return "Absorb";
   }
   if (aspect === "Current") {
     if (attrib === "Recovery") return "Recovery";
@@ -896,7 +1000,9 @@ function setBonus(bonus: Json): string {
   const powers = bonus.auto_powers.map((name: string) => bonusPowers.get(name)).filter((p: Json) => p);
   const text = powers.map(bonusText).join("; ");
   const stats = powers.flatMap(bonusStats);
-  return `new SetBonus(${bonus.min_boosts}, "${bonusPiece(bonus.requires || [])}", ${quote(text)}, ${JSON.stringify(stats)})`;
+  // The bonus powers name the bonus for the rule of five: the same one counts five times at most.
+  const id = bonus.auto_powers.join(",");
+  return `new SetBonus(${quote(id)}, ${bonus.min_boosts}, "${bonusPiece(bonus.requires || [])}", ${quote(text)}, ${JSON.stringify(stats)})`;
 }
 
 function boostSet(set: Json): string {
@@ -983,6 +1089,47 @@ ${symbols.map((name) => `  ${JSON.stringify(name)},`).join("\n")}
   );
 }
 enhancementSymbols();
+
+// Written last: powers use the effect tables defined further down.
+function writeIndex() {
+  fs.writeFileSync(
+    `src/data/index.ts`,
+    `\
+import {
+  Archetype,
+  AreaPower,
+  ChainPower,
+  ConePower,
+  EpicPowerSet,
+  InherentPowerSet,
+  PoolPowerSet,
+  Power,
+  PrimaryPowerSet,
+  Ruleset,
+  SecondaryPowerSet,
+  SingleTargetPower,
+  isAvailableFor,
+} from "../rules";
+import { boostSets, diversification, enhancements, strengthTables } from "./enhancements";
+
+function applicable(powersets: EpicPowerSet[], archetype: string): EpicPowerSet[] {
+  const isAvailable = isAvailableFor(archetype, [], []);
+  return powersets.filter(
+    (powerset: EpicPowerSet) => powerset._powers.some((power: Power) => isAvailable(power))
+  );
+}
+
+${epics()}
+${pools()}
+${archetypes()}
+${inherents()}
+${powerLevels()}
+${ruleset()}
+`,
+  );
+}
+
+writeIndex();
 
 fs.writeFileSync(
   `${root}/icons.json`,

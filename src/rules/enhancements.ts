@@ -20,6 +20,9 @@ export class Enhancement {
     // The enhancement types (BoostFlag) a power must accept to take this piece.
     public readonly boosts_allowed: number,
     public readonly boosts: Array<PieceBoost>,
+    // What it does for the character just by being slotted (Numina's +Regeneration):
+    // [stat, value], stats named as set bonuses' are.
+    public readonly globals: Array<[string, number]>,
   ) {}
 
   // "Bonesnap: Damage/Endurance" -> "Damage/Endurance". ATO pieces repeat a colon
@@ -56,6 +59,9 @@ export class Enhancement {
 
 export class SetBonus {
   constructor(
+    // The game's bonus power(s), e.g. "Set_Bonus.Set_Bonus.Improved_Regeneration_4": a character
+    // gets the same one at most five times (the rule of five).
+    public readonly id: string,
     // Pieces from the set slotted in one power to get this bonus.
     public readonly min_boosts: number,
     // For a unique piece's bonus (e.g. Luck of the Gambler's global recharge): that piece.

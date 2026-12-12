@@ -7,6 +7,8 @@ import { ruleset } from "./data";
 
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
+import Overview, { View } from "./components/overview.tsx";
+import { ClickMode, DEFAULT_FURY, computeTotals } from "./models/totals.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -29,8 +31,6 @@ export default function Builder() {
 
   const setHero = useCallback(
     (updates: Partial<AvroHero>) => {
-      console.log("setHero");
-      console.log(updates);
       const merged = { ...hero.serialize(), ...updates };
       // Builds store powers as avro enum symbols, not raw game names.
       const updated = {
@@ -47,10 +47,20 @@ export default function Builder() {
     document.title = hero.description;
   }, [hero]);
 
+  // How click buffs count and how much Fury a Brute has are ways of looking at the build,
+  // not part of it: not saved.
+  const [mode, setMode] = useState<ClickMode>("perma");
+  const [fury, setFury] = useState(DEFAULT_FURY);
+  const totals = useMemo(() => computeTotals(hero, mode, fury), [hero, mode, fury]);
+  const view: View = { mode, setMode, fury, setFury };
+
   return (
-    <>
-      <Basics hero={hero} setHero={setHero} />
-      <Powers hero={hero} setHero={setHero} />
-    </>
+    <div className="builder-layout">
+      <div className="builder-main">
+        <Basics hero={hero} setHero={setHero} />
+        <Powers hero={hero} setHero={setHero} totals={totals} />
+      </div>
+      <Overview hero={hero} totals={totals} view={view} />
+    </div>
   );
 }

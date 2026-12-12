@@ -1,7 +1,8 @@
-import { BoostSet, EpicPowerSet, PoolPowerSet, Power, PowerSet, hasFlag } from "../rules";
+import { BoostSet, EpicPowerSet, SetBonus, PoolPowerSet, Power, PowerSet, hasFlag } from "../rules";
 import { Enhancement } from "../rules/enhancements.ts";
 import { SlotFailure, checkSlotRequires, describeRequires, isAvailableFor } from "../rules/requires.ts";
 import type { Hero, Slot } from "./index.ts";
+import { BonusInstance, RULE_OF_FIVE } from "./setbonuses.ts";
 
 // Build validation: what in a build the game wouldn't allow. The builder lets people put
 // anything anywhere and flags what's wrong rather than stopping them, so a build can be
@@ -13,6 +14,9 @@ export interface Validation {
   powersets: Map<PowerSet, Array<string>>;
   // Why each slot can't be there.
   slots: Map<Slot, Array<string>>;
+  // Not wrong, but probably not what was meant: a set bonus past the rule of five that a
+  // bigger bonus from the same pieces makes up for.
+  slotWarnings: Map<Slot, Array<string>>;
 }
 
 const MAX_SLOTS = 6;
@@ -20,7 +24,7 @@ const MAX_SLOTS = 6;
 const INHERENT_LEVEL = 1;
 
 export function validateBuild(hero: Hero): Validation {
-  const result: Validation = { picks: new Map(), powersets: new Map(), slots: new Map() };
+  const result: Validation = { picks: new Map(), powersets: new Map(), slots: new Map(), slotWarnings: new Map() };
   if (!hero.archetype) {
     return result;
   }
@@ -104,7 +108,7 @@ export function validateBuild(hero: Hero): Validation {
     slots.slice(MAX_SLOTS).forEach((slot) => flag(result.slots, slot, `A power holds at most ${MAX_SLOTS} slots`));
     added.push(...slots.slice(1, MAX_SLOTS).map((slot) => ({ slot, power, level })));
     for (const slot of slots) {
-      const problem = slot.enhancement && enhancementProblem(hero, power, slot);
+      const problem = slot.enhancement && enhancementProblem(hero, power, slot.enhancement);
       if (problem) {
         flag(result.slots, slot, problem);
       }
@@ -174,7 +178,55 @@ export function validateBuild(hero: Hero): Validation {
       }
     }
   }
+  ruleOfFive(hero, result, flag);
   return result;
+}
+
+// The rule of five: the same set bonus counts at most five times, in build order. A piece
+// whose bonus is past that does nothing for the set: an error. A smaller bonus past it, under
+// a bigger one from the same pieces that still counts, only a warning.
+function ruleOfFive(
+  hero: Hero,
+  result: Validation,
+  flag: <K>(map: Map<K, Array<string>>, key: K, problem: string) => void,
+) {
+  const past = (bonus: SetBonus) =>
+    `Rule of five: “${bonus.text.replace(/\.$/, "")}” already counts ${RULE_OF_FIVE} times`;
+  // Each set in each power: its bonuses, counted or not.
+  const groups = new Map<Power, Map<BoostSet, Array<BonusInstance>>>();
+  for (const instance of hero.setBonuses) {
+    if (instance.piece) {
+      if (!instance.counted) {
+        flag(result.slots, instance.piece, past(instance.bonus));
+      }
+      continue;
+    }
+    const sets = groups.get(instance.power) ?? new Map<BoostSet, Array<BonusInstance>>();
+    groups.set(instance.power, sets);
+    sets.set(instance.set, [...(sets.get(instance.set) ?? []), instance]);
+  }
+  for (const sets of groups.values()) {
+    for (const [set, instances] of sets) {
+      // Pieces past the biggest bonus that still counts add no set bonus: an error. Bonuses
+      // past the rule under it are made up for by it: a warning.
+      const top = Math.max(0, ...instances.filter((each) => each.counted).map((each) => each.bonus.min_boosts));
+      for (const { bonus, pieces, counted } of instances) {
+        if (counted) {
+          continue;
+        }
+        const tier = bonus.min_boosts;
+        if (tier > top) {
+          flag(
+            result.slots,
+            pieces[tier - 1],
+            `${past(bonus)}, so piece ${tier} of ${set.display_name} adds no set bonus`,
+          );
+        } else {
+          flag(result.slotWarnings, pieces[tier - 1], `${past(bonus)} (the ${tier}-piece ${set.display_name} bonus)`);
+        }
+      }
+    }
+  }
 }
 
 // A missed slot requirement in words.
@@ -213,8 +265,7 @@ function slotProblems(
 
 // Why an enhancement can't go in a power: a set piece the power doesn't take sets of, or a
 // basic IO for something the power doesn't do.
-function enhancementProblem(hero: Hero, power: Power, slot: Slot): string | null {
-  const enhancement = slot.enhancement!;
+export function enhancementProblem(hero: Hero, power: Power, enhancement: Enhancement): string | null {
   const set: BoostSet | undefined = hero.rules.setOf.get(enhancement.name);
   if (set) {
     return hasFlag(power.allowed_boostset_cats, set.category)

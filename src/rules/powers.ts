@@ -1,6 +1,10 @@
 import { PowerType } from "./defs.ts";
 
 export type PowerDamage = [string, string, number, boolean];
+// Something a power does to the character: [stat, archetype table, scale, enhancement type
+// ("" if nothing enhances it), seconds a click's effect lasts (0 while a toggle or auto runs)].
+// Stats are named as set bonuses are: "Defense (Melee)", "Resistance (Fire)", "Recharge", ...
+export type SelfEffect = [string, string, number, string, number];
 
 export class Power {
   constructor(
@@ -23,6 +27,12 @@ export class Power {
     public readonly display_short_help: string,
     // Damage done to each foe in PvE: [type, archetype table, scale, enhanceable].
     public readonly damage: Array<PowerDamage>,
+    // What it does to the character itself (see SelfEffect).
+    public readonly self: Array<SelfEffect>,
+    // How often a toggle charges its endurance cost, in seconds.
+    public readonly activate_period: number,
+    // A toggle that's off unless turned on: travel (Sprint, Fly), forms, Hibernate.
+    public readonly default_off: boolean,
     // ADD: target_type
   ) {}
 
@@ -46,6 +56,9 @@ export class Power {
 }
 
 type PowerParams = ConstructorParameters<typeof Power>;
+
+// What kind of power it is, for slotting suggestions: how it's used and what sets it takes.
+export const kindOf = (power: Power) => `${PowerType[power.type]}:${power.allowed_boostset_cats}`;
 
 export class SingleTargetPower extends Power {}
 

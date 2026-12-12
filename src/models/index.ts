@@ -1,8 +1,18 @@
-import { Archetype, Enhancement, Power, PowerSet, PrimaryPowerSet, SecondaryPowerSet, Ruleset } from "../rules";
+import {
+  Archetype,
+  Enhancement,
+  Power,
+  PowerSet,
+  PowerType,
+  PrimaryPowerSet,
+  SecondaryPowerSet,
+  Ruleset,
+} from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
 import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
 import { Validation, validateBuild } from "./validation.ts";
+import { BonusInstance, setBonuses } from "./setbonuses.ts";
 
 import type { Build as AvroHero, BuildSlot as AvroSlot } from "../avro/index.ts";
 export type { AvroHero, AvroSlot };
@@ -40,7 +50,8 @@ export class Slot {
     characterLevel: number,
   ) {
     this.power = powers.get(power) as Power;
-    this.enhancement = rules.boosts.get(enhancementName(enhancement)) ?? null;
+    // Archetype and winter pieces are whichever version fits the character's level.
+    this.enhancement = rules.boosts.get(rules.pieceAt(enhancementName(enhancement), characterLevel)) ?? null;
     this.boosted = boosted && !!this.enhancement && maxBoost(this.enhancement) > 0;
     this.level = this.enhancement ? pieceLevel(rules, this.enhancement, characterLevel) : characterLevel;
   }
@@ -78,7 +89,10 @@ export class Hero {
   readonly slots: Array<Slot>;
   [key: string]: any;
 
-  constructor(rules: Ruleset, { name, archetype, powersets, powers, slots }: AvroHero) {
+  // Toggles turned the other way from their default (see isOn).
+  readonly toggled: Set<Power>;
+
+  constructor(rules: Ruleset, { name, archetype, powersets, powers, slots, toggled = [] }: AvroHero) {
     this.rules = rules;
     this.name = name;
     if (typeof archetype === "string") {
@@ -122,13 +136,27 @@ export class Hero {
         .map((data: AvroSlot) => new Slot(rules, selectedPowers, data, level))
         // Slots from before enhancements were stored, or for enhancements the data dropped.
         .filter((slot: Slot) => slot.enhancement !== null);
+      this.toggled = new Set(
+        toggled.flatMap((symbol) => {
+          const power = selectedPowers.get(symbol);
+          return power?.type === PowerType.Toggle ? [power] : [];
+        }),
+      );
     } else {
+      this.toggled = new Set();
       this.powersets = [];
       this.picks = rules.power_levels.map(() => null);
       this.powers = [];
       this.inherents = [];
       this.slots = [];
     }
+  }
+
+  // Every set bonus the slotting earns, with the rule of five applied, worked out once.
+  private bonuses?: Array<BonusInstance>;
+  public get setBonuses(): Array<BonusInstance> {
+    this.bonuses ??= setBonuses(this);
+    return this.bonuses;
   }
 
   // What in the build the game wouldn't allow (see validation.ts), worked out once.
@@ -224,7 +252,29 @@ export class Hero {
       powersets: this.powersets.map((powerset: PowerSet) => powerset.name),
       powers: this.pickNames(),
       slots: this.slots.map((slot: Slot) => slot.serialize()),
+      toggled: [...this.toggled].map((power) => powerSymbol(power.name)),
     };
+  }
+
+  // Whether a power is running: auto powers always, toggles unless turned off (travel powers
+  // and the like start off), clicks never (their effects are counted separately).
+  public isOn(power: Power): boolean {
+    if (power.type === PowerType.Auto) {
+      return true;
+    }
+    if (power.type !== PowerType.Toggle) {
+      return false;
+    }
+    return power.default_off === this.toggled.has(power);
+  }
+
+  // The toggles turned the other way from their default after switching one.
+  public withToggled(power: Power): Array<string> {
+    const toggled = new Set(this.toggled);
+    if (!toggled.delete(power)) {
+      toggled.add(power);
+    }
+    return [...toggled].map((each) => powerSymbol(each.name));
   }
 
   // Whether a power can be taken at a pick: not one the game grants on its own (Speed Phase

@@ -1,16 +1,16 @@
 @font-face {
-    font-family: 'Red Circle';
-    src: url('/REDCIRCL.ttf') format('truetype');
+  font-family: "Red Circle";
+  src: url("/REDCIRCL.ttf") format("truetype");
 }
 /* The page uses the game's character creation skyline (extracted to public/ui) and
    its colors: black sky, blue glow, navy panels, light text, yellow headings. */
 body {
-  font-family: 'Red Circle';
+  font-family: "Red Circle";
   font-size: 13px;
   margin: 8px;
   min-height: calc(100vh - 16px);
   color: #e8f4ff;
-  background: #000 url('/ui/background.png') center top / cover fixed;
+  background: #000 url("/ui/background.png") center top / cover fixed;
 }
 
 /* Menus (Base UI comboboxes) and fields as the game's dark blue-framed panels. */
@@ -211,7 +211,6 @@ body {
   color: #9ab8dc;
 }
 
-
 /* While dragging, picks the power can't go to (below its level) fade out. */
 .pick.blocked {
   opacity: 0.35;
@@ -286,7 +285,15 @@ button.power-bar {
   outline-offset: -2px;
 }
 
-.enhancement-slot.invalid {
+/* Questionable, not wrong (a set bonus past the rule of five that a bigger one makes up for). */
+.enhancement-slot.warning,
+.picker-socket.warning {
+  outline: 1.5px solid #f2c230;
+  outline-offset: 0;
+}
+
+.enhancement-slot.invalid,
+.enhancement-slot.warning {
   border-radius: 50%;
 }
 
@@ -321,6 +328,63 @@ button.power-bar {
   font-style: italic;
   color: #f5fcff;
   text-shadow: 0 0 2px black;
+}
+
+/* The name is a button that opens the power's details. */
+button.power-name {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.power-name:hover {
+  text-decoration: underline;
+}
+
+/* A toggle's icon switches it on and off; off is dimmed. */
+.power-switch {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.power-switch img {
+  display: block;
+  border-radius: 50%;
+}
+
+/* A toggle that's on gets the game's power tray marker: a blue streak circling the icon,
+   counterclockwise. The streak's ring is about four fifths of its texture, so the texture
+   overhangs the icon to put the ring just outside the icon's own rim. */
+.power-switch.on::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  filter: brightness(1.8) saturate(1.3);
+  background: url("/atlas/ui/toggle-on.png") center / contain no-repeat;
+  pointer-events: none;
+  animation: toggle-spin 2s linear infinite;
+}
+
+@keyframes toggle-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .power-switch.on::after {
+    animation: none;
+  }
+}
+
+.power-switch.off img {
+  opacity: 0.6;
 }
 
 /* Sans, because Red Circle has no parentheses. */
@@ -620,7 +684,9 @@ button.power-bar {
   text-align: center;
   font-size: 10px;
   color: #6f6;
-  text-shadow: 0 0 2px black, 0 0 2px black;
+  text-shadow:
+    0 0 2px black,
+    0 0 2px black;
 }
 
 .picker-body {
@@ -775,10 +841,18 @@ button.power-bar {
   font-weight: bold;
 }
 
-.powerset-group.primary { color: #ffd24a; }
-.powerset-group.secondary { color: #6fa8ff; }
-.powerset-group.epic { color: #c58cff; }
-.powerset-group.pool { color: #7fdc7f; }
+.powerset-group.primary {
+  color: #ffd24a;
+}
+.powerset-group.secondary {
+  color: #6fa8ff;
+}
+.powerset-group.epic {
+  color: #c58cff;
+}
+.powerset-group.pool {
+  color: #7fdc7f;
+}
 
 .powerset-item {
   display: flex;
@@ -802,13 +876,23 @@ button.power-bar {
   font-size: 12px;
   border-left: 5px solid;
   color: white;
-  text-shadow: 0 0 2px black, 0 0 2px black;
+  text-shadow:
+    0 0 2px black,
+    0 0 2px black;
 }
 
-.powerset-tag.primary { border-left-color: #f0c020; }
-.powerset-tag.secondary { border-left-color: #3a7be0; }
-.powerset-tag.epic { border-left-color: #a050e0; }
-.powerset-tag.pool { border-left-color: #40b040; }
+.powerset-tag.primary {
+  border-left-color: #f0c020;
+}
+.powerset-tag.secondary {
+  border-left-color: #3a7be0;
+}
+.powerset-tag.epic {
+  border-left-color: #a050e0;
+}
+.powerset-tag.pool {
+  border-left-color: #40b040;
+}
 
 /* Power menus: options grouped under a header in each powerset's style. */
 .power-option {
@@ -828,13 +912,21 @@ button.power-bar {
   padding: 2px 0.5em;
   border-radius: 3px;
   color: white;
-  text-shadow: 0 0 2px black, 0 0 2px black;
+  text-shadow:
+    0 0 2px black,
+    0 0 2px black;
 }
 
 /* Empty sockets fade out after the first. */
-.enhancement-slot.empty.ghost-1 { opacity: 0.5; }
-.enhancement-slot.empty.ghost-2 { opacity: 0.22; }
-.enhancement-slot.empty:hover { opacity: 1; }
+.enhancement-slot.empty.ghost-1 {
+  opacity: 0.5;
+}
+.enhancement-slot.empty.ghost-2 {
+  opacity: 0.22;
+}
+.enhancement-slot.empty:hover {
+  opacity: 1;
+}
 
 /* The power list with the bulk add sidebar to its right, which follows the page as it
    scrolls. */
@@ -941,4 +1033,264 @@ button.power-bar {
 
 .bulk-toggle:hover {
   background: #163066;
+}
+
+/* Page layout: the build on the left, the character overview on the right. Narrow windows
+   (phones, half a screen) put the overview in a sheet opened from a bar along the bottom. */
+.builder-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.builder-main {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.overview {
+  position: sticky;
+  top: 8px;
+  flex: 0 0 19rem;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.overview-bar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .overview {
+    display: none;
+  }
+
+  .builder-layout {
+    padding-bottom: 3rem;
+  }
+
+  .overview-bar {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    color: #e8f4ff;
+    background: #071530;
+    border: none;
+    border-top: 2px solid #3a7be0;
+    cursor: pointer;
+  }
+
+  .overview-bar-more {
+    float: right;
+    color: #ffd84a;
+  }
+
+  .overview-sheet .overview-panel {
+    border: none;
+    max-width: 30rem;
+    margin: 0 auto;
+  }
+}
+
+/* The overview as a sheet up from the bottom (narrow windows). */
+.overview-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85vh;
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  color: #e8f4ff;
+  background: #071530;
+  border: none;
+  border-top: 2px solid #3a7be0;
+  border-radius: 12px 12px 0 0;
+}
+
+.overview-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.overview-sheet-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 20px;
+  color: #e8f4ff;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.overview-panel {
+  box-sizing: border-box;
+  padding: 6px 10px 8px;
+  background: rgba(0, 12, 40, 0.85);
+  border: 2px solid #3a7be0;
+  border-radius: 8px;
+}
+
+.overview-panel section {
+  margin-top: 8px;
+}
+
+.overview-panel h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  color: #ffd84a;
+}
+
+.overview-mode {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.overview-mode button {
+  padding: 1px 8px;
+  font: inherit;
+  color: #e8f4ff;
+  background: #0b2550;
+  border: 1px solid #3a7be0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.overview-mode button.selected {
+  background: #3a7be0;
+  color: #fff;
+}
+
+.overview-fury {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.overview-fury input {
+  flex: 1;
+  accent-color: #e03434;
+}
+
+.overview-fury-value {
+  min-width: 2em;
+  text-align: right;
+  font-family: sans-serif;
+}
+
+.overview-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding: 1px 0;
+  border-bottom: 1px solid rgba(58, 123, 224, 0.25);
+}
+
+.overview-value {
+  text-align: right;
+  font-family: sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-detail {
+  grid-column: 1 / -1;
+  font-family: sans-serif;
+  font-size: 11px;
+  text-align: right;
+  color: #9fb8dc;
+}
+
+.overview-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.overview-table th,
+.overview-table td {
+  padding: 1px 4px;
+  border-bottom: 1px solid rgba(58, 123, 224, 0.25);
+}
+
+.overview-table th {
+  text-align: left;
+  font-weight: normal;
+}
+
+.overview-table thead th {
+  color: #9fb8dc;
+  text-align: right;
+}
+
+.overview-table td {
+  text-align: right;
+  font-family: sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* By type: defense on the left, the type in the middle, resistance on the right. */
+.overview-table.typed th,
+.overview-table.typed thead th {
+  text-align: center;
+}
+
+.overview-table.typed td:first-child,
+.overview-table.typed thead th:first-child {
+  text-align: left;
+}
+
+.overview-table.typed td:last-child,
+.overview-table.typed thead th:last-child {
+  text-align: right;
+}
+
+/* Defense at the soft cap, resistance at the archetype's cap. */
+.overview-table td.capped {
+  color: #7dffa0;
+}
+
+/* Which of typed or positional defense the build relies on: the other is dimmed. */
+.overview-table td.trailing,
+.overview-table:not(.leading):not(.typed) td {
+  opacity: 0.6;
+}
+
+/* Slotting suggestions in a power's panel: each a row of pieces, click to use it. */
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.suggestions-label {
+  color: #9fb8dc;
+}
+
+.suggestion {
+  display: flex;
+  gap: 1px;
+  padding: 2px 4px;
+  background: #0b2550;
+  border: 1px solid #3a7be0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: #163a75;
+}
+
+/* A power's numbers with global buffs too (set bonuses, Fury, Hasten). */
+.picker-stats td.total {
+  color: #ffd84a;
 }

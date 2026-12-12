@@ -3,14 +3,18 @@ import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 import { enhancementId } from "../avro/index.ts";
 import { Hero, Slot } from "../models";
 import { Stat, powerStats } from "../models/stats.ts";
+import type { Totals } from "../models/totals.ts";
+import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { pieceLabel } from "./labels.ts";
-import { withProblems } from "./problems.ts";
+import { slotProblems } from "./problems.ts";
 
 export const MAX_SLOTS = 6;
 
 interface PickerProps {
   hero: Hero;
+  // The build's totals, for what global buffs (set bonuses, Fury, Hasten) add to the power.
+  totals: Totals;
   setHero: any;
   power: Power;
   onClose: () => void;
@@ -117,7 +121,8 @@ function StatTable({ stats }: { stats: Array<Stat> }) {
         <tr>
           <th />
           <th>Base</th>
-          <th>Enhanced</th>
+          <th title="With this power's enhancements">Slotted</th>
+          <th title="With global buffs too: set bonuses, Fury, Hasten and the like">Total</th>
         </tr>
       </thead>
       <tbody>
@@ -126,6 +131,7 @@ function StatTable({ stats }: { stats: Array<Stat> }) {
             <th>{stat.label}</th>
             <td>{stat.base ? stat.format(stat.base) : ""}</td>
             <td className={stat.enhanced !== stat.base ? "changed" : ""}>{stat.format(stat.enhanced)}</td>
+            <td className={stat.total !== stat.enhanced ? "total" : ""}>{stat.format(stat.total)}</td>
           </tr>
         ))}
       </tbody>
@@ -160,7 +166,62 @@ function BonusPanel({ hero, set, slots }: { hero: Hero; set: BoostSet | null; sl
   );
 }
 
-export default function EnhancementPicker({ hero, setHero, power, onClose, sortStat, setSortStat }: PickerProps) {
+// What people most often slot in this power (or powers like it) that this build could take.
+// Clicking one replaces the power's slotting.
+function Suggestions({
+  hero,
+  power,
+  apply,
+}: {
+  hero: Hero;
+  power: Power;
+  apply: (pieces: Array<Enhancement>) => void;
+}) {
+  const suggestions = suggestSlotting(hero, power);
+  if (suggestions.length === 0) {
+    return null;
+  }
+  const describe = ({ pieces, share, fromKind }: Suggestion) => {
+    const counts = new Map<BoostSet, number>();
+    for (const piece of pieces) {
+      const set = hero.rules.setOf.get(piece.name);
+      if (set) {
+        counts.set(set, (counts.get(set) ?? 0) + 1);
+      }
+    }
+    const bonuses = [...counts].flatMap(([set, n]) =>
+      set.bonuses.filter((bonus) => !bonus.piece && bonus.min_boosts <= n).map((bonus) => `  ${bonus.text}`),
+    );
+    return [
+      ...pieces.map((piece) => piece.display_name),
+      ...(bonuses.length ? ["", "Set bonuses:", ...bonuses] : []),
+      "",
+      `${Math.max(1, Math.round(share * 100))}% of ${fromKind ? "powers like this" : `${power.display_name}s`} in real builds. Click to use it instead.`,
+    ].join("\n");
+  };
+  return (
+    <div className="suggestions">
+      <span className="suggestions-label">Quickslot:</span>
+      {suggestions.map((suggestion, i) => (
+        <button className="suggestion" key={i} title={describe(suggestion)} onClick={() => apply(suggestion.pieces)}>
+          {suggestion.pieces.map((piece, j) => (
+            <EnhancementIcon enhancement={piece} size={22} key={j} />
+          ))}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function EnhancementPicker({
+  hero,
+  totals,
+  setHero,
+  power,
+  onClose,
+  sortStat,
+  setSortStat,
+}: PickerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -186,6 +247,15 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
   const remove = (removed: Slot) => {
     setHero({ slots: hero.slots.filter((slot) => slot !== removed).map((slot) => slot.serialize()) });
   };
+  // Swap the power's slotting for a suggested one.
+  const replaceSlotting = (pieces: Array<Enhancement>) => {
+    setHero({
+      slots: [
+        ...hero.slots.filter((slot) => slot.power !== power).map((slot) => slot.serialize()),
+        ...pieces.map((piece) => ({ power: power.name, enhancement: enhancementId(piece.name), boosted: false })),
+      ],
+    });
+  };
   const togglePiece = (piece: Enhancement) => {
     const existing = slots.find((slot) => slot.enhancement === piece);
     if (existing) {
@@ -202,7 +272,10 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
     }
   };
 
-  const sets = rules.boostSets.filter((set) => hasFlag(power.allowed_boostset_cats, set.category));
+  // One row per set: for archetype and winter sets, the version this character slots.
+  const sets = rules.boostSets.filter(
+    (set) => hasFlag(power.allowed_boostset_cats, set.category) && rules.setAt(set, hero.level) === set,
+  );
   const sortStats = [...new Set(sets.flatMap((set) => set.bonuses.flatMap((b) => b.stats.map(([stat]) => stat))))].sort(
     (a, b) => statRank(a) - statRank(b) || a.localeCompare(b),
   );
@@ -265,7 +338,14 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
   });
   const countOf = (enh: Enhancement) => slots.filter((slot) => slot.enhancement === enh).length;
 
-  const stats = hero.archetype ? powerStats(rules, hero.archetype, power, slots) : [];
+  const stats = hero.archetype
+    ? powerStats(rules, hero.archetype, power, slots, {
+        damage: totals.damage,
+        accuracy: totals.accuracy,
+        recharge: totals.recharge,
+        enduranceDiscount: totals.enduranceDiscount,
+      })
+    : [];
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
@@ -286,22 +366,20 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
               if (!slot?.enhancement) {
                 return <span className="picker-socket" key={i} />;
               }
+              const { status, title } = slotProblems(
+                hero,
+                slot,
+                `${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`,
+              );
               return (
-                <button
-                  className={`picker-socket filled ${hero.validation.slots.has(slot) ? "invalid" : ""}`}
-                  key={i}
-                  title={withProblems(
-                    `${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`,
-                    hero.validation.slots.get(slot),
-                  )}
-                  onClick={() => remove(slot)}
-                >
+                <button className={`picker-socket filled ${status}`} key={i} title={title} onClick={() => remove(slot)}>
                   <EnhancementIcon enhancement={slot.enhancement} size={32} />
                   <span className="slot-level">{slot.levelLabel}</span>
                 </button>
               );
             })}
           </div>
+          <Suggestions hero={hero} power={power} apply={replaceSlotting} />
           <div className="picker-summary">
             <StatTable stats={stats.filter((stat) => stat.kind === "primary")} />
             <StatTable stats={stats.filter((stat) => stat.kind === "secondary")} />

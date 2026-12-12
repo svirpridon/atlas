@@ -9,6 +9,9 @@ export interface Stat {
   label: string;
   base: number;
   enhanced: number;
+  // With global buffs too (set bonuses, Fury, Hasten): they add to the power's enhancement
+  // before it multiplies the base, as in the game.
+  total: number;
   format: (value: number) => string;
   // Drawn with a rule above it, setting it apart (total damage, activation time).
   divider?: boolean;
@@ -72,31 +75,60 @@ export const boostTypeNames: Record<string, string> = {
   Taunt: "Taunt",
 };
 
-export function powerStats(rules: Ruleset, archetype: Archetype, power: Power, slots: Array<Slot>): Array<Stat> {
+// Global buffs from the rest of the build, as fractions over the base.
+export interface GlobalBuffs {
+  damage: number;
+  accuracy: number;
+  recharge: number;
+  enduranceDiscount: number;
+}
+
+const NO_BUFFS: GlobalBuffs = { damage: 0, accuracy: 0, recharge: 0, enduranceDiscount: 0 };
+
+export function powerStats(
+  rules: Ruleset,
+  archetype: Archetype,
+  power: Power,
+  slots: Array<Slot>,
+  global: GlobalBuffs = NO_BUFFS,
+): Array<Stat> {
   const e = enhancementTotals(rules, power, slots);
-  const stats: Array<Stat> = [];
+  const stats: Array<Omit<Stat, "total"> & { total?: number }> = [];
+  // The archetype's caps on the whole multiplier (7 is +600% damage).
+  const damageCap = archetype.limits.damage_cap;
+  const rechargeCap = archetype.limits.recharge_cap;
 
   // Primary: accuracy, damage by type, total damage, then other enhanced effects.
   if (hasFlag(power.boosts_allowed, boostTypeFlags.Accuracy)) {
     const base = power.accuracy;
-    stats.push({ kind: "primary", label: "Accuracy", base, enhanced: base * (1 + (e.Accuracy ?? 0)), format: percent });
+    stats.push({
+      kind: "primary",
+      label: "Accuracy",
+      base,
+      enhanced: base * (1 + (e.Accuracy ?? 0)),
+      total: base * (1 + (e.Accuracy ?? 0) + global.accuracy),
+      format: percent,
+    });
   }
   const damage = power.damage.map(([type, table, scale, enhanceable]) => {
     const base = -(archetype.tables[table] ?? 0) * scale;
-    return { type, base, enhanced: enhanceable ? base * (1 + (e.Damage ?? 0)) : base };
+    const enhanced = enhanceable ? base * (1 + (e.Damage ?? 0)) : base;
+    const total = enhanceable ? base * Math.min(1 + (e.Damage ?? 0) + global.damage, damageCap) : base;
+    return { type, base, enhanced, total };
   });
-  const byType = new Map<string, { base: number; enhanced: number }>();
-  for (const { type, base, enhanced } of damage) {
-    const sum = byType.get(type) ?? { base: 0, enhanced: 0 };
-    byType.set(type, { base: sum.base + base, enhanced: sum.enhanced + enhanced });
+  const byType = new Map<string, { base: number; enhanced: number; total: number }>();
+  for (const { type, base, enhanced, total } of damage) {
+    const sum = byType.get(type) ?? { base: 0, enhanced: 0, total: 0 };
+    byType.set(type, { base: sum.base + base, enhanced: sum.enhanced + enhanced, total: sum.total + total });
   }
-  for (const [type, { base, enhanced }] of byType) {
-    stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, format: number(2) });
+  for (const [type, { base, enhanced, total }] of byType) {
+    stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, total, format: number(2) });
   }
   if (byType.size > 1) {
     const base = damage.reduce((acc, d) => acc + d.base, 0);
     const enhanced = damage.reduce((acc, d) => acc + d.enhanced, 0);
-    stats.push({ kind: "primary", label: "Total damage", base, enhanced, format: number(2), divider: true });
+    const total = damage.reduce((acc, d) => acc + d.total, 0);
+    stats.push({ kind: "primary", label: "Total damage", base, enhanced, total, format: number(2), divider: true });
   }
   // Other enhancement types have no base number in atlas yet: show the bonus alone.
   for (const [type, value] of Object.entries(e)) {
@@ -119,6 +151,7 @@ export function powerStats(rules: Ruleset, archetype: Archetype, power: Power, s
       label: "Recharge",
       base,
       enhanced: base / (1 + (e.Recharge ?? 0)),
+      total: base / Math.min(1 + (e.Recharge ?? 0) + global.recharge, rechargeCap),
       format: number(2, "s"),
     });
   }
@@ -129,6 +162,7 @@ export function powerStats(rules: Ruleset, archetype: Archetype, power: Power, s
       label: "Endurance",
       base,
       enhanced: base / (1 + (e.EnduranceDiscount ?? 0)),
+      total: base / (1 + (e.EnduranceDiscount ?? 0) + global.enduranceDiscount),
       format: number(2),
     });
   }
@@ -149,5 +183,6 @@ export function powerStats(rules: Ruleset, archetype: Archetype, power: Power, s
       divider: true,
     });
   }
-  return stats;
+  // Anything global buffs don't change totals the same as slotted.
+  return stats.map((stat) => ({ ...stat, total: stat.total ?? stat.enhanced }));
 }

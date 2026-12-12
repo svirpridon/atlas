@@ -12,10 +12,11 @@ import {
 } from "@dnd-kit/core";
 
 import { Hero, Slot } from "../models";
-import { Power, PowerSet } from "../rules";
+import type { Totals } from "../models/totals.ts";
+import { Power, PowerSet, PowerType } from "../rules";
 import EnhancementPicker, { EnhancementIcon, MAX_SLOTS } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
-import { withProblems } from "./problems.ts";
+import { slotProblems, withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
 
 function renderPower({ item }: { item: Power }) {
@@ -56,13 +57,28 @@ interface PowersType {
 // How many empty sockets a power bar shows after its slots.
 const GHOST_SLOTS = 3;
 
-function Enhancement({ hero, slot, onClick }: { hero: Hero; slot: Slot; onClick: () => void }) {
-  const problems = hero.validation.slots.get(slot);
+// A slotted enhancement: click to edit the power's slotting, right-click to take it out.
+function Enhancement({
+  hero,
+  slot,
+  onClick,
+  onRemove,
+}: {
+  hero: Hero;
+  slot: Slot;
+  onClick: () => void;
+  onRemove: () => void;
+}) {
+  const { status, title } = slotProblems(hero, slot, `${slot.enhancement?.display_name} (${slot.levelLabel})`);
   return (
     <button
-      className={`enhancement-slot ${problems ? "invalid" : ""}`}
-      title={withProblems(`${slot.enhancement?.display_name} (${slot.levelLabel})`, problems)}
+      className={`enhancement-slot ${status}`}
+      title={`${title}\nRight-click to remove`}
       onClick={onClick}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onRemove();
+      }}
     >
       {slot.enhancement && <EnhancementIcon enhancement={slot.enhancement} size={24} />}
     </button>
@@ -85,11 +101,33 @@ function PowerBar({
       className={`power-bar ${problems ? "invalid" : ""}`}
       title={problems ? withProblems(power.display_name, problems) : undefined}
     >
-      <img className="power-icon" src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
-      <span className="power-name">{power.display_name}</span>
+      {/* A toggle's icon turns it on and off (travel powers start off); the name opens the
+          power's details. */}
+      {power.type === PowerType.Toggle ? (
+        <button
+          className={`power-icon power-switch ${hero.isOn(power) ? "on" : "off"}`}
+          title={hero.isOn(power) ? "On: counted in the totals. Click to turn off" : "Off. Click to turn on"}
+          onClick={() => setHero({ toggled: hero.withToggled(power) })}
+        >
+          <img src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
+        </button>
+      ) : (
+        <img className="power-icon" src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
+      )}
+      <button className="power-name" title="Details and enhancements" onClick={onEdit}>
+        {power.display_name}
+      </button>
       <span className="enhancement-container">
         {slots.map((slot, i) => (
-          <Enhancement hero={hero} slot={slot} key={i} onClick={onEdit} />
+          <Enhancement
+            hero={hero}
+            slot={slot}
+            key={i}
+            onClick={onEdit}
+            onRemove={() =>
+              setHero({ slots: hero.slots.filter((other) => other !== slot).map((other) => other.serialize()) })
+            }
+          />
         ))}
         {/* Empty sockets trailing off after the slotted ones, to invite adding more. */}
         {Array.from({ length: Math.min(GHOST_SLOTS, MAX_SLOTS - slots.length) }, (_, i) => (
@@ -255,7 +293,7 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
   );
 }
 
-export default function Powers({ hero, setHero }: PowersType) {
+export default function Powers({ hero, setHero, totals }: PowersType & { totals: Totals }) {
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
   const editingPower = [...hero.powers, ...hero.inherents].find((power) => power.full_name === editing);
@@ -355,6 +393,7 @@ export default function Powers({ hero, setHero }: PowersType) {
           <EnhancementPicker
             key={editingPower.name}
             hero={hero}
+            totals={totals}
             setHero={setHero}
             power={editingPower}
             onClose={() => setEditing(null)}
