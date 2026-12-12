@@ -410,12 +410,20 @@ function archetypes(): string {
 // The level of each power pick: 1, 1, 2, 4, ... 49 (the schedule is 0-based).
 function powerLevels(): string {
   const { schedule } = readJson(`${powersDir}/leveling_schedule.json`);
-  return `const powerLevels = [${schedule.power.map((level: number) => level + 1).join(", ")}];`;
+  const levels = (list: number[]) => `[${list.map((level: number) => level + 1).join(", ")}]`;
+  return [
+    `const powerLevels = ${levels(schedule.power)};`,
+    // The level each added enhancement slot is granted at (67 of them, 3, 3, 5, ... 50, 50, 50).
+    `const slotLevels = ${levels(schedule.assignable_boost)};`,
+    // The level each pool powerset (first, second, ...) and the epic powerset open up at.
+    `const poolLevels = ${levels(schedule.pool_power_set)};`,
+    `const epicLevel = ${schedule.epic_power_set[0] + 1};`,
+  ].join("\n");
 }
 
 function ruleset(): string {
   const { revision } = readJson(`${root}/source.json`);
-  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents);`;
+  return `export const ruleset = new Ruleset("${revision}", archetypes, enhancements, boostSets, strengthTables, diversification, powerLevels, inherents, slotLevels, poolLevels, epicLevel);`;
 }
 
 fs.writeFileSync(

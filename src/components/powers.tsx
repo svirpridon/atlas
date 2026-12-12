@@ -15,6 +15,7 @@ import { Hero, Slot } from "../models";
 import { Power, PowerSet } from "../rules";
 import EnhancementPicker, { EnhancementIcon, MAX_SLOTS } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
+import { withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
 
 function renderPower({ item }: { item: Power }) {
@@ -55,11 +56,12 @@ interface PowersType {
 // How many empty sockets a power bar shows after its slots.
 const GHOST_SLOTS = 3;
 
-function Enhancement({ slot, onClick }: { slot: Slot; onClick: () => void }) {
+function Enhancement({ hero, slot, onClick }: { hero: Hero; slot: Slot; onClick: () => void }) {
+  const problems = hero.validation.slots.get(slot);
   return (
     <button
-      className="enhancement-slot"
-      title={`${slot.enhancement?.display_name} (${slot.levelLabel})`}
+      className={`enhancement-slot ${problems ? "invalid" : ""}`}
+      title={withProblems(`${slot.enhancement?.display_name} (${slot.levelLabel})`, problems)}
       onClick={onClick}
     >
       {slot.enhancement && <EnhancementIcon enhancement={slot.enhancement} size={24} />}
@@ -75,19 +77,19 @@ function PowerBar({
   onEdit,
 }: PowersType & { power: Power; pick: number | null; onEdit: () => void }) {
   const slots = hero.slotsFor(power);
-  // Builds from before picks had levels can hold a power below its level. Inherent powers
-  // (no pick) are always there.
-  const tooEarly = pick !== null && !hero.canPick(power, pick);
+  // What's wrong with the power where it's taken. While dragging, picks preview powers in
+  // other places, which the build's validation doesn't cover.
+  const problems = pick !== null && hero.picks[pick] === power ? hero.validation.picks.get(pick) : undefined;
   return (
     <div
-      className={`power-bar ${tooEarly ? "too-early" : ""}`}
-      title={tooEarly ? `${power.display_name} isn't available until level ${power.available_level + 1}` : undefined}
+      className={`power-bar ${problems ? "invalid" : ""}`}
+      title={problems ? withProblems(power.display_name, problems) : undefined}
     >
       <img className="power-icon" src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
       <span className="power-name">{power.display_name}</span>
       <span className="enhancement-container">
         {slots.map((slot, i) => (
-          <Enhancement slot={slot} key={i} onClick={onEdit} />
+          <Enhancement hero={hero} slot={slot} key={i} onClick={onEdit} />
         ))}
         {/* Empty sockets trailing off after the slotted ones, to invite adding more. */}
         {Array.from({ length: Math.min(GHOST_SLOTS, MAX_SLOTS - slots.length) }, (_, i) => (

@@ -12,8 +12,9 @@ export class PowerSet {
 
   public readonly powers: Map<string, Power>;
 
+  // The set's game name, which requirements use: "Epic.Arctic_Mastery" for Ice Mastery.
   public get tag(): string {
-    return this.full_name;
+    return `${this.full_name.split(".")[0]}.${this.name}`;
   }
 
   public get category(): string {

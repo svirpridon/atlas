@@ -5,6 +5,7 @@ import { Hero, Slot } from "../models";
 import { Stat, powerStats } from "../models/stats.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { pieceLabel } from "./labels.ts";
+import { withProblems } from "./problems.ts";
 
 export const MAX_SLOTS = 6;
 
@@ -287,9 +288,12 @@ export default function EnhancementPicker({ hero, setHero, power, onClose, sortS
               }
               return (
                 <button
-                  className="picker-socket filled"
+                  className={`picker-socket filled ${hero.validation.slots.has(slot) ? "invalid" : ""}`}
                   key={i}
-                  title={`${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`}
+                  title={withProblems(
+                    `${slot.enhancement.display_name} (level ${slot.levelLabel}) — click to remove`,
+                    hero.validation.slots.get(slot),
+                  )}
                   onClick={() => remove(slot)}
                 >
                   <EnhancementIcon enhancement={slot.enhancement} size={32} />

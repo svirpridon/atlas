@@ -267,8 +267,27 @@ button.power-bar {
   text-shadow: none;
 }
 
-.power-bar.too-early {
-  border-color: #d03030;
+/* Build validation: anything the game wouldn't allow gets a thin red outline (with what's
+   wrong in its tooltip). */
+.power-bar.invalid {
+  border-color: #e03434;
+  box-shadow: 0 0 0 1px #e03434;
+}
+
+.enhancement-slot.invalid,
+.picker-socket.invalid {
+  outline: 1.5px solid #ff3b3b;
+  outline-offset: 0;
+}
+
+/* Chips clip anything drawn outside them, so the ring goes inside. */
+.powerset-tag.invalid {
+  outline: 2px solid #ff3b3b;
+  outline-offset: -2px;
+}
+
+.enhancement-slot.invalid {
+  border-radius: 50%;
 }
 
 /* Power rows: icon overlapping a pill bar that holds name, slots and remove. */

@@ -2,6 +2,7 @@ import { Archetype, Enhancement, Power, PowerSet, PrimaryPowerSet, SecondaryPowe
 import { isAvailableForHero } from "../rules/requires.ts";
 import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
+import { Validation, validateBuild } from "./validation.ts";
 
 import type { Build as AvroHero, BuildSlot as AvroSlot } from "../avro/index.ts";
 export type { AvroHero, AvroSlot };
@@ -128,6 +129,13 @@ export class Hero {
       this.inherents = [];
       this.slots = [];
     }
+  }
+
+  // What in the build the game wouldn't allow (see validation.ts), worked out once.
+  private checked?: Validation;
+  public get validation(): Validation {
+    this.checked ??= validateBuild(this);
+    return this.checked;
   }
 
   // The character's level: 50, or with picks left empty, the level before the first of them,

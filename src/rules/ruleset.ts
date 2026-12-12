@@ -21,6 +21,12 @@ export class Ruleset {
     public readonly power_levels: Array<number>,
     // Slottable powers every character has without picking them.
     public readonly inherents: InherentPowerSet,
+    // The level each added enhancement slot is granted at, in order: 3, 3, 5, ... 50, 50, 50.
+    public readonly slot_levels: Array<number>,
+    // The level the first, second, ... pool powerset opens up at: 4, 6, 8, 10.
+    public readonly pool_levels: Array<number>,
+    // The level the epic powerset opens up at.
+    public readonly epic_level: number,
   ) {
     this.archetypes = new Map(_archetypes.map((at) => [at.name, at]));
     this.boosts = new Map(_boosts.map((enh) => [enh.name, enh]));

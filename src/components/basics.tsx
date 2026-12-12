@@ -3,6 +3,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Hero } from "../models";
 import { Archetype, PowerSet } from "../rules";
 import { ComboPopup, ComboTrigger } from "./combo.tsx";
+import { withProblems } from "./problems.ts";
 import { SetIcon, setColor } from "./powersets.tsx";
 
 function ArchetypeIcon({ archetype }: { archetype: Archetype }) {
@@ -13,9 +14,13 @@ function ArchetypeIcon({ archetype }: { archetype: Archetype }) {
 // powerset is drawn with its iconic power's icon and color (see powersets.tsx).
 const categoryOrder = ["Primary", "Secondary", "Epic", "Pool"];
 
-function PowersetTag({ set }: { set: PowerSet }) {
+function PowersetTag({ set, problems }: { set: PowerSet; problems?: Array<string> }) {
   return (
-    <span className={`powerset-tag ${set.category.toLowerCase()}`} style={{ background: setColor(set) }}>
+    <span
+      className={`powerset-tag ${set.category.toLowerCase()} ${problems ? "invalid" : ""}`}
+      style={{ background: setColor(set) }}
+      title={problems ? withProblems(set.display_name, problems) : undefined}
+    >
       <SetIcon set={set} />
       {set.display_name}
     </span>
@@ -90,7 +95,7 @@ function PowersetPicker({ hero, setHero }: BasicsType) {
         <Combobox.Chips className="combo-chips">
           {hero.powersets.map((set) => (
             <Combobox.Chip key={set.name} className="combo-chip" aria-label={set.display_name}>
-              <PowersetTag set={set} />
+              <PowersetTag set={set} problems={hero.validation.powersets.get(set)} />
             </Combobox.Chip>
           ))}
           <Combobox.Input className="combo-input" placeholder={powersetPrompt(hero)} aria-label="Powersets" />
