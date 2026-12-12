@@ -53,6 +53,12 @@ export class Power {
   public get tag(): string {
     return this.full_name;
   }
+
+  // A click whose effect on the character lasts a while (Hasten, Build Up): one the build can
+  // say it uses or not.
+  public get timedBuff(): boolean {
+    return this.type === PowerType.Click && this.self.some(([, , , , duration]) => duration > 0);
+  }
 }
 
 type PowerParams = ConstructorParameters<typeof Power>;

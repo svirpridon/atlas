@@ -345,7 +345,8 @@ button.power-name:hover {
   text-decoration: underline;
 }
 
-/* A toggle's icon switches it on and off; off is dimmed. */
+/* A toggle's icon switches it on and off, a timed buff click's marks it used or not; off is
+   dimmed. */
 .power-switch {
   position: relative;
   padding: 0;
@@ -362,7 +363,7 @@ button.power-name:hover {
 /* A toggle that's on gets the game's power tray marker: a blue streak circling the icon,
    counterclockwise. The streak's ring is about four fifths of its texture, so the texture
    overhangs the icon to put the ring just outside the icon's own rim. */
-.power-switch.on::after {
+.power-switch.toggle.on::after {
   content: "";
   position: absolute;
   inset: -9px;
@@ -379,13 +380,18 @@ button.power-name:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .power-switch.on::after {
+  .power-switch.toggle.on::after {
     animation: none;
   }
 }
 
 .power-switch.off img {
-  opacity: 0.6;
+  opacity: 0.8;
+}
+
+/* An unused click has no tray marker to lose, so it goes grey as well. */
+.power-switch.click.off img {
+  filter: grayscale(0.5);
 }
 
 /* Sans, because Red Circle has no parentheses. */

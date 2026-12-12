@@ -75,7 +75,7 @@ function kindOf(hero: Hero, power: Power): string {
     case PowerType.Auto:
       return "Auto";
     case PowerType.Click:
-      return "Click";
+      return power.timedBuff ? (hero.isOn(power) ? "Click, used" : "Click, not used") : "Click";
     default:
       return "";
   }

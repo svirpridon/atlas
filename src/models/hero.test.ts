@@ -124,10 +124,20 @@ describe("toggles", () => {
     assert.deepEqual(once.withToggled(diffusion), []);
   });
 
-  it("ignore autos and clicks", () => {
+  it("ignore autos and clicks without a lasting buff", () => {
     const loaded = new Hero(ruleset, { ...hero.serialize(), toggled: ["Lunge", "Supersonic_Flow"] });
     assert.equal(loaded.toggled.size, 0);
     assert.equal(loaded.isOn(flow), true);
+  });
+
+  it("count timed buff clicks as used until marked otherwise", () => {
+    const hasten = powerNamed(hero, "Hasten");
+    assert.equal(hasten.timedBuff, true);
+    assert.equal(lunge.timedBuff, false);
+    assert.equal(hero.isOn(hasten), true);
+    const unused = new Hero(ruleset, { ...hero.serialize(), toggled: hero.withToggled(hasten) });
+    assert.equal(unused.isOn(hasten), false);
+    assert.deepEqual(unused.withToggled(hasten), []);
   });
 });
 

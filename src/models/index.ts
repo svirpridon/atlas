@@ -76,6 +76,11 @@ export class Slot {
   }
 }
 
+// Powers the build can switch on and off: toggles, and clicks with a lasting buff.
+export function switchable(power: Power): boolean {
+  return power.type === PowerType.Toggle || power.timedBuff;
+}
+
 export class Hero {
   readonly rules: Ruleset;
   readonly name: string;
@@ -89,7 +94,7 @@ export class Hero {
   readonly inherents: Array<Power>;
   readonly slots: Array<Slot>;
 
-  // Toggles turned the other way from their default (see isOn).
+  // Toggles and timed buff clicks turned the other way from their default (see isOn).
   readonly toggled: Set<Power>;
 
   constructor(rules: Ruleset, { name, archetype, powersets, powers, slots, toggled = [] }: AvroHero) {
@@ -139,7 +144,7 @@ export class Hero {
       this.toggled = new Set(
         toggled.flatMap((symbol) => {
           const power = selectedPowers.get(symbol);
-          return power?.type === PowerType.Toggle ? [power] : [];
+          return power && switchable(power) ? [power] : [];
         }),
       );
     } else {
@@ -248,16 +253,17 @@ export class Hero {
     };
   }
 
-  // Whether a power is running: auto powers always, toggles unless turned off (travel powers
-  // and the like start off), clicks never (their effects are counted separately).
+  // Whether a power counts: auto powers always, toggles unless turned off (travel powers and
+  // the like start off), timed buff clicks (Hasten, Build Up) unless marked unused, other
+  // clicks never.
   public isOn(power: Power): boolean {
     if (power.type === PowerType.Auto) {
       return true;
     }
-    if (power.type !== PowerType.Toggle) {
-      return false;
+    if (power.type === PowerType.Toggle) {
+      return power.default_off === this.toggled.has(power);
     }
-    return power.default_off === this.toggled.has(power);
+    return power.timedBuff && !this.toggled.has(power);
   }
 
   // The toggles turned the other way from their default after switching one.

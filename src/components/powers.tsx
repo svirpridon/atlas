@@ -12,7 +12,7 @@ import {
 } from "@dnd-kit/core";
 
 import type { SetHero } from "../builder.tsx";
-import { Hero, Slot } from "../models";
+import { Hero, Slot, switchable } from "../models";
 import type { Totals } from "../models/totals.ts";
 import { Power, PowerSet, PowerType } from "../rules";
 import EnhancementPicker, { EnhancementIcon, MAX_SLOTS } from "./enhancements.tsx";
@@ -103,6 +103,15 @@ function Enhancement({
   );
 }
 
+function switchTitle(hero: Hero, power: Power): string {
+  if (power.type === PowerType.Toggle) {
+    return hero.isOn(power) ? "On: counted in the totals. Click to turn off" : "Off. Click to turn on";
+  }
+  return hero.isOn(power)
+    ? "Used: its buff is counted in the totals. Click to leave it out"
+    : "Not used: left out of the totals. Click to count it";
+}
+
 function PowerBar({
   hero,
   setHero,
@@ -119,12 +128,13 @@ function PowerBar({
       className={`power-bar ${problems ? "invalid" : ""}`}
       title={problems ? withProblems(power.display_name, problems) : undefined}
     >
-      {/* A toggle's icon turns it on and off (travel powers start off); the name opens the
-          power's details. */}
-      {power.type === PowerType.Toggle ? (
+      {/* A toggle's icon turns it on and off (travel powers start off), a timed buff click's
+          marks it used or not; the name opens the power's details. */}
+      {switchable(power) ? (
         <button
-          className={`power-icon power-switch ${hero.isOn(power) ? "on" : "off"}`}
-          title={hero.isOn(power) ? "On: counted in the totals. Click to turn off" : "Off. Click to turn on"}
+          className={`power-icon power-switch ${power.type === PowerType.Toggle ? "toggle" : "click"} ${hero.isOn(power) ? "on" : "off"}`}
+          title={switchTitle(hero, power)}
+          aria-pressed={hero.isOn(power)}
           onClick={() => setHero({ toggled: hero.withToggled(power) })}
         >
           <img src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />

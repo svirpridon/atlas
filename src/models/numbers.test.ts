@@ -226,6 +226,20 @@ describe("totals", () => {
     );
   });
 
+  it("drop a timed buff click marked unused, perma or averaged", () => {
+    const hasten = powerNamed(hero, "Hasten");
+    const unused = new Hero(ruleset, { ...hero.serialize(), toggled: hero.withToggled(hasten) });
+    for (const mode of ["perma", "average"] as const) {
+      const used = computeTotals(hero, mode);
+      const without = computeTotals(unused, mode);
+      assert.ok(without.recharge < used.recharge);
+      assert.equal(
+        without.sources.get("Recharge")?.some(({ label }) => label === "Hasten"),
+        false,
+      );
+    }
+  });
+
   it("are empty, but numbers, without an archetype", () => {
     const empty = computeTotals(
       new Hero(ruleset, { name: "", archetype: null, powersets: [], powers: [], slots: [] }),

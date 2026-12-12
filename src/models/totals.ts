@@ -96,14 +96,14 @@ export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAUL
       }
     }
 
-    // Powers. Running ones (autos, toggles that are on) count fully; clicks by mode.
+    // Powers. Running ones (autos, toggles that are on) count fully; clicks in use by mode.
     const powers = buildPowers(hero).map((power) => ({
       power,
       enhancement: enhancementTotals(hero.rules, power, hero.slotsFor(power)),
     }));
     const effects = (power: Power, enhancement: Record<string, number>, share: (duration: number) => number) => {
       for (const [stat, table, scale, type, duration] of power.self) {
-        const on = duration > 0 ? share(duration) : hero.isOn(power) ? 1 : 0;
+        const on = !hero.isOn(power) ? 0 : duration > 0 ? share(duration) : power.type === PowerType.Click ? 0 : 1;
         if (!on) {
           continue;
         }
