@@ -2,7 +2,7 @@ import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 
 import { enhancementId } from "../avro/index.ts";
 import { Hero, Slot } from "../models";
-import { Stat, powerStats } from "../models/stats.ts";
+import { GlobalBuffs, Stat, powerStats } from "../models/stats.ts";
 import type { Totals } from "../models/totals.ts";
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
@@ -10,6 +10,16 @@ import { pieceLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
 
 export const MAX_SLOTS = 6;
+
+// The build's buffs that apply to every power, for its numbers' Total column.
+export function globalBuffs(totals: Totals): GlobalBuffs {
+  return {
+    damage: totals.damage,
+    accuracy: totals.accuracy,
+    recharge: totals.recharge,
+    enduranceDiscount: totals.enduranceDiscount,
+  };
+}
 
 interface PickerProps {
   hero: Hero;
@@ -111,8 +121,10 @@ function statRank(stat: string): number {
   return index < 0 ? statOrder.length : index;
 }
 
-function StatTable({ stats }: { stats: Array<Stat> }) {
-  if (stats.length === 0) {
+// A power's numbers: one row per stat, in groups (damage, then timing) under one header.
+export function StatTable({ groups }: { groups: Array<Array<Stat>> }) {
+  const shown = groups.filter((group) => group.length > 0);
+  if (shown.length === 0) {
     return null;
   }
   return (
@@ -125,16 +137,18 @@ function StatTable({ stats }: { stats: Array<Stat> }) {
           <th title="With global buffs too: set bonuses, Fury, Hasten and the like">Total</th>
         </tr>
       </thead>
-      <tbody>
-        {stats.map((stat) => (
-          <tr key={stat.label} className={stat.divider ? "divider" : ""}>
-            <th>{stat.label}</th>
-            <td>{stat.base ? stat.format(stat.base) : ""}</td>
-            <td className={stat.enhanced !== stat.base ? "changed" : ""}>{stat.format(stat.enhanced)}</td>
-            <td className={stat.total !== stat.enhanced ? "total" : ""}>{stat.format(stat.total)}</td>
-          </tr>
-        ))}
-      </tbody>
+      {shown.map((group, i) => (
+        <tbody key={i}>
+          {group.map((stat) => (
+            <tr key={stat.label} className={stat.divider ? "divider" : ""}>
+              <th>{stat.label}</th>
+              <td>{stat.base ? stat.format(stat.base) : ""}</td>
+              <td className={stat.enhanced !== stat.base ? "changed" : ""}>{stat.format(stat.enhanced)}</td>
+              <td className={stat.total !== stat.enhanced ? "total" : ""}>{stat.format(stat.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   );
 }
@@ -338,14 +352,7 @@ export default function EnhancementPicker({
   });
   const countOf = (enh: Enhancement) => slots.filter((slot) => slot.enhancement === enh).length;
 
-  const stats = hero.archetype
-    ? powerStats(rules, hero.archetype, power, slots, {
-        damage: totals.damage,
-        accuracy: totals.accuracy,
-        recharge: totals.recharge,
-        enduranceDiscount: totals.enduranceDiscount,
-      })
-    : [];
+  const stats = hero.archetype ? powerStats(rules, hero.archetype, power, slots, globalBuffs(totals)) : [];
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
@@ -381,8 +388,9 @@ export default function EnhancementPicker({
           </div>
           <Suggestions hero={hero} power={power} apply={replaceSlotting} />
           <div className="picker-summary">
-            <StatTable stats={stats.filter((stat) => stat.kind === "primary")} />
-            <StatTable stats={stats.filter((stat) => stat.kind === "secondary")} />
+            {/* Side by side here, to keep the header short. */}
+            <StatTable groups={[stats.filter((stat) => stat.kind === "primary")]} />
+            <StatTable groups={[stats.filter((stat) => stat.kind === "secondary")]} />
           </div>
         </div>
         <div className="picker-side">

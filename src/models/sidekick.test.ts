@@ -73,6 +73,23 @@ describe("power numbers match CoH Sidekick", () => {
     near(stat("Total damage").enhanced, 117.25);
   });
 
+  it("what a power gives the character, base and slotted", () => {
+    // Sidekick: Ultrasonic Flow +21.36% recovery with an Endurance Modification IO.
+    const flow = powerNamed(hero, "Ultrasonic Flow");
+    const recovery = powerStats(ruleset, hero.archetype!, flow, hero.slotsFor(flow)).find(
+      (each) => each.label === "Recovery",
+    )!;
+    near(recovery.base * 100, 15);
+    near(recovery.enhanced * 100, 21.36);
+    // Sonic Diffusion: 47.14% to Smashing, Lethal and Toxic, in one row.
+    const diffusion = powerNamed(hero, "Sonic Diffusion");
+    const resistance = powerStats(ruleset, hero.archetype!, diffusion, hero.slotsFor(diffusion)).find((each) =>
+      each.label.startsWith("Resistance"),
+    )!;
+    assert.equal(resistance.label, "Resistance (S/L/T)");
+    near(resistance.enhanced * 100, 47.14);
+  });
+
   it("adds global damage to the slotting rather than multiplying it", () => {
     // Sidekick at 0 Fury with +6% from sets: 45.05 × (1 + 1.0136 + 0.06) = 93.4.
     const lunge = powerNamed(hero, "Lunge");

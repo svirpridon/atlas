@@ -8,6 +8,7 @@ import { ruleset } from "./data";
 import Basics from "./components/basics.tsx";
 import Powers from "./components/powers.tsx";
 import Overview, { View } from "./components/overview.tsx";
+import PowerDetail, { useHoveredPower } from "./components/detail.tsx";
 import { ClickMode, DEFAULT_FURY, computeTotals } from "./models/totals.ts";
 
 // Going to want context to pass state without all the silly props stuff
@@ -53,14 +54,19 @@ export default function Builder() {
   const [fury, setFury] = useState(DEFAULT_FURY);
   const totals = useMemo(() => computeTotals(hero, mode, fury), [hero, mode, fury]);
   const view: View = { mode, setMode, fury, setFury };
+  // The power under the pointer, for its details beside the list.
+  const [hovered, setHovered] = useHoveredPower();
 
+  // Wide windows: the character's setup and numbers in a sidebar, the powers beside it, and
+  // hover details in the space left over. Narrow ones stack them (see index.css).
   return (
     <div className="builder-layout">
-      <div className="builder-main">
+      <div className="builder-sidebar">
         <Basics hero={hero} setHero={setHero} />
-        <Powers hero={hero} setHero={setHero} totals={totals} />
+        <Overview hero={hero} totals={totals} view={view} />
       </div>
-      <Overview hero={hero} totals={totals} view={view} />
+      <Powers hero={hero} setHero={setHero} totals={totals} hovered={hovered} onHover={setHovered} />
+      <PowerDetail hero={hero} totals={totals} power={hovered} />
     </div>
   );
 }

@@ -61,7 +61,7 @@ export const boostTypeNames: Record<string, string> = {
   Hold: "Hold",
   Immobilize: "Immobilize",
   Interrupt: "Interrupt",
-  Jump: "Jump",
+  Jump: "Jump speed",
   Knockback: "Knockback",
   Range: "Range",
   Recharge: "Recharge",
@@ -74,6 +74,35 @@ export const boostTypeNames: Record<string, string> = {
   Stun: "Stun",
   Taunt: "Taunt",
 };
+
+const BONUS_LABELS: Record<string, string> = {
+  Accuracy: "Accuracy bonus",
+  Damage: "Damage bonus",
+  Recharge: "Recharge bonus",
+};
+
+const DAMAGE_KINDS = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
+const POSITION_KINDS = ["Melee", "Ranged", "AoE"];
+
+// Which damage types or positions an effect covers, briefly: "All", or damage types by their
+// first letters ("S/L/T") and positions by name.
+function describeKinds(kinds: Array<string>): string {
+  const all = kinds.includes("Melee") ? [...POSITION_KINDS, ...DAMAGE_KINDS] : DAMAGE_KINDS;
+  if (all.every((kind) => kinds.includes(kind))) {
+    return "All";
+  }
+  return kinds.map((kind) => (DAMAGE_KINDS.includes(kind) ? kind[0] : kind)).join("/");
+}
+
+function effectFormat(label: string): (value: number) => string {
+  if (/^(Max HP|Absorb|Max endurance)$/.test(label)) {
+    return (value) => value.toFixed(0);
+  }
+  if (/protection$/.test(label)) {
+    return (value) => `Mag ${Math.abs(value).toFixed(1)}`;
+  }
+  return (value) => `${value >= 0 ? "+" : ""}${(value * 100).toFixed(1)}%`;
+}
 
 // Global buffs from the rest of the build, as fractions over the base.
 export interface GlobalBuffs {
@@ -130,9 +159,35 @@ export function powerStats(
     const total = damage.reduce((acc, d) => acc + d.total, 0);
     stats.push({ kind: "primary", label: "Total damage", base, enhanced, total, format: number(2), divider: true });
   }
+  // What the power does for the character itself (Stamina's recovery, a shield's resistance),
+  // base and slotted, alike effects in one row: "Resistance (Smashing, Lethal, Toxic)".
+  const effects = new Map<string, { label: string; kinds: Array<string>; base: number; enhanced: number }>();
+  const effectTypes = new Set<string>();
+  for (const [stat, table, scale, type] of power.self) {
+    const base = (archetype.tables[table] ?? 0) * scale;
+    const flag = type ? boostTypeFlags[type] : undefined;
+    const boost = flag !== undefined && hasFlag(power.boosts_allowed, flag) ? (e[type] ?? 0) : 0;
+    effectTypes.add(type);
+    const [, family, kind] = stat.match(/^(.*?) \((.*)\)$/) ?? [stat, stat, ""];
+    // Speeds are one stat in the totals; here, which speed. Buffs to stats the power has
+    // rows for (Hasten's recharge) say they're bonuses.
+    const label = family === "Movement speed" ? (boostTypeNames[type] ?? family) : (BONUS_LABELS[family] ?? family);
+    const key = `${label}|${base}|${boost}`;
+    const effect = effects.get(key) ?? { label, kinds: [], base, enhanced: base * (1 + boost) };
+    effects.set(key, { ...effect, kinds: kind ? [...effect.kinds, kind] : effect.kinds });
+  }
+  for (const { label, kinds, base, enhanced } of effects.values()) {
+    stats.push({
+      kind: "primary",
+      label: kinds.length ? `${label} (${describeKinds(kinds)})` : label,
+      base,
+      enhanced,
+      format: effectFormat(label),
+    });
+  }
   // Other enhancement types have no base number in atlas yet: show the bonus alone.
   for (const [type, value] of Object.entries(e)) {
-    if (!shownTypes.has(type) && value > 0) {
+    if (!shownTypes.has(type) && !effectTypes.has(type) && value > 0) {
       stats.push({
         kind: "primary",
         label: boostTypeNames[type] ?? type,

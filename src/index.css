@@ -637,6 +637,8 @@ button.power-name:hover {
   font-weight: normal;
 }
 
+/* A rule between a table's groups (damage, then timing), and above totals. */
+.picker-stats tbody + tbody tr:first-child > *,
 .picker-stats tr.divider > * {
   border-top: 1px solid #3a7be0;
   padding-top: 2px;
@@ -1037,30 +1039,224 @@ button.power-name:hover {
 
 /* Page layout: the build on the left, the character overview on the right. Narrow windows
    (phones, half a screen) put the overview in a sheet opened from a bar along the bottom. */
+/* Wide windows: the character's setup and numbers in a sidebar on the left, the powers
+   beside it, and hover details for powers in whatever room is left on the right. */
 .builder-layout {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 19rem max-content minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
 }
 
-.builder-main {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.overview {
+.builder-sidebar {
   position: sticky;
   top: 8px;
-  flex: 0 0 19rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-height: calc(100vh - 16px);
   overflow-y: auto;
+}
+
+/* In the sidebar, the name and archetype share its width one above the other. */
+.builder-sidebar .basics {
+  margin-bottom: 0;
+}
+
+.builder-sidebar .basics-row {
+  flex-direction: column;
+}
+
+.builder-sidebar .hero-name {
+  flex: none;
+}
+
+/* The powerset prompt takes a line of its own rather than being cut off. */
+.builder-sidebar .combo-chips .combo-input {
+  flex: 1 0 13rem;
 }
 
 .overview-bar {
   display: none;
 }
 
-@media (max-width: 1100px) {
+/* Hover details: only where there's room for them beside the powers. */
+.power-detail-column {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  container-type: inline-size;
+  /* Cards past the list's ends (there to slide in from off screen) don't lengthen the page. */
+  overflow: clip;
+}
+
+.power-detail {
+  position: absolute;
+  left: 12px;
+  width: min(25rem, calc(100% - 16px));
+  pointer-events: none;
+}
+
+@container (max-width: 19rem) {
+  .power-detail {
+    display: none;
+  }
+}
+
+.detail-card {
+  position: relative;
+  padding: 8px 12px 10px;
+  background: rgba(0, 12, 40, 0.92);
+  border: 2px solid #3a7be0;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+/* The notch on the card's left edge, pointing at the power's bar. */
+.detail-pointer {
+  position: absolute;
+  left: -9px;
+  width: 14px;
+  height: 14px;
+  margin-top: -8px;
+  background: rgba(0, 12, 40, 0.92);
+  border-left: 2px solid #3a7be0;
+  border-bottom: 2px solid #3a7be0;
+  transform: rotate(45deg);
+}
+
+/* Moving between powers' details, their cards glide to their new places and sizes (view
+   transitions, named per power in detail.tsx). Only the cards: the rest of the page isn't
+   captured, and stays live and clickable while they move. */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.16s;
+  animation-timing-function: ease-out;
+}
+
+/* The two powers above and below, smaller and dimmer the further they are, like a dock's
+   magnified neighbors. Zoom (not a transform) so each shrinks in the stack's layout too. */
+.detail-stack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.detail-stack.above {
+  bottom: calc(100% + 6px);
+}
+
+.detail-stack.below {
+  top: calc(100% + 6px);
+}
+
+.detail-neighbor {
+  box-sizing: border-box;
+  /* As wide as the hovered power's card (zoom leaves percentages alone), so their columns
+     line up. */
+  width: 100%;
+  zoom: var(--zoom);
+  opacity: var(--fade);
+  /* Its frame unzoomed too, so its contents start where the hovered card's do. */
+  padding: 6px calc(12px / var(--zoom)) 8px;
+  background: rgba(0, 12, 40, 0.85);
+  border: calc(2px / var(--zoom)) solid rgba(58, 123, 224, 0.6);
+  border-radius: 8px;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-header img {
+  flex: none;
+  border-radius: 50%;
+}
+
+.detail-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #ffd84a;
+}
+
+.detail-meta {
+  font-family: sans-serif;
+  font-size: 11px;
+  color: #9ab8dc;
+}
+
+.detail-help {
+  margin: 6px 0;
+  font-family: sans-serif;
+  font-size: 12px;
+  color: #c8dcf4;
+}
+
+/* Every card's table the same shape: the label column, then three equal number columns. */
+.power-detail .picker-stats {
+  width: 100%;
+  table-layout: fixed;
+  margin-top: 4px;
+  font-family: sans-serif;
+  font-size: 12px;
+}
+
+.power-detail .picker-stats th:first-child {
+  width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.power-detail .picker-stats td,
+.power-detail .picker-stats thead th {
+  padding-right: 0;
+}
+
+/* The bar whose details are showing. */
+.power-row.hovered .power-bar {
+  outline: 2px solid #ffd84a;
+  outline-offset: 1px;
+}
+
+/* Narrow windows: setup on top, then the powers; the numbers open from a bar at the bottom. */
+@media (max-width: 960px) {
+  .builder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .builder-sidebar {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .builder-sidebar .basics-row {
+    flex-direction: row;
+  }
+
+  .builder-sidebar .hero-name {
+    flex: 0 0 12rem;
+  }
+
+  .power-detail-column {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
   .overview {
     display: none;
   }
@@ -1240,6 +1436,13 @@ button.power-name:hover {
 .overview-table.typed th,
 .overview-table.typed thead th {
   text-align: center;
+  white-space: nowrap;
+}
+
+/* The three headings share the panel's width on one line. */
+.overview-table.typed thead th {
+  padding: 1px 2px;
+  font-size: 0.8em;
 }
 
 .overview-table.typed td:first-child,

@@ -173,12 +173,11 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
       </section>
 
       <section>
-        <h3>Damage type</h3>
         <table className="overview-table typed">
           <thead>
             <tr>
               <th>Defense</th>
-              <th />
+              <th>Damage type</th>
               <th>Resistance</th>
             </tr>
           </thead>

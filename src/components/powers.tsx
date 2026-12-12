@@ -54,6 +54,13 @@ interface PowersType {
   setHero: any;
 }
 
+// Hovering a power (or focusing it) shows its details beside the list, where there's room;
+// they stay up when the pointer leaves the list, until another power is hovered.
+interface HoverType {
+  hovered: Power | null;
+  onHover: (power: Power | null) => void;
+}
+
 // How many empty sockets a power bar shows after its slots.
 const GHOST_SLOTS = 3;
 
@@ -218,20 +225,31 @@ function PickRow({
   landing,
   blocked,
   onEdit,
-}: PowersType & {
-  pick: number;
-  power: Power | null;
-  landing: boolean;
-  blocked: boolean;
-  onEdit: (power: Power) => void;
-}) {
+  hovered,
+  onHover,
+}: PowersType &
+  HoverType & {
+    pick: number;
+    power: Power | null;
+    landing: boolean;
+    blocked: boolean;
+    onEdit: (power: Power) => void;
+  }) {
   const { setNodeRef: dropRef } = useDroppable({ id: pick, disabled: blocked });
   const { setNodeRef: dragRef, listeners, attributes } = useDraggable({ id: pick, disabled: !hero.picks[pick] });
   return (
     <div className={`pick ${blocked ? "blocked" : ""}`} ref={dropRef}>
       <span className="pick-level">{hero.rules.power_levels[pick]}</span>
       {power ? (
-        <div className={`power-row ${landing ? "landing" : ""}`} ref={dragRef} {...listeners} {...attributes}>
+        <div
+          className={`power-row ${landing ? "landing" : ""} ${hovered === power ? "hovered" : ""}`}
+          ref={dragRef}
+          data-power={power.full_name}
+          onMouseEnter={() => onHover(power)}
+          onFocus={() => onHover(power)}
+          {...listeners}
+          {...attributes}
+        >
           <PowerBar hero={hero} setHero={setHero} power={power} pick={pick} onEdit={() => onEdit(power)} />
         </div>
       ) : (
@@ -293,7 +311,13 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
   );
 }
 
-export default function Powers({ hero, setHero, totals }: PowersType & { totals: Totals }) {
+export default function Powers({
+  hero,
+  setHero,
+  totals,
+  hovered,
+  onHover,
+}: PowersType & HoverType & { totals: Totals }) {
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
   const editingPower = [...hero.powers, ...hero.inherents].find((power) => power.full_name === editing);
@@ -342,7 +366,10 @@ export default function Powers({ hero, setHero, totals }: PowersType & { totals:
         <DndContext
           sensors={sensors}
           collisionDetection={pointerWithin}
-          onDragStart={(event) => setDragging(Number(event.active.id))}
+          onDragStart={(event) => {
+            onHover(null);
+            setDragging(Number(event.active.id));
+          }}
           onDragOver={(event) => setOver(event.over ? Number(event.over.id) : null)}
           onDragEnd={() => {
             if (preview) {
@@ -361,7 +388,12 @@ export default function Powers({ hero, setHero, totals }: PowersType & { totals:
               power={power}
               landing={pick === landing}
               blocked={dragging !== null && pick !== dragging && !hero.movedPicks(dragging, pick)}
-              onEdit={(power) => setEditing(power.full_name)}
+              onEdit={(power) => {
+                onHover(null);
+                setEditing(power.full_name);
+              }}
+              hovered={dragging === null ? hovered : null}
+              onHover={(power) => dragging === null && onHover(power)}
             />
           ))}
           {/* The power under the pointer while dragging. */}
@@ -378,13 +410,21 @@ export default function Powers({ hero, setHero, totals }: PowersType & { totals:
         {hero.inherents.map((power) => (
           <div className="pick" key={power.full_name}>
             <span className="pick-level" />
-            <div className="power-row">
+            <div
+              className={`power-row ${hovered === power ? "hovered" : ""}`}
+              data-power={power.full_name}
+              onMouseEnter={() => onHover(power)}
+              onFocus={() => onHover(power)}
+            >
               <PowerBar
                 hero={hero}
                 setHero={setHero}
                 power={power}
                 pick={null}
-                onEdit={() => setEditing(power.full_name)}
+                onEdit={() => {
+                  onHover(null);
+                  setEditing(power.full_name);
+                }}
               />
             </div>
           </div>
