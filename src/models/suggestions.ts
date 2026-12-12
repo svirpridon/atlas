@@ -3,12 +3,11 @@ import { checkSlotRequires } from "../rules/requires.ts";
 import { enhancementName } from "../avro/index.ts";
 import { favorites } from "../data/favorites.ts";
 import type { Hero } from "./index.ts";
-import { enhancementProblem } from "./validation.ts";
+import { MAX_SLOTS, enhancementProblem } from "./validation.ts";
 
 // Slotting suggestions for a power: what people most often give it (or powers like it), from
 // real builds (see scripts/favorites.ts), keeping only what this build could slot.
 
-const MAX_SLOTS = 6;
 const SHOWN = 4;
 
 export interface Suggestion {

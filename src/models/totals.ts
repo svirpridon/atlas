@@ -1,7 +1,7 @@
-import { Power, PowerType, boostTypeFlags, hasFlag } from "../rules";
+import { Power, PowerType, acceptsBoost } from "../rules";
 import type { Hero } from "./index.ts";
 import { buildPowers } from "./setbonuses.ts";
-import { enhancementTotals } from "./stats.ts";
+import { DAMAGE_TYPES, POSITIONS, enhancementTotals } from "./stats.ts";
 
 // The character's numbers at level 50: what the in-game Combat Attributes window shows, from
 // the powers that are running, their slotting and the set bonuses.
@@ -10,8 +10,7 @@ import { enhancementTotals } from "./stats.ts";
 // share of the time it's up (duration over the time between uses).
 export type ClickMode = "perma" | "average";
 
-export const DAMAGE_TYPES = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
-export const POSITIONS = ["Melee", "Ranged", "AoE"];
+export { DAMAGE_TYPES, POSITIONS };
 
 // One power or set bonus's part of a stat, for showing where a number comes from.
 export interface Source {
@@ -108,8 +107,7 @@ export function computeTotals(hero: Hero, mode: ClickMode, fury: number = DEFAUL
         if (!on) {
           continue;
         }
-        const flag = type ? boostTypeFlags[type] : undefined;
-        const boost = flag !== undefined && hasFlag(power.boosts_allowed, flag) ? (enhancement[type] ?? 0) : 0;
+        const boost = acceptsBoost(power, type) ? (enhancement[type] ?? 0) : 0;
         add(stat, power.display_name, (archetype.tables[table] ?? 0) * scale * (1 + boost) * on);
       }
     };

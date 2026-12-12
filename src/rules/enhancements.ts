@@ -1,9 +1,13 @@
 import { BoostFlag, BoostsetFlag } from "./defs.ts";
+import type { Power } from "./powers.ts";
 
 // Flags are combined with + and can pass 32 bits, so test them without bitwise &.
 export function hasFlag(value: number, flag: number): boolean {
   return Math.floor(value / flag) % 2 === 1;
 }
+
+// Attuned pieces belong to the set of the crafted piece they're named after.
+export const craftedName = (name: string) => name.replace(/^attuned_/, "crafted_");
 
 // One enhancement type a piece improves: [type, strength table, scale].
 // Types are the game's boost type names, e.g. "Damage", "EnduranceDiscount", "Recharge".
@@ -115,6 +119,12 @@ export function diversify(total: number, tiers: Array<[number, number]>): number
     }
   }
   return result;
+}
+
+// Whether a power takes enhancements of a boost type ("Damage", "Recharge", ...).
+export function acceptsBoost(power: Power, type: string): boolean {
+  const flag = boostTypeFlags[type];
+  return flag !== undefined && hasFlag(power.boosts_allowed, flag);
 }
 
 // Game boost type name -> the power's BoostFlag that accepts it.

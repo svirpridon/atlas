@@ -1,4 +1,4 @@
-import { Archetype, Power, Ruleset, StrengthFlag, boostTypeFlags, diversify, hasFlag } from "../rules";
+import { Archetype, Power, Ruleset, StrengthFlag, acceptsBoost, diversify, hasFlag } from "../rules";
 import { Slot } from "./index.ts";
 
 // Base and enhanced numbers for a power, assuming a level 50 character.
@@ -24,8 +24,7 @@ export function enhancementTotals(rules: Ruleset, power: Power, slots: Array<Slo
   for (const slot of slots) {
     const strengths = slot.enhancement?.strengths(rules.strengthTables, slot.level + slot.boost) ?? {};
     for (const [type, value] of Object.entries(strengths)) {
-      const flag = boostTypeFlags[type];
-      if (flag !== undefined && hasFlag(power.boosts_allowed, flag)) {
+      if (acceptsBoost(power, type)) {
         raw[type] = (raw[type] ?? 0) + value;
       }
     }
@@ -46,7 +45,7 @@ const percent = (value: number) => `${Math.round(value * 100)}%`;
 // Boost types shown as rows of their own; everything else is listed as a bonus.
 const shownTypes = new Set(["Damage", "EnduranceDiscount", "Recharge", "Accuracy", "Range"]);
 
-export const boostTypeNames: Record<string, string> = {
+const boostTypeNames: Record<string, string> = {
   Accuracy: "Accuracy",
   Buff_Defense: "Defense",
   Buff_ToHit: "To Hit buff",
@@ -81,17 +80,17 @@ const BONUS_LABELS: Record<string, string> = {
   Recharge: "Recharge bonus",
 };
 
-const DAMAGE_KINDS = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
-const POSITION_KINDS = ["Melee", "Ranged", "AoE"];
+export const DAMAGE_TYPES = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
+export const POSITIONS = ["Melee", "Ranged", "AoE"];
 
 // Which damage types or positions an effect covers, briefly: "All", or damage types by their
 // first letters ("S/L/T") and positions by name.
 function describeKinds(kinds: Array<string>): string {
-  const all = kinds.includes("Melee") ? [...POSITION_KINDS, ...DAMAGE_KINDS] : DAMAGE_KINDS;
+  const all = kinds.includes("Melee") ? [...POSITIONS, ...DAMAGE_TYPES] : DAMAGE_TYPES;
   if (all.every((kind) => kinds.includes(kind))) {
     return "All";
   }
-  return kinds.map((kind) => (DAMAGE_KINDS.includes(kind) ? kind[0] : kind)).join("/");
+  return kinds.map((kind) => (DAMAGE_TYPES.includes(kind) ? kind[0] : kind)).join("/");
 }
 
 function effectFormat(label: string): (value: number) => string {
@@ -128,7 +127,7 @@ export function powerStats(
   const rechargeCap = archetype.limits.recharge_cap;
 
   // Primary: accuracy, damage by type, total damage, then other enhanced effects.
-  if (hasFlag(power.boosts_allowed, boostTypeFlags.Accuracy)) {
+  if (acceptsBoost(power, "Accuracy")) {
     const base = power.accuracy;
     stats.push({
       kind: "primary",
@@ -165,8 +164,7 @@ export function powerStats(
   const effectTypes = new Set<string>();
   for (const [stat, table, scale, type] of power.self) {
     const base = (archetype.tables[table] ?? 0) * scale;
-    const flag = type ? boostTypeFlags[type] : undefined;
-    const boost = flag !== undefined && hasFlag(power.boosts_allowed, flag) ? (e[type] ?? 0) : 0;
+    const boost = acceptsBoost(power, type) ? (e[type] ?? 0) : 0;
     effectTypes.add(type);
     const [, family, kind] = stat.match(/^(.*?) \((.*)\)$/) ?? [stat, stat, ""];
     // Speeds are one stat in the totals; here, which speed. Buffs to stats the power has

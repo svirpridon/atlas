@@ -3,7 +3,7 @@ import * as ohm from "ohm-js";
 import { Power } from "./powers.ts";
 import { Hero } from "../models";
 
-export const requires = ohm.grammar(String.raw`
+const requires = ohm.grammar(String.raw`
   Requires {
     Exp
       = Addition
@@ -64,6 +64,26 @@ export const requires = ohm.grammar(String.raw`
   }
 `);
 
+// Evaluation both kinds of requirement share: logic, comparisons and literals.
+/* eslint-disable @typescript-eslint/no-unused-vars */
+const shared: ohm.ActionDict<any> = {
+  Boolean_and: (left, _, right) => left.evaluate() && right.evaluate(),
+  Boolean_or: (left, _, right) => left.evaluate() || right.evaluate(),
+  Negation_boolean: (_, exp) => !exp.evaluate(),
+  Compare_ge: (left, _, right) => left.evaluate() >= right.evaluate(),
+  Compare_le: (left, _, right) => left.evaluate() <= right.evaluate(),
+  Compare_gt: (left, _, right) => left.evaluate() > right.evaluate(),
+  Compare_eq: (left, _, right) => left.evaluate() === right.evaluate(),
+  Primary_parens: (_left, exp, _right) => exp.evaluate(),
+  string(_open, _text, _close) {
+    return this.sourceString.slice(1, -1);
+  },
+  number(_) {
+    return parseInt(this.sourceString);
+  },
+};
+/* eslint-enable @typescript-eslint/no-unused-vars */
+
 export function isAvailableForHero(hero: Hero) {
   return isAvailableFor(hero.archetype?.name || "", hero.tags, hero.powers);
 }
@@ -75,16 +95,9 @@ export function isAvailableFor(archetype: string, tags: Array<string>, powers: A
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const semantics = requires.createSemantics();
   semantics.addOperation("evaluate", {
+    ...shared,
     Addition_plus: (left, _, right) => left.evaluate() + right.evaluate(),
-    Boolean_and: (left, _, right) => left.evaluate() && right.evaluate(),
-    Boolean_or: (left, _, right) => left.evaluate() || right.evaluate(),
-    Negation_boolean: (_, exp) => !exp.evaluate(),
-    Compare_ge: (left, _, right) => left.evaluate() >= right.evaluate(),
-    Compare_le: (left, _, right) => left.evaluate() <= right.evaluate(),
     Compare_streq: (left, _, right) => left.evaluate() === right.evaluate(),
-    Compare_gt: (left, _, right) => left.evaluate() > right.evaluate(),
-    Compare_eq: (left, _, right) => left.evaluate() === right.evaluate(),
-    Primary_parens: (_left, exp, _right) => exp.evaluate(),
     Call(name, _left, arg, _right) {
       const func: string = name.evaluate();
 
@@ -117,30 +130,19 @@ export function isAvailableFor(archetype: string, tags: Array<string>, powers: A
     // A player's access level is 0 (staff have more).
     CharRef: (_char, _attr) => 0,
     SlottedRef: (_slotted, _name) => 0,
-    string(_open, _text, _close) {
-      return this.sourceString.slice(1, -1);
-    },
     identifier(_, _exp) {
       return this.sourceString;
-    },
-    number(_) {
-      return parseInt(this.sourceString);
     },
   });
   /* eslint-enable @typescript-eslint/no-unused-vars */
 
   return (power: Power): boolean => {
-    if (power.requires) {
-      const matchResult = requires.match(power.requires);
-      if (matchResult.succeeded()) {
-        return semantics(matchResult).evaluate();
-      } else {
-        return false;
-      }
-    } else {
-      // No requirements, can be used
+    // No requirements, can be used
+    if (!power.requires) {
       return true;
     }
+    const matchResult = requires.match(power.requires);
+    return matchResult.succeeded() && semantics(matchResult).evaluate();
   };
 }
 
@@ -191,30 +193,15 @@ export type SlotFailure =
 
 let slotContext: SlotContext = { archetype: "", level: 50, slotted: () => 0 };
 const slotSemantics = requires.createSemantics();
-/* eslint-disable @typescript-eslint/no-unused-vars */
 slotSemantics.addOperation("evaluate", {
-  Boolean_and: (left, _, right) => left.evaluate() && right.evaluate(),
-  Boolean_or: (left, _, right) => left.evaluate() || right.evaluate(),
-  Negation_boolean: (_, exp) => !exp.evaluate(),
-  Compare_ge: (left, _, right) => left.evaluate() >= right.evaluate(),
-  Compare_le: (left, _, right) => left.evaluate() <= right.evaluate(),
-  Compare_gt: (left, _, right) => left.evaluate() > right.evaluate(),
-  Compare_eq: (left, _, right) => left.evaluate() === right.evaluate(),
+  ...shared,
   Compare_streq: (left, _, right) => String(left.evaluate()).toLowerCase() === right.evaluate().toLowerCase(),
-  Primary_parens: (_left, exp, _right) => exp.evaluate(),
   CharRef(_char, attr) {
     const name = attr.sourceString.toLowerCase();
     return name === "arch" ? `class_${slotContext.archetype}` : name === "level" ? slotContext.level : 0;
   },
   SlottedRef: (_slotted, name) => slotContext.slotted(name.sourceString.toLowerCase()),
-  string(_open, _text, _close) {
-    return this.sourceString.slice(1, -1);
-  },
-  number(_) {
-    return parseInt(this.sourceString);
-  },
 });
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 // The parts of "(A) && (B) && (C)" outside any parentheses.
 function conjuncts(expression: string): Array<string> {

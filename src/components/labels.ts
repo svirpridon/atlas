@@ -83,12 +83,12 @@ const words: Record<string, string> = {
   Discount: "disc",
 };
 
+// Words are split at spaces and at the "/" inside a proc's name ("+Regen/+End Discount"),
+// and a sign stays in front of the abbreviation: "+Damage" -> "+dam".
 function abbreviateWords(text: string): string {
   return text
     .replace(/Negative Energy/g, "Negative")
-    .split(" ")
-    .map((word) => words[word] ?? word.toLowerCase())
-    .join(" ");
+    .replace(/([+-]?)([^ /]+)/g, (_, sign, word) => sign + (words[word] ?? word.toLowerCase()));
 }
 
 function abbreviatePart(part: string): string {

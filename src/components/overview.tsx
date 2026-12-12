@@ -16,6 +16,10 @@ const capped = (value: number, cap: number) => (value >= cap - 1e-6 ? `capped ${
 const percent = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 const plus = (value: number) => `${value >= 0 ? "+" : ""}${percent(value)}`;
 
+// The same for damage and recharge, whose caps count the base (7 is +600%).
+const cappedBuff = (value: number, cap: number | undefined) =>
+  cap !== undefined && value >= cap - 1 - 1e-6 ? `capped +${percent(cap - 1, 0)}` : undefined;
+
 // What makes up a stat, for a tooltip: one source per line, biggest first.
 function breakdown(totals: Totals, stats: Array<string>, format: (value: number) => string = percent): string {
   const lines = stats
@@ -101,21 +105,13 @@ function Panel({ hero, totals, view }: { hero: Hero; totals: Totals; view: View 
         <Row
           label="Damage"
           value={plus(totals.damage)}
-          detail={
-            limits && totals.damage >= limits.damage_cap - 1 - 1e-6
-              ? `capped +${percent(limits.damage_cap - 1, 0)}`
-              : undefined
-          }
+          detail={cappedBuff(totals.damage, limits?.damage_cap)}
           title={breakdown(totals, ["Damage"])}
         />
         <Row
           label="Recharge"
           value={plus(totals.recharge)}
-          detail={
-            limits && totals.recharge >= limits.recharge_cap - 1 - 1e-6
-              ? `capped +${percent(limits.recharge_cap - 1, 0)}`
-              : undefined
-          }
+          detail={cappedBuff(totals.recharge, limits?.recharge_cap)}
           title={breakdown(totals, ["Recharge"])}
         />
       </section>

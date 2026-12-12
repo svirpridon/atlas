@@ -1,6 +1,7 @@
 import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 
 import { enhancementId } from "../avro/index.ts";
+import type { SetHero } from "../builder.tsx";
 import { Hero, Slot } from "../models";
 import { GlobalBuffs, Stat, powerStats } from "../models/stats.ts";
 import type { Totals } from "../models/totals.ts";
@@ -25,7 +26,7 @@ interface PickerProps {
   hero: Hero;
   // The build's totals, for what global buffs (set bonuses, Fury, Hasten) add to the power.
   totals: Totals;
-  setHero: any;
+  setHero: SetHero;
   power: Power;
   onClose: () => void;
   // The set bonus stat sets are ranked by ("" keeps the default order). It lives with
@@ -247,16 +248,16 @@ export default function EnhancementPicker({
   const full = slots.length >= MAX_SLOTS;
   const slotted = new Set(slots.map((slot) => slot.enhancement?.name));
 
+  const newSlot = (enhancement: Enhancement) => ({
+    power: power.name,
+    enhancement: enhancementId(enhancement.name),
+    boosted: false,
+  });
   const add = (enhancement: Enhancement) => {
     if (full) {
       return;
     }
-    setHero({
-      slots: [
-        ...hero.slots.map((slot) => slot.serialize()),
-        { power: power.name, enhancement: enhancementId(enhancement.name), boosted: false },
-      ],
-    });
+    setHero({ slots: [...hero.slots.map((slot) => slot.serialize()), newSlot(enhancement)] });
   };
   const remove = (removed: Slot) => {
     setHero({ slots: hero.slots.filter((slot) => slot !== removed).map((slot) => slot.serialize()) });
@@ -266,7 +267,7 @@ export default function EnhancementPicker({
     setHero({
       slots: [
         ...hero.slots.filter((slot) => slot.power !== power).map((slot) => slot.serialize()),
-        ...pieces.map((piece) => ({ power: power.name, enhancement: enhancementId(piece.name), boosted: false })),
+        ...pieces.map(newSlot),
       ],
     });
   };
@@ -309,7 +310,6 @@ export default function EnhancementPicker({
     groups.push({ heading: "No relevant set bonus", sets: irrelevant });
   }
 
-  // Without a hovered set, show the first set that has pieces in this power.
   // Piece columns fit their longest label and share spare width in proportion to it, so
   // the list fills the row without padding "acc/dam" as much as "acc/dam/end/rech".
   const columnWeights = Array.from({ length: 6 }, (_, i) =>
@@ -323,6 +323,7 @@ export default function EnhancementPicker({
   );
   const setColumns = `24px max-content ${columnWeights.map((w) => `minmax(max-content, ${w}fr)`).join(" ")}`;
 
+  // Without a hovered set, show the first set that has pieces in this power.
   const shownSet = hovered ?? sets.find((set) => set.pieceNames.some((name) => slotted.has(name))) ?? null;
 
   const basics = [...rules.boosts.values()]

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { decodeBuild, encodeBuild } from "./avro";
 import { powerSymbol } from "./avro/power.ts";
@@ -21,28 +21,33 @@ import { ClickMode, DEFAULT_FURY, computeTotals } from "./models/totals.ts";
 
 const EMPTY_BUILD: AvroHero = { name: "", archetype: null, powersets: [], powers: [], slots: [] };
 
+// How the components change the build: the fields given replace the hero's, and the result
+// goes in the URL.
+export type SetHero = (updates: Partial<AvroHero>) => void;
+
 export default function Builder() {
   const [hash, setHash] = useState<string>(window.location.hash);
-  window.addEventListener("hashchange", () => setHash(window.location.hash));
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const hero: Hero = useMemo(() => {
     // A link that doesn't decode (mistyped, or cut short by a chat app) opens a new build.
     return new Hero(ruleset, (hash.length > 1 && decodeBuild(hash.substring(1))) || EMPTY_BUILD);
   }, [hash]);
 
-  const setHero = useCallback(
-    (updates: Partial<AvroHero>) => {
-      const merged = { ...hero.serialize(), ...updates };
-      // Builds store powers as avro enum symbols, not raw game names.
-      const updated = {
-        ...merged,
-        powers: merged.powers.map(powerSymbol),
-        slots: merged.slots.map((slot: AvroSlot) => ({ ...slot, power: powerSymbol(slot.power) })),
-      };
-      window.location.href = "#" + encodeBuild(updated);
-    },
-    [hero],
-  );
+  const setHero: SetHero = (updates) => {
+    const merged = { ...hero.serialize(), ...updates };
+    // Builds store powers as avro enum symbols, not raw game names.
+    const updated = {
+      ...merged,
+      powers: merged.powers.map(powerSymbol),
+      slots: merged.slots.map((slot: AvroSlot) => ({ ...slot, power: powerSymbol(slot.power) })),
+    };
+    window.location.href = "#" + encodeBuild(updated);
+  };
 
   useEffect(() => {
     document.title = hero.description;

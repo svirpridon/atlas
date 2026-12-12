@@ -1,4 +1,4 @@
-import { BoostSet, Power, SetBonus } from "../rules";
+import { BoostSet, Power, SetBonus, craftedName } from "../rules";
 import type { Hero, Slot } from "./index.ts";
 
 // The same set bonus counts at most this many times (the rule of five).
@@ -16,8 +16,6 @@ export interface BonusInstance {
   // Within the rule of five: false for the sixth and later copies.
   counted: boolean;
 }
-
-const crafted = (name: string) => name.replace(/^attuned_/, "crafted_");
 
 // The build's powers in the order the rule of five counts them: picks, then inherents.
 export function buildPowers(hero: Hero): Array<Power> {
@@ -47,7 +45,7 @@ export function setBonuses(hero: Hero): Array<BonusInstance> {
           continue;
         }
         if (bonus.piece) {
-          const piece = pieces.find((slot) => crafted(slot.enhancement!.name) === crafted(bonus.piece));
+          const piece = pieces.find((slot) => craftedName(slot.enhancement!.name) === craftedName(bonus.piece));
           if (piece) {
             add({ bonus, set, power, pieces, piece });
           }

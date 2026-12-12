@@ -7,6 +7,7 @@ import {
   PrimaryPowerSet,
   SecondaryPowerSet,
   Ruleset,
+  craftedName,
 } from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
 import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
@@ -87,7 +88,6 @@ export class Hero {
   // Slottable powers the character has without picking them (Fitness, Sprint, Brawl).
   readonly inherents: Array<Power>;
   readonly slots: Array<Slot>;
-  [key: string]: any;
 
   // Toggles turned the other way from their default (see isOn).
   readonly toggled: Set<Power>;
@@ -206,33 +206,25 @@ export class Hero {
     }
   }
 
+  // Powers from the picked powersets, not already taken, with their requirements met.
+  // (Without an archetype there are no powersets, so none.)
+  private get unpickedPowers(): Array<Power> {
+    const isAvailable = isAvailableForHero(this);
+    return this.powersets
+      .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
+      .filter((power: Power) => !this.powers.includes(power) && isAvailable(power));
+  }
+
+  // Unpicked powers with an empty pick they can go in.
   public get availablePowers(): Array<Power> {
-    if (this.archetype instanceof Archetype) {
-      // Should this filter down to what powers can be picked based on what has been picked?
-      // Or should it be left open and just handle it with validations to flag powers that
-      // are not supported by the build?
-      //
-      // Probably it should be the latter, but for now this filters availability.
-      const isAvailable = isAvailableForHero(this);
-      return this.powersets
-        .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
-        .filter((power: Power) => {
-          return !this.powers.includes(power) && isAvailable(power) && this.firstFreePick(power) >= 0;
-        });
-    } else {
-      return [];
-    }
+    return this.unpickedPowers.filter((power: Power) => this.firstFreePick(power) >= 0);
   }
 
   public get description(): string {
     let desc = this.name || "Anonymous";
     if (this.archetype instanceof Archetype) {
       const sets = [this.primary?.display_name, this.secondary?.display_name];
-      desc += " (";
-      if (sets) {
-        desc += sets.join("/") + " ";
-      }
-      desc += `${this.archetype.display_name})`;
+      desc += ` (${sets.join("/")} ${this.archetype.display_name})`;
     }
     return desc;
   }
@@ -296,13 +288,7 @@ export class Hero {
   // The powers that could fill a pick: from the picked powersets, not already taken,
   // with their requirements met, and allowed at that pick.
   public choicesFor(pick: number): Array<Power> {
-    if (!(this.archetype instanceof Archetype)) {
-      return [];
-    }
-    const isAvailable = isAvailableForHero(this);
-    return this.powersets
-      .flatMap((powerset: PowerSet) => [...powerset.powers.values()])
-      .filter((power: Power) => !this.powers.includes(power) && isAvailable(power) && this.canPick(power, pick));
+    return this.unpickedPowers.filter((power: Power) => this.canPick(power, pick));
   }
 
   // The picks after dragging the power at `from` to `to`: the powers in between shift one pick
@@ -344,7 +330,7 @@ export class Hero {
       const name = slot.enhancement?.name ?? "";
       const set = this.rules.setOf.get(name);
       if (set) {
-        return [0, set.display_name, set.pieceNames.indexOf(name.replace(/^attuned_/, "crafted_"))];
+        return [0, set.display_name, set.pieceNames.indexOf(craftedName(name))];
       }
       return [1, slot.enhancement?.display_name ?? "", 0];
     };

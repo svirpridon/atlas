@@ -11,6 +11,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 
+import type { SetHero } from "../builder.tsx";
 import { Hero, Slot } from "../models";
 import type { Totals } from "../models/totals.ts";
 import { Power, PowerSet, PowerType } from "../rules";
@@ -19,11 +20,21 @@ import { ComboPopup } from "./combo.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
 
-function renderPower({ item }: { item: Power }) {
+// A power in a menu or the bulk add list: its icon, name and level.
+function PowerOption({ power }: { power: Power }) {
   return (
     <span className="power-option">
-      <img src={`/atlas/powers/${item.icon}`} width={22} height={22} alt="" />
-      {item.display_name} <span className="power-level">({item.available_level + 1})</span>
+      <img src={`/atlas/powers/${power.icon}`} width={22} height={22} alt="" />
+      {power.display_name} <span className="power-level">({power.available_level + 1})</span>
+    </span>
+  );
+}
+
+// Where a bar without a remove button keeps the button's room, so every bar is one length.
+function RemovePlaceholder() {
+  return (
+    <span className="remove-power-btn" style={{ visibility: "hidden" }}>
+      ×
     </span>
   );
 }
@@ -51,7 +62,7 @@ function PowerGroupLabel({ set }: { set: PowerSet }) {
 
 interface PowersType {
   hero: Hero;
-  setHero: any;
+  setHero: SetHero;
 }
 
 // Hovering a power (or focusing it) shows its details beside the list, where there's room;
@@ -149,9 +160,7 @@ function PowerBar({
         ))}
       </span>
       {pick === null ? (
-        <span className="remove-power-btn" style={{ visibility: "hidden" }}>
-          ×
-        </span>
+        <RemovePlaceholder />
       ) : (
         <button
           className="remove-power-btn"
@@ -182,9 +191,7 @@ function EmptyPick({ hero, setHero, pick }: PowersType & { pick: number }) {
         <span className="power-icon" />
         <span className="power-name">{choices.length ? "Choose a power" : ""}</span>
         <span className="enhancement-container" />
-        <span className="remove-power-btn" style={{ visibility: "hidden" }}>
-          ×
-        </span>
+        <RemovePlaceholder />
       </Combobox.Trigger>
       <ComboPopup empty="No powers match" className="pick-chooser">
         <Combobox.Input
@@ -201,7 +208,7 @@ function EmptyPick({ hero, setHero, pick }: PowersType & { pick: number }) {
               <Combobox.Collection>
                 {(power: Power) => (
                   <Combobox.Item key={power.full_name} value={power} className="combo-item">
-                    {renderPower({ item: power })}
+                    <PowerOption power={power} />
                   </Combobox.Item>
                 )}
               </Combobox.Collection>
@@ -263,16 +270,11 @@ function PickRow({
 // puts it in the first free pick at or above its level; the list stays open for more.
 function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void }) {
   const [filter, setFilter] = useState("");
-  const available = new Set(hero.availablePowers);
   const match = filter.trim().toLowerCase();
-  const groups = hero.powersets
-    .map((set) => ({
-      set,
-      powers: set._powers.filter(
-        (power) => available.has(power) && (!match || power.display_name.toLowerCase().includes(match)),
-      ),
-    }))
-    .filter((group) => group.powers.length > 0);
+  const groups = powerGroups(
+    hero,
+    hero.availablePowers.filter((power) => !match || power.display_name.toLowerCase().includes(match)),
+  );
 
   return (
     <aside className="bulk-add">
@@ -288,10 +290,10 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
-      {groups.map(({ set, powers }) => (
+      {groups.map(({ set, items }) => (
         <div key={set.name} className="bulk-group">
           <PowerGroupLabel set={set} />
-          {powers.map((power) => (
+          {items.map((power) => (
             <button
               key={power.name}
               className="bulk-power"
@@ -302,7 +304,7 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
                 }
               }}
             >
-              {renderPower({ item: power })}
+              <PowerOption power={power} />
             </button>
           ))}
         </div>
@@ -321,6 +323,10 @@ export default function Powers({
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
   const editingPower = [...hero.powers, ...hero.inherents].find((power) => power.full_name === editing);
+  const edit = (power: Power) => {
+    onHover(null);
+    setEditing(power.full_name);
+  };
   const [sortStat, setSortStat] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   // Nothing more can be added once every pick is filled.
@@ -388,10 +394,7 @@ export default function Powers({
               power={power}
               landing={pick === landing}
               blocked={dragging !== null && pick !== dragging && !hero.movedPicks(dragging, pick)}
-              onEdit={(power) => {
-                onHover(null);
-                setEditing(power.full_name);
-              }}
+              onEdit={edit}
               hovered={dragging === null ? hovered : null}
               onHover={(power) => dragging === null && onHover(power)}
             />
@@ -416,16 +419,7 @@ export default function Powers({
               onMouseEnter={() => onHover(power)}
               onFocus={() => onHover(power)}
             >
-              <PowerBar
-                hero={hero}
-                setHero={setHero}
-                power={power}
-                pick={null}
-                onEdit={() => {
-                  onHover(null);
-                  setEditing(power.full_name);
-                }}
-              />
+              <PowerBar hero={hero} setHero={setHero} power={power} pick={null} onEdit={() => edit(power)} />
             </div>
           </div>
         ))}

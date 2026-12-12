@@ -19,9 +19,9 @@ export function setColor(set: PowerSet): string {
   return iconColors[iconicPower(set)?.icon ?? ""] ?? "#888888";
 }
 
-export function SetIcon({ set, size = 18 }: { set: PowerSet; size?: number }) {
+export function SetIcon({ set }: { set: PowerSet }) {
   const power = iconicPower(set);
   return power ? (
-    <img className="powerset-icon" src={`/atlas/powers/${power.icon}`} width={size} height={size} alt="" />
+    <img className="powerset-icon" src={`/atlas/powers/${power.icon}`} width={18} height={18} alt="" />
   ) : null;
 }

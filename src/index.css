@@ -160,7 +160,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 6px;
 }
 
 .basics-row {
@@ -170,6 +169,8 @@ body {
 
 .hero-name {
   flex: 0 0 12rem;
+  box-sizing: border-box;
+  height: 28px;
   font: inherit;
   padding: 0 0.5em;
   border: 1px solid #ccc;
@@ -428,10 +429,6 @@ button.power-name:hover {
   text-align: center;
 }
 
-.enhancement-slot.empty:hover {
-  background: #163066;
-}
-
 .remove-power-btn {
   background: none;
   border: none;
@@ -449,11 +446,6 @@ button.power-name:hover {
 
 .power-row:hover .remove-power-btn {
   opacity: 1;
-}
-
-.hero-name {
-  height: 28px;
-  box-sizing: border-box;
 }
 
 /* Enhancement picker modal */
@@ -765,7 +757,8 @@ button.power-name:hover {
   color: white;
 }
 
-.set-piece.unavailable {
+.set-piece.unavailable,
+.set-piece:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -795,11 +788,6 @@ button.power-name:hover {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 3px;
-}
-
-.set-piece:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .io-grid {
@@ -927,6 +915,7 @@ button.power-name:hover {
   opacity: 0.22;
 }
 .enhancement-slot.empty:hover {
+  background: #163066;
   opacity: 1;
 }
 
@@ -952,6 +941,9 @@ button.power-name:hover {
 }
 
 .bulk-add h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: 2px 0 4px;
   font-size: 15px;
   color: #ffd84a;
@@ -1000,12 +992,6 @@ button.power-name:hover {
   background: #163066;
 }
 
-.bulk-add h3 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .bulk-close {
   background: none;
   border: none;
@@ -1037,8 +1023,6 @@ button.power-name:hover {
   background: #163066;
 }
 
-/* Page layout: the build on the left, the character overview on the right. Narrow windows
-   (phones, half a screen) put the overview in a sheet opened from a bar along the bottom. */
 /* Wide windows: the character's setup and numbers in a sidebar on the left, the powers
    beside it, and hover details for powers in whatever room is left on the right. */
 .builder-layout {
@@ -1059,10 +1043,6 @@ button.power-name:hover {
 }
 
 /* In the sidebar, the name and archetype share its width one above the other. */
-.builder-sidebar .basics {
-  margin-bottom: 0;
-}
-
 .builder-sidebar .basics-row {
   flex-direction: column;
 }
@@ -1254,9 +1234,7 @@ button.power-name:hover {
   .power-detail-column {
     display: none;
   }
-}
 
-@media (max-width: 960px) {
   .overview {
     display: none;
   }

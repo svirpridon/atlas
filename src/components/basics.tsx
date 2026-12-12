@@ -1,5 +1,6 @@
 import { Combobox } from "@base-ui/react/combobox";
 
+import type { SetHero } from "../builder.tsx";
 import { Hero } from "../models";
 import { Archetype, PowerSet } from "../rules";
 import { ComboPopup, ComboTrigger } from "./combo.tsx";
@@ -126,7 +127,7 @@ function PowersetPicker({ hero, setHero }: BasicsType) {
 
 interface BasicsType {
   hero: Hero;
-  setHero: any;
+  setHero: SetHero;
 }
 
 export default function Basics({ hero, setHero }: BasicsType) {

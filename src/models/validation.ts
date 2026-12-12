@@ -1,4 +1,4 @@
-import { BoostSet, EpicPowerSet, SetBonus, PoolPowerSet, Power, PowerSet, hasFlag } from "../rules";
+import { BoostSet, EpicPowerSet, SetBonus, PoolPowerSet, Power, PowerSet, craftedName, hasFlag } from "../rules";
 import { Enhancement } from "../rules/enhancements.ts";
 import { SlotFailure, checkSlotRequires, describeRequires, isAvailableFor } from "../rules/requires.ts";
 import type { Hero, Slot } from "./index.ts";
@@ -19,7 +19,8 @@ export interface Validation {
   slotWarnings: Map<Slot, Array<string>>;
 }
 
-const MAX_SLOTS = 6;
+// The most slots a power can hold.
+export const MAX_SLOTS = 6;
 // Inherent powers are there from level 1.
 const INHERENT_LEVEL = 1;
 
@@ -154,7 +155,7 @@ export function validateBuild(hero: Hero): Validation {
       if (!enhancement) {
         continue;
       }
-      const name = enhancement.name.replace(/^attuned_/, "crafted_");
+      const name = craftedName(enhancement.name);
       if (hero.rules.setOf.has(name)) {
         if (seen.has(name)) {
           flag(result.slots, slot, `${enhancement.display_name} is already slotted in ${power.display_name}`);
@@ -244,7 +245,7 @@ function slotProblems(
         const where = slotted.get(piece)!;
         if (piece === enhancement.name) {
           // A set piece twice in one power is already said.
-          return where === power && hero.rules.setOf.has(piece.replace(/^attuned_/, "crafted_"))
+          return where === power && hero.rules.setOf.has(craftedName(piece))
             ? []
             : [`${enhancement.display_name} is unique, and is already slotted in ${where.display_name}`];
         }

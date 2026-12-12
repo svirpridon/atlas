@@ -3,8 +3,9 @@ import { describe, it } from "node:test";
 
 import { ruleset } from "../data/index.ts";
 import { Hero } from "../models/index.ts";
-import { SPINES_SONIC_FULL, heroFrom, powerNamed } from "../test/builds.ts";
-import { decodeBuild, encodeBuild } from "./index.ts";
+import { SPINES_SONIC, SPINES_SONIC_FULL, heroFrom, powerNamed } from "../test/builds.ts";
+import { Build, decodeBuild, encodeBuild, enhancementId, enhancementName } from "./index.ts";
+import { EMPTY_PICK } from "./power.ts";
 
 describe("build links", () => {
   const hero = heroFrom(SPINES_SONIC_FULL);
@@ -29,5 +30,63 @@ describe("build links", () => {
     const loaded = new Hero(ruleset, decodeBuild(encodeBuild(both.serialize()))!);
     assert.equal(loaded.isOn(sprint), true);
     assert.equal(loaded.isOn(hover), false);
+  });
+});
+
+const roundTrip = (build: Build) => decodeBuild(encodeBuild(build));
+
+describe("link encoding", () => {
+  const hero = heroFrom(SPINES_SONIC);
+
+  it("uses only URL-safe characters", () => {
+    for (const build of [hero.serialize(), { name: "", archetype: null, powersets: [], powers: [], slots: [] }]) {
+      assert.match(encodeBuild(build), /^[az][A-Za-z0-9_-]*$/);
+    }
+  });
+
+  it("round-trips a build with no archetype", () => {
+    const build: Build = { name: "Nobody", archetype: null, powersets: [], powers: [], slots: [], toggled: [] };
+    assert.deepEqual(roundTrip(build), build);
+  });
+
+  it("keeps each slot's boost, past the first byte of flags", () => {
+    const build = hero.serialize();
+    assert.ok(build.slots.length > 16);
+    // An irregular pattern, so a flag landing on the wrong slot shows.
+    const slots = build.slots.map((slot, i) => ({ ...slot, boosted: i % 3 === 0 || i === build.slots.length - 1 }));
+    assert.deepEqual(roundTrip({ ...build, slots })!.slots, slots);
+  });
+
+  it("keeps empty picks in the middle of the build", () => {
+    const build = hero.serialize();
+    const powers = build.powers.with(3, EMPTY_PICK).with(10, EMPTY_PICK);
+    assert.deepEqual(roundTrip({ ...build, powers })!.powers, powers);
+  });
+
+  it("keeps inherent toggles as well as picked ones", () => {
+    const build = { ...hero.serialize(), toggled: ["Sprint", "Quills"] };
+    assert.deepEqual(roundTrip(build)!.toggled!.sort(), ["Quills", "Sprint"]);
+  });
+
+  it("turns anything that isn't a link into null", () => {
+    for (const hash of ["", "q", "qAAAA", "z", "zzzz", "a!!!", "z" + "A".repeat(40)]) {
+      assert.equal(decodeBuild(hash), null, JSON.stringify(hash));
+    }
+  });
+});
+
+describe("enhancement ids", () => {
+  it("give every enhancement an id that names it", () => {
+    for (const name of ruleset.boosts.keys()) {
+      const id = enhancementId(name);
+      assert.ok(id > 0, `${name} has no id`);
+      assert.equal(enhancementName(id), name);
+    }
+  });
+
+  it("store unknown enhancements as empty", () => {
+    assert.equal(enhancementId("not_an_enhancement"), 0);
+    assert.equal(enhancementName(0), "");
+    assert.equal(enhancementName(1e9), "");
   });
 });
