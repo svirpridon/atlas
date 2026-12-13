@@ -1,4 +1,4 @@
-import { Power, PowerType, acceptsBoost } from "../rules";
+import { Power, PowerType, acceptsBoost, foeCount } from "../rules";
 import type { Hero } from "./index.ts";
 import { buildPowers } from "./setbonuses.ts";
 import { DAMAGE_TYPES, POSITIONS, enhancementTotals } from "./stats.ts";
@@ -58,15 +58,18 @@ const SETTLE = 20;
 // A Brute's Fury when nothing says otherwise: a Brute that's fighting, not one at full Fury.
 export const DEFAULT_FURY = 90;
 
-// The foes attacks are rated against: how many levels above the character (before level
-// shifts), and whether it's incarnate content, where Destiny's and Lore's shifts count.
+// The foes the character fights: how many levels above it (before level shifts), whether
+// it's incarnate content, where Destiny's and Lore's shifts count, and how many are around
+// it, for what comes per foe (Consume Psyche's regeneration, Hybrid Melee's resistance).
 export interface Target {
   level: number;
   incarnateContent: boolean;
+  foes: number;
 }
 
-// Level 50 content is mostly fought at +4.
-export const DEFAULT_TARGET: Target = { level: 4, incarnateContent: false };
+// Level 50 content is mostly fought at +4. One foe counts per-foe buffs once, as for a
+// single-target fight.
+export const DEFAULT_TARGET: Target = { level: 4, incarnateContent: false, foes: 1 };
 
 export function computeTotals(
   hero: Hero,
@@ -128,13 +131,15 @@ export function computeTotals(
       enhancement: enhancementTotals(hero.rules, power, hero.slotsFor(power), hero.alphaBoosts),
     }));
     const effects = (power: Power, enhancement: Record<string, number>, share: (duration: number) => number) => {
-      for (const [stat, table, scale, type, duration] of power.self) {
+      for (const effect of power.self) {
+        const [stat, table, scale, type, duration] = effect;
+        const times = foeCount(effect, target.foes);
         const on = !hero.isOn(power) ? 0 : duration > 0 ? share(duration) : power.type === PowerType.Click ? 0 : 1;
         if (!on) {
           continue;
         }
         const boost = acceptsBoost(power, type) ? (enhancement[type] ?? 0) : 0;
-        add(stat, power.display_name, (archetype.tables[table] ?? 0) * scale * (1 + boost) * on);
+        add(stat, power.display_name, (archetype.tables[table] ?? 0) * scale * (1 + boost) * on * times);
       }
     };
     // Running powers first, then clicks: a click's share of uptime needs global recharge,
@@ -221,4 +226,33 @@ export function computeTotals(
     levelShift: hero.levelShift(target.incarnateContent),
     sources,
   };
+}
+
+// A change to the build's defenses or resistances, with equal changes folded together:
+// Gladiator's Armor's +3% to every defense is one change to "All", not eleven.
+export interface TypedChange {
+  stat: "Defense" | "Resistance";
+  kinds: Array<string>;
+  delta: number;
+}
+
+export function typedChanges(before: Totals, after: Totals): Array<TypedChange> {
+  const groups: Array<[TypedChange["stat"], Array<string>, (totals: Totals) => Record<string, number>]> = [
+    ["Defense", [...POSITIONS, ...DAMAGE_TYPES], (totals) => totals.defense],
+    ["Resistance", DAMAGE_TYPES, (totals) => totals.resistance],
+  ];
+  return groups.flatMap(([stat, kinds, values]) => {
+    const byDelta = new Map<string, TypedChange>();
+    for (const kind of kinds) {
+      const delta = (values(after)[kind] ?? 0) - (values(before)[kind] ?? 0);
+      if (Math.abs(delta) < 1e-6) {
+        continue;
+      }
+      const key = delta.toFixed(5);
+      const change = byDelta.get(key) ?? { stat, kinds: [], delta };
+      change.kinds.push(kind);
+      byDelta.set(key, change);
+    }
+    return [...byDelta.values()].sort((a, b) => b.delta - a.delta);
+  });
 }

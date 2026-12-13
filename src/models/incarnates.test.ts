@@ -65,7 +65,8 @@ describe("incarnates", () => {
       incarnates: withCore.withIncarnate(slot("Destiny"), destiny),
     });
     const after = computeTotals(both, "perma");
-    assert.ok(Math.abs(after.resistanceUncapped.Fire - before.resistanceUncapped.Fire - 0.1608) < 1e-9);
+    // 16.08% for the character, and 0.99% for the one foe around it by default.
+    assert.ok(Math.abs(after.resistanceUncapped.Fire - before.resistanceUncapped.Fire - 0.1707) < 1e-9);
     assert.ok(after.regeneration > before.regeneration);
     assert.ok(!after.sources.get("Defense (All)")?.some((source) => source.label === destiny.display_name));
   });
@@ -132,5 +133,16 @@ describe("incarnates", () => {
       .find((power) => power.full_name === "Brute_Defense.Energy_Aura.Overload")!;
     assert.ok(overload.self.length > 0);
     assert.ok(overload.self.every(([stat, , scale]) => stat !== "Recovery" || scale > 0));
+  });
+
+  it("count per-foe effects for each foe around the character, up to the power's limit", () => {
+    const hybrid = slot("Hybrid");
+    const core = hybrid._powers.find((power) => power.display_name === "Melee Core Embodiment")!;
+    const withCore = new Hero(ruleset, { ...hero.serialize(), incarnates: hero.withIncarnate(hybrid, core) });
+    const fire = (foes: number) =>
+      computeTotals(withCore, "perma", undefined, { level: 4, incarnateContent: false, foes }).resistanceUncapped.Fire;
+    const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+    near(fire(10) - fire(0), 0.099);
+    near(fire(20), fire(10));
   });
 });

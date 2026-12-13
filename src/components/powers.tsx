@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import {
   DndContext,
@@ -12,12 +12,14 @@ import {
 } from "@dnd-kit/core";
 
 import type { SetHero } from "../builder.tsx";
-import { Hero, Slot, switchable } from "../models";
+import { AvroSlot, Hero, Slot, switchable } from "../models";
+import { pasteSlots, powerSlots, withPowerSlots, withoutSlots } from "../models/slotting.ts";
 import type { Totals } from "../models/totals.ts";
 import { powerHitChance, targetLabel } from "../models/stats.ts";
 import { Power, PowerSet, PowerType } from "../rules";
 import EnhancementPicker, { EnhancementIcon, globalBuffs } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
+import SlottingCompare from "./compare.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
 
@@ -92,6 +94,24 @@ function HitFlag({ hero, power, totals }: { hero: Hero; power: Power; totals?: T
 interface HoverType {
   hovered: Power | null;
   onHover: (power: Power | null) => void;
+}
+
+// Selecting powers to compare slottings in (shift-click), and what's copied or cut: classes
+// for a power's row, and what a shift-click does.
+interface MarkType {
+  marks: (power: Power) => string;
+  onSelect: (power: Power) => void;
+}
+
+// Shift-click selects a power (or unselects it) instead of whatever the click was on.
+function selectOnShift(power: Power, onSelect: (power: Power) => void) {
+  return (event: MouseEvent) => {
+    if (event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      onSelect(power);
+    }
+  };
 }
 
 // A slotted enhancement: click to edit the power's slotting, right-click to take it out.
@@ -261,8 +281,11 @@ function PickRow({
   onEdit,
   hovered,
   onHover,
+  marks,
+  onSelect,
 }: PowersType &
-  HoverType & {
+  HoverType &
+  MarkType & {
     pick: number;
     power: Power | null;
     landing: boolean;
@@ -276,9 +299,10 @@ function PickRow({
       <span className="pick-level">{hero.rules.power_levels[pick]}</span>
       {power ? (
         <div
-          className={`power-row ${landing ? "landing" : ""} ${hovered === power ? "hovered" : ""}`}
+          className={`power-row ${landing ? "landing" : ""} ${hovered === power ? "hovered" : ""} ${marks(power)}`}
           ref={dragRef}
           data-power={power.full_name}
+          onClickCapture={selectOnShift(power, onSelect)}
           onMouseEnter={() => onHover(power)}
           onFocus={() => onHover(power)}
           {...listeners}
@@ -347,13 +371,26 @@ function BulkAdd({ hero, setHero, onClose }: PowersType & { onClose: () => void 
   );
 }
 
+// What Ctrl-C or Ctrl-X took from a power: its slots as they were, to paste into another.
+// A cut takes them out of the first power when they're pasted, not before.
+interface Clipboard {
+  from: string;
+  slots: Array<AvroSlot>;
+  cut: boolean;
+}
+
+const MAX_COMPARE = 4;
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 export default function Powers({
   hero,
   setHero,
   totals,
+  totalsFor,
   hovered,
   onHover,
-}: PowersType & HoverType & { totals: Totals }) {
+}: PowersType & HoverType & { totals: Totals; totalsFor: (hero: Hero) => Totals }) {
   // The power whose enhancements are being edited, by name.
   const [editing, setEditing] = useState<string | null>(null);
   const editingPower = [...hero.powers, ...hero.inherents].find((power) => power.full_name === editing);
@@ -362,6 +399,125 @@ export default function Powers({
     setEditing(power.full_name);
   };
   const [sortStat, setSortStat] = useState("");
+  const allPowers = [...hero.powers, ...hero.inherents];
+
+  // Powers selected to compare slottings in, by name, and the comparison when it's open.
+  const [selection, setSelection] = useState<Array<string>>([]);
+  const selected = allPowers.filter((power) => selection.includes(power.full_name));
+  // Four columns fit the comparison; more than that isn't a real choice anyone weighs.
+  const select = (power: Power) => {
+    if (selection.includes(power.full_name)) {
+      setSelection(selection.filter((name) => name !== power.full_name));
+    } else if (selection.length >= MAX_COMPARE) {
+      say(`Up to ${MAX_COMPARE} powers can be compared at once`);
+    } else {
+      setSelection([...selection, power.full_name]);
+    }
+  };
+  const [comparing, setComparing] = useState<Array<Power> | null>(null);
+
+  // Copy and paste, and a short note of what it did.
+  const [clipboard, setClipboard] = useState<Clipboard | null>(null);
+  const [notice, setNotice] = useState<{ text: string; at: number } | null>(null);
+  const say = (text: string) => setNotice((current) => ({ text, at: (current?.at ?? 0) + 1 }));
+  useEffect(() => {
+    if (!notice) {
+      return;
+    }
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const copy = (power: Power, cut: boolean) => {
+    const slots = powerSlots(hero.serialize().slots, power);
+    if (slots.length === 0) {
+      say(`${power.display_name} has no enhancements to ${cut ? "cut" : "copy"}`);
+      return;
+    }
+    setClipboard({ from: power.full_name, slots, cut });
+    say(
+      `${cut ? "Cut" : "Copied"} ${plural(slots.length, "enhancement")} from ${power.display_name}. ` +
+        `Ctrl-V over another power to ${cut ? "move" : "paste"} them.`,
+    );
+  };
+
+  // Pasting replaces the power's slotting with the copied pieces it takes.
+  const paste = (power: Power) => {
+    if (!clipboard) {
+      say("Nothing copied yet: Ctrl-C over a power copies its enhancements");
+      return;
+    }
+    const from = allPowers.find((each) => each.full_name === clipboard.from);
+    if (from === power) {
+      return;
+    }
+    const fromName = from?.display_name ?? "the copied power";
+    const { pasted, left } = pasteSlots(hero.rules, clipboard.slots, power);
+    if (pasted.length === 0) {
+      say(`None of ${fromName}'s enhancements go in ${power.display_name}`);
+      return;
+    }
+    const all = hero.serialize().slots;
+    let slots = withPowerSlots(all, power, pasted);
+    // A cut moves what was pasted; what didn't fit stays where it was.
+    if (clipboard.cut && from) {
+      slots = withPowerSlots(slots, from, withoutSlots(powerSlots(slots, from), pasted));
+      setClipboard({ ...clipboard, cut: false });
+    }
+    setHero({ slots });
+    const skipped = left.length
+      ? ` (${plural(left.length, "piece")} ${left.length === 1 ? "doesn't" : "don't"} go in it)`
+      : "";
+    say(
+      `${clipboard.cut ? "Moved" : "Pasted"} ${plural(pasted.length, "enhancement")} from ${fromName} into ${power.display_name}${skipped}`,
+    );
+  };
+
+  // Ctrl-C, Ctrl-X and Ctrl-V act on the power under the pointer (or focused), except while a
+  // window is open, in a text field, or when copying text that's selected. Escape unselects.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) {
+        return;
+      }
+      if (event.key === "Escape" && selection.length > 0) {
+        setSelection([]);
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !["c", "x", "v"].includes(key)) {
+        return;
+      }
+      if (key !== "v" && window.getSelection()?.toString()) {
+        return;
+      }
+      const row =
+        document.querySelector<HTMLElement>(".power-row[data-power]:hover") ??
+        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".power-row[data-power]");
+      const power = allPowers.find((each) => each.full_name === row?.dataset.power);
+      if (!power) {
+        return;
+      }
+      event.preventDefault();
+      if (key === "v") {
+        paste(power);
+      } else {
+        copy(power, key === "x");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const marks = (power: Power) =>
+    [
+      selection.includes(power.full_name) ? "selected" : "",
+      clipboard?.from === power.full_name ? (clipboard.cut ? "cut" : "copied") : "",
+    ].join(" ");
   const [bulkOpen, setBulkOpen] = useState(false);
   // Nothing more can be added once every pick is filled.
   const canAdd = hero.availablePowers.length > 0;
@@ -398,11 +554,30 @@ export default function Powers({
   return (
     <div className="powers-layout">
       <div className="powers" ref={list} style={{ "--name-width": `${nameWidth}px` } as React.CSSProperties}>
-        {hero.archetype && canAdd && !bulkOpen && (
+        {hero.archetype && (
           <div className="powers-toolbar">
-            <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
-              Bulk add powers...
-            </button>
+            {canAdd && !bulkOpen && (
+              <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
+                Bulk add powers...
+              </button>
+            )}
+            {selected.length > 0 ? (
+              <>
+                <button className="bulk-toggle selection-go" onClick={() => setComparing(selected)}>
+                  {selected.length === 1 ? "Pick what to slot..." : "Pick where to slot..."}
+                </button>
+                <span className="powers-hint">
+                  {selected.length === 1
+                    ? "Two slottings, or shift-click more"
+                    : `One slotting in ${plural(selected.length, "power")}`}
+                </span>
+                <button className="bulk-toggle" title="Unselect (Escape)" onClick={() => setSelection([])}>
+                  Clear
+                </button>
+              </>
+            ) : (
+              <span className="powers-hint">Shift-click powers to compare slottings</span>
+            )}
           </div>
         )}
         <DndContext
@@ -432,6 +607,8 @@ export default function Powers({
               landing={pick === landing}
               blocked={dragging !== null && pick !== dragging && !hero.movedPicks(dragging, pick)}
               onEdit={edit}
+              marks={marks}
+              onSelect={select}
               hovered={dragging === null ? hovered : null}
               onHover={(power) => dragging === null && onHover(power)}
             />
@@ -451,8 +628,9 @@ export default function Powers({
           <div className="pick" key={power.full_name}>
             <span className="pick-level" />
             <div
-              className={`power-row ${hovered === power ? "hovered" : ""}`}
+              className={`power-row ${hovered === power ? "hovered" : ""} ${marks(power)}`}
               data-power={power.full_name}
+              onClickCapture={selectOnShift(power, select)}
               onMouseEnter={() => onHover(power)}
               onFocus={() => onHover(power)}
             >
@@ -467,6 +645,26 @@ export default function Powers({
             </div>
           </div>
         ))}
+        {comparing && (
+          <SlottingCompare
+            hero={hero}
+            setHero={setHero}
+            totals={totals}
+            totalsFor={totalsFor}
+            powers={comparing}
+            sortStat={sortStat}
+            setSortStat={setSortStat}
+            onClose={() => {
+              setComparing(null);
+              setSelection([]);
+            }}
+          />
+        )}
+        {notice && (
+          <div className="slot-notice" role="status" key={notice.at}>
+            {notice.text}
+          </div>
+        )}
         {editingPower && (
           <EnhancementPicker
             key={editingPower.name}
@@ -477,6 +675,10 @@ export default function Powers({
             onClose={() => setEditing(null)}
             sortStat={sortStat}
             setSortStat={setSortStat}
+            onCompare={() => {
+              setEditing(null);
+              setComparing([editingPower]);
+            }}
           />
         )}
       </div>

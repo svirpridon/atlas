@@ -254,6 +254,7 @@ function alwaysInPvE(effect: Json): boolean {
 // the caster itself (target is the source), the rest once per foe in range. The caster's own
 // part always happens; the per-foe part needs foes and is left out.
 const onCaster = JSON.stringify(["entref", "target>", "entref", "source>", "eq"]);
+const onOthers = JSON.stringify(["entref", "target>", "entref", "source>", "eq", "!"]);
 
 function seconds(duration: string): number {
   return parseFloat(duration) || 0;
@@ -366,32 +367,56 @@ function powerDamage(effects: Json[]): string[] {
 // stronger ("" when nothing does), and seconds how long a click's effect lasts (0 for a toggle
 // or auto power, while it runs). Effects that only sometimes apply (procs, conditions, formulas)
 // are left out.
+// The most foes a power affects at once: 1 for one target, its cap for an area (10 where
+// the game gives none).
+function targetCap(data: Json): number {
+  if (data.effect_area === "SingleTarget" || data.effect_area === "Touch") {
+    return 1;
+  }
+  return parseInt(data.max_targets_hit) || 10;
+}
+
+// Stacking that lets each foe hit add its own copy of a buff on the caster.
+const perHitStacking = new Set(["Stack", "StackThenIgnore", "RefreshToCount"]);
+
 function selfEffects(data: Json): string[] {
   const selfAffected = (data.targets_affected || []).some((t: string) => t === "Self" || t === "Caster");
+  // Attacks that also buff the caster (Consume Psyche, Energy Drain) apply the buff once for
+  // each foe they hit, unless it replaces itself.
+  const hitsFoes = !selfAffected && (data.targets_affected || []).includes("Foe");
   const allowed: string[] = data.boosts_allowed || [];
   const lasting = data.type === "Click";
   const result: string[] = [];
   // Effects nest: Psionic Shield wraps its resistances in PvE-only and PvP-only children.
   // Crash effects are skipped, children included.
-  const effects: Json[] = [];
-  const collect = (list: Json[]) => {
+  // Each with whether it comes once per foe (Hybrid Melee's per-foe parts).
+  const effects: Array<{ effect: Json; perFoe: boolean }> = [];
+  const collect = (list: Json[], perFoe: boolean) => {
     for (const effect of list || []) {
       // A crash (Overload's -Recovery, Conduit of Pain's -Damage) comes when the buff ends,
       // never alongside it.
       if ((effect.tags || []).includes("Crash")) {
         continue;
       }
-      const casterOnly = JSON.stringify(effect.requires_expression) === onCaster;
-      if (alwaysInPvE(casterOnly ? { ...effect, requires_expression: [], requires_default: "SATISFIED" } : effect)) {
-        effects.push(effect);
-        collect(effect.child_effects);
+      const expression = JSON.stringify(effect.requires_expression);
+      const casterOnly = expression === onCaster;
+      const others = expression === onOthers;
+      const unconditional = { ...effect, requires_expression: [], requires_default: "SATISFIED" };
+      if (alwaysInPvE(casterOnly || others ? unconditional : effect)) {
+        effects.push({ effect, perFoe: perFoe || others });
+        collect(effect.child_effects, perFoe || others);
       }
     }
   };
-  collect(data.effects);
-  for (const effect of effects) {
+  collect(data.effects, false);
+  const cap = targetCap(data);
+  for (const { effect, perFoe } of effects) {
     for (const t of effect.templates || []) {
-      const self = t.target === "Self" || (selfAffected && (t.target === "AnyAffected" || t.target === "SelfAndPets"));
+      // In an effect on everyone but the caster, only what targets the caster is the caster's
+      // (Hybrid Melee's per-foe resistance); the rest is for the others (Grant Cover's defense
+      // for teammates).
+      const self =
+        t.target === "Self" || (!perFoe && selfAffected && (t.target === "AnyAffected" || t.target === "SelfAndPets"));
       // Incarnate powers work through hidden powers they grant while they run (Hybrid's
       // extra regeneration): count what those do too.
       if (self && data.full_name.startsWith("Incarnate.") && t.attribs.includes("Grant_Power")) {
@@ -419,8 +444,11 @@ function selfEffects(data: Json): string[] {
         const resists = t.aspect === "Resistance" && !attrib.endsWith("_Dmg");
         const type = (enhanceable && !resists && boostType(attrib, t.table, allowed)) || "";
         const duration = lasting ? seconds(t.duration) : 0;
+        // The most foes it counts for: 0 when it comes once whatever the foes.
+        const stacks = hitsFoes && t.target === "Self" && perHitStacking.has(t.stack);
+        const foes = perFoe || stacks ? Math.min(cap, t.stack === "RefreshToCount" ? t.stack_limit || cap : cap) : 0;
         result.push(
-          `[${quote(stat)}, "${tableName(t.table)}", ${+(t.scale * (t.magnitude ?? 1) * factor).toFixed(5)}, "${type}", ${duration}]`,
+          `[${quote(stat)}, "${tableName(t.table)}", ${+(t.scale * (t.magnitude ?? 1) * factor).toFixed(5)}, "${type}", ${duration}, ${foes}]`,
         );
       }
     }

@@ -2,9 +2,16 @@ import { PowerType } from "./defs.ts";
 
 export type PowerDamage = [string, string, number, boolean];
 // Something a power does to the character: [stat, archetype table, scale, enhancement type
-// ("" if nothing enhances it), seconds a click's effect lasts (0 while a toggle or auto runs)].
+// ("" if nothing enhances it), seconds a click's effect lasts (0 while a toggle or auto runs),
+// the most foes it comes once for (Consume Psyche's regeneration per foe hit; 0 when it
+// comes once whatever the foes)].
 // Stats are named as set bonuses are: "Defense (Melee)", "Resistance (Fire)", "Recharge", ...
-export type SelfEffect = [string, string, number, string, number];
+export type SelfEffect = [string, string, number, string, number, number];
+
+// How many times an effect counts with `foes` foes around the character.
+export function foeCount([, , , , , cap]: SelfEffect, foes: number): number {
+  return cap ? Math.min(foes, cap) : 1;
+}
 
 export class Power {
   constructor(

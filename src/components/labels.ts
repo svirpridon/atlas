@@ -120,3 +120,41 @@ export function pieceLabel(pieceName: string): string {
   }
   return parts.map(abbreviatePart).join("/");
 }
+
+// An enhancement set's name, shortened where room is tight: "Superior Brute's Fury" ->
+// "S. Brute's Fury".
+export function setName(name: string): string {
+  return name.replace(/^Superior /, "S. ");
+}
+
+// A power's stats and enhancement types, shortened the way players write them:
+// "Resistance (S/L/T)" -> "Res (S/L/T)", "Endurance reduction" -> "EndRdx",
+// "Knockback protection" -> "KB prot". Phrases first, then single words.
+const statWords: Array<[RegExp, string]> = [
+  [/\bendurance reduction\b/i, "EndRdx"],
+  [/\bendurance modification\b/i, "EndMod"],
+  [/\bhit chance\b/i, "Hit"],
+  [/\bto hit\b/i, "ToHit"],
+  [/\bknockback\b/i, "KB"],
+  [/\bresistance\b/gi, "Res"],
+  [/\bdefense\b/gi, "Def"],
+  [/\bdamage\b/gi, "Dmg"],
+  [/\baccuracy\b/gi, "Acc"],
+  [/\brecharge\b/gi, "Rech"],
+  [/\bendurance\b/gi, "End"],
+  [/\bregeneration\b/gi, "Regen"],
+  [/\brecovery\b/gi, "Recov"],
+  [/\bimmobilize\b/gi, "Immob"],
+  [/\bprotection\b/gi, "Prot"],
+  [/\bhealing\b/gi, "Heal"],
+  [/\bactivation\b/gi, "Cast"],
+];
+
+export function statLabel(label: string): string {
+  return statWords.reduce(
+    (text, [pattern, word]) =>
+      // Keep the case of the word's first letter: "Mez resistance" -> "Mez res".
+      text.replace(pattern, (match) => (match[0] === match[0].toLowerCase() ? word.toLowerCase() : word)),
+    label,
+  );
+}

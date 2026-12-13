@@ -1,4 +1,4 @@
-import { Archetype, Power, Ruleset, StrengthFlag, acceptsBoost, diversify, hasFlag } from "../rules";
+import { acceptsBoost, Archetype, diversify, foeCount, hasFlag, Power, Ruleset, StrengthFlag } from "../rules";
 import { Slot } from "./index.ts";
 
 // Base and enhanced numbers for a power, assuming a level 50 character.
@@ -164,7 +164,7 @@ export const POSITIONS = ["Melee", "Ranged", "AoE"];
 
 // Which damage types or positions an effect covers, briefly: "All", or damage types by their
 // first letters ("S/L/T") and positions by name.
-function describeKinds(kinds: Array<string>): string {
+export function describeKinds(kinds: Array<string>): string {
   const all = kinds.includes("Melee") ? [...POSITIONS, ...DAMAGE_TYPES] : DAMAGE_TYPES;
   if (all.every((kind) => kinds.includes(kind))) {
     return "All";
@@ -192,6 +192,8 @@ export interface GlobalBuffs {
   toHit: number;
   targetLevel: number;
   levelShift: number;
+  // Foes around the character, for what comes per foe.
+  foes: number;
 }
 
 const NO_BUFFS: GlobalBuffs = {
@@ -202,6 +204,7 @@ const NO_BUFFS: GlobalBuffs = {
   toHit: 0,
   targetLevel: 0,
   levelShift: 0,
+  foes: 1,
 };
 
 // A player's base chance to hit by how many levels the foe is above them (the purple
@@ -313,9 +316,10 @@ export function powerStats(
   const effectTypes = new Set<string>();
   // A stat can come in parts (Consume Psyche's regeneration, then more per foe): add them.
   const parts = new Map<string, { stat: string; type: string; base: number }>();
-  for (const [stat, table, scale, type] of power.self) {
+  for (const effect of power.self) {
+    const [stat, table, scale, type] = effect;
     const key = `${stat}|${type}`;
-    const base = (parts.get(key)?.base ?? 0) + (archetype.tables[table] ?? 0) * scale;
+    const base = (parts.get(key)?.base ?? 0) + (archetype.tables[table] ?? 0) * scale * foeCount(effect, global.foes);
     parts.set(key, { stat, type, base });
   }
   for (const { stat, type, base } of parts.values()) {

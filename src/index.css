@@ -384,9 +384,10 @@ button.power-name:hover {
   opacity: 0.8;
 }
 
-/* An unused click has no tray marker to lose, so it goes grey as well. */
+/* An unused click has no tray marker to lose, so it goes grey and dimmer as well. */
 .power-switch.click.off img {
-  filter: grayscale(0.5);
+  opacity: 0.6;
+  filter: grayscale(0.75);
 }
 
 /* A power that could miss the target foes: its hit chance after the name. Sans, like the
@@ -534,20 +535,29 @@ button.power-name:hover {
   font: inherit;
 }
 
+/* The power and its slots, then its enhancement levels and numbers beside them, wrapping
+   under when the window is narrow; clear of the help and close buttons. */
 .picker-header {
   position: relative;
   display: flex;
-  gap: 24px;
-  padding: 10px 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 24px;
+  padding: 10px 64px 8px 12px;
   border-bottom: 1px solid #3a7be0;
   background: linear-gradient(to bottom, #12305e, #071530);
 }
 
 .picker-main {
-  flex: 0 0 auto;
+  flex: 0 1 26rem;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.picker-header > .ed-meters {
+  flex: 0 1 18rem;
+  margin-top: 4px;
 }
 
 .picker-title {
@@ -579,28 +589,39 @@ button.power-name:hover {
   color: white;
 }
 
-.picker-summary {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
+/* The catalog: sets, specials and IOs on the left, and on the right the sort and the
+   hovered set's bonuses, staying in view while the lists scroll. */
+.catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 0 16px;
+  align-items: start;
 }
 
-/* The sort menu, then the set bonuses under it, beside the stats and clear of the close
-   button. */
-.picker-side {
-  flex: 1;
-  min-width: 0;
+.catalog-side {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 24px;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+/* Too narrow for the set list and the side column together: the sort and bonuses go above. */
+@media (max-width: 1250px) {
+  .catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-side {
+    position: static;
+    order: -1;
+  }
 }
 
 /* Room for the title and 7 bonuses (the most any set has), so hovering sets with more or
    fewer bonuses doesn't change the header's height or move the list. */
 .bonus-panel {
   line-height: 1.25;
-  min-height: calc(8 * 1.25em);
   font-family: sans-serif;
   /* 15px, not smaller: a browser minimum font size would outgrow the em-based height. */
   font-size: 15px;
@@ -616,10 +637,16 @@ button.power-name:hover {
   margin-bottom: 1px;
 }
 
+/* The side column is narrow: long bonuses wrap, under their count. */
 .bonus {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-side .bonus-count {
+  flex: 0 0 auto;
+  max-width: 7em;
 }
 
 .bonus.active {
@@ -762,6 +789,7 @@ button.power-name:hover {
 
 .picker-socket {
   position: relative;
+  flex: 0 0 auto;
   box-sizing: border-box;
   width: 32px;
   height: 32px;
@@ -1116,12 +1144,17 @@ button.power-name:hover {
 }
 
 /* Above the picks: bulk add, and how many added slots are left. */
+/* The toolbar takes the list's width but never sets it (width 0, stretched by min-width), so
+   its hints wrap instead of widening the column. */
 .powers-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   margin: 0 0 6px calc(1.8em + 6px);
   min-height: 1.8em;
+  width: 0;
+  min-width: calc(100% - 1.8em - 6px);
 }
 
 .bulk-toggle {
@@ -1315,9 +1348,87 @@ button.power-name:hover {
   cursor: pointer;
 }
 
+a.settings-choice {
+  text-decoration: none;
+}
+
 .settings-choice.selected {
   background: #3a7be0;
   color: #fff;
+}
+
+/* The quickstart guide: a new build's whole page, and a dialog from the ? buttons. */
+.quickstart {
+  margin: 8px 0;
+  padding-left: 1.4em;
+  font-family: sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.quickstart li + li,
+.quickstart ol {
+  margin-top: 4px;
+}
+
+.quickstart ol {
+  list-style: lower-alpha;
+  padding-left: 1.4em;
+}
+
+.quickstart a {
+  color: #7fb0ff;
+}
+
+.getting-started {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.getting-started h2 {
+  margin: 4px 0;
+  color: #ffd84a;
+  font-style: italic;
+}
+
+.getting-started .quickstart {
+  align-self: stretch;
+}
+
+.getting-started-go {
+  margin: 8px 0 4px;
+  padding: 4px 16px;
+  font-size: 1.1em;
+}
+
+.help.settings {
+  width: min(40rem, 94vw);
+}
+
+/* A round ?, beside the build's menu button and in the enhancement window's corner. */
+.help-button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font: bold 13px sans-serif;
+  color: #9ab8dc;
+  background: none;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.help-button:hover {
+  color: #fff;
+}
+
+.picker-help-button {
+  position: absolute;
+  top: 8px;
+  right: 40px;
 }
 
 .settings-note {
@@ -1855,4 +1966,284 @@ button.power-name:hover {
 /* A power's numbers with global buffs too (set bonuses, Fury, Hasten). */
 .picker-stats td.total {
   color: #ffd84a;
+}
+
+/* Selecting powers (shift-click) to compare slottings in, and the power copied or cut. */
+.powers {
+  user-select: none;
+}
+
+.power-row.selected .power-bar {
+  border-color: #ffd24a;
+  box-shadow: 0 0 6px #ffd24a;
+}
+
+.power-row.copied .power-bar {
+  outline: 2px dashed #9ae5fc;
+  outline-offset: 1px;
+}
+
+.power-row.cut .power-bar {
+  outline: 2px dashed #f2a33a;
+  outline-offset: 1px;
+}
+
+.power-row.cut .enhancement-slot:not(.empty) {
+  opacity: 0.5;
+}
+
+.powers-hint {
+  color: #7f9cc4;
+  font-family: sans-serif;
+  font-size: 12px;
+}
+
+.selection-go {
+  border-color: #ffd24a !important;
+}
+
+/* What copy and paste did, for a few seconds at the bottom of the window. */
+.slot-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(40rem, 90vw);
+  padding: 6px 14px;
+  border: 1px solid #3a7be0;
+  border-radius: 6px;
+  background: #071530;
+  color: #e8f4ff;
+  font-family: sans-serif;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: notice-fade 4s ease-in forwards;
+}
+
+@keyframes notice-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Comparing slottings: a column per slotting across the top (scrolling sideways when there
+   are many), the catalog for the column being edited below. */
+.compare-header {
+  border-bottom: 1px solid #3a7be0;
+  background: linear-gradient(to bottom, #12305e, #071530);
+}
+
+.compare-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 64px 4px 12px;
+}
+
+.compare-mirror {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #cfe6ff;
+  cursor: pointer;
+}
+
+/* Up to four columns side by side; a narrow window wraps them into rows. */
+.compare-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 8px;
+  padding: 4px 12px 8px;
+  max-height: 52vh;
+  overflow: auto;
+}
+
+.lane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #2a4a7a;
+  border-radius: 8px;
+  background: rgba(0, 12, 40, 0.6);
+}
+
+.lane.active {
+  border-color: #ffd24a;
+  box-shadow: 0 0 6px rgba(255, 210, 74, 0.5);
+}
+
+.lane-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lane-remove {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #9ab8dc;
+  font-family: sans-serif !important;
+  font-size: 18px !important;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lane-remove:hover {
+  color: white;
+}
+
+.lane-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #f5fcff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lane-name {
+  flex: 1;
+  font-size: 1.1em;
+  font-weight: bold;
+  font-style: italic;
+}
+
+.lane-editing {
+  padding: 0 6px;
+  border: 1px solid #3a7be0;
+  border-radius: 8px;
+  color: #9ab8dc;
+  font-size: 0.85em;
+}
+
+.lane.active .lane-editing {
+  border-color: #ffd24a;
+  color: #ffd24a;
+}
+
+/* A column's contents fit its width: meter bars shrink, long stat names wrap. */
+.lane .ed-meters {
+  grid-template-columns: max-content minmax(40px, 1fr) max-content;
+  font-size: 0.8em;
+}
+
+.lane-stats {
+  width: 100%;
+  font-size: 0.95em;
+}
+
+.lane-stats tbody th {
+  white-space: normal;
+}
+
+.lane-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane-subhead {
+  color: #9ab8dc;
+  border-top: 1px solid #2a4a7a;
+  padding-top: 3px;
+}
+
+.lane-changes {
+  font-family: sans-serif;
+  font-size: 12px;
+}
+
+.lane-none {
+  color: #6f86a6;
+  font-style: italic;
+}
+
+.lane-change.better span {
+  color: #6f6;
+}
+
+.lane-change.worse span {
+  color: #f66;
+}
+
+.lane-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.lane-actions button {
+  padding: 1px 4px;
+  font-size: 11px !important;
+  white-space: nowrap;
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+  background: #0a1a3a;
+  color: #cfe6ff;
+  cursor: pointer;
+}
+
+.lane-actions button:hover {
+  background: #163066;
+}
+
+.lane-actions .lane-accept {
+  background: #2f8a2f;
+  border-color: #6f6;
+  color: white;
+}
+
+.lane-actions .lane-accept:hover {
+  background: #39a339;
+}
+
+.compare-editing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 0 12px 6px;
+}
+
+.compare-editing-label {
+  color: #ffd24a;
+}
+
+/* The enhancement window's way into comparing slottings, beside the sockets. */
+.picker-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.picker-compare,
+.compare-add {
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+  background: #0a1a3a;
+  color: #cfe6ff;
+  cursor: pointer;
+}
+
+.picker-compare:hover,
+.compare-add:hover {
+  background: #163066;
 }

@@ -7,7 +7,7 @@ import type { Totals } from "../models/totals.ts";
 import { BoostSet, Power, PowerType } from "../rules";
 import type { BonusInstance } from "../models/setbonuses.ts";
 import { StatTable, bonusSummary, globalBuffs } from "./enhancements.tsx";
-import { pieceLabel } from "./labels.ts";
+import { pieceLabel, setName } from "./labels.ts";
 
 // Hover details for a power, in the space right of the power list on a wide window: the
 // power's numbers in a card that points at its bar, with the powers above and below it
@@ -117,8 +117,8 @@ function SetBonuses({ hero, power }: { hero: Hero; power: Power }) {
       <h4>Set bonuses</h4>
       {[...bySet].map(([set, instances]) => (
         <div key={set.name}>
-          <div className="bonus-title">
-            {set.display_name} <small>({instances[0].pieces.length} slotted)</small>
+          <div className="bonus-title" title={set.display_name}>
+            {setName(set.display_name)} <small>({instances[0].pieces.length} slotted)</small>
           </div>
           {instances.map((instance) => (
             <div

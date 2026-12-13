@@ -5,6 +5,7 @@ import { Hero } from "../models";
 import { ClickMode, Target, Totals } from "../models/totals.ts";
 import { ArchetypeIcon, ArchetypePicker, PowersetPicker } from "./basics.tsx";
 import { PopupContainer } from "./combo.tsx";
+import { HelpButton, QuickstartGuide } from "./help.tsx";
 import { withProblems } from "./problems.ts";
 import { SetIcon } from "./powersets.tsx";
 
@@ -27,6 +28,8 @@ interface SettingsProps {
 
 // The purple patch runs to +7; past that nothing hits.
 const MAX_TARGET = 7;
+// The biggest area powers' target cap (Eclipse, Thunder Strike); most stop at 10.
+const MAX_FOES = 16;
 
 function ClickBuffs({ view: { mode, setMode } }: { view: View }) {
   return (
@@ -59,7 +62,7 @@ function Foes({ hero, totals, view: { target, setTarget } }: { hero: Hero; total
   return (
     <>
       <label className="settings-row" title="How many levels above you the foes are that hit chances are rated against">
-        <span className="settings-label">Foes</span>
+        <span className="settings-label">Foes level</span>
         <input
           type="range"
           min={0}
@@ -74,6 +77,20 @@ function Foes({ hero, totals, view: { target, setTarget } }: { hero: Hero; total
           Level shift +{totals.levelShift}: fought as +{Math.max(0, target.level - totals.levelShift)}
         </div>
       )}
+      <label
+        className="settings-row"
+        title="For what comes once per foe: Consume Psyche's regeneration, Energy Drain's defense, Hybrid Melee's resistance"
+      >
+        <span className="settings-label">Foes around</span>
+        <input
+          type="range"
+          min={0}
+          max={MAX_FOES}
+          value={target.foes}
+          onChange={(event) => setTarget({ ...target, foes: Number(event.target.value) })}
+        />
+        <span className="settings-value">{target.foes}</span>
+      </label>
       {shiftsInTrials && (
         <label
           className="settings-row"
@@ -89,6 +106,18 @@ function Foes({ hero, totals, view: { target, setTarget } }: { hero: Hero; total
         </label>
       )}
     </>
+  );
+}
+
+// A new, empty build: a plain link to the builder without a build in it, so it can open in
+// a new tab as well. Back returns to this build.
+function NewBuild() {
+  return (
+    <div className="settings-row">
+      <a className="settings-choice" href={window.location.pathname} title="Start over with an empty build">
+        Reset build
+      </a>
+    </div>
   );
 }
 
@@ -111,7 +140,7 @@ function Fury({ view: { fury, setFury } }: { view: View }) {
 
 // Everything about the build that isn't its powers and slotting (name, archetype,
 // powersets), and the ways of looking at it (click buffs, foes, Fury).
-function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
+export function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -153,24 +182,23 @@ function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps 
             {!!hero.archetype.limits.fury_damage && <Fury view={view} />}
           </section>
         )}
+        {hero.archetype && (
+          <section>
+            <NewBuild />
+          </section>
+        )}
       </PopupContainer.Provider>
     </dialog>
   );
 }
 
 // The build at a glance at the top of the sidebar: its archetype and powersets as icons on
-// one line (the name is in the page title). It and the button open the settings.
-export default function BuildSummary({
-  hero,
-  setHero,
-  totals,
-  view,
-  open,
-  setOpen,
-}: SettingsProps & { open: boolean; setOpen: (open: boolean) => void }) {
+// one line (the name is in the page title). It and the menu button open the settings; the ?
+// opens the quickstart guide.
+export default function BuildSummary({ hero, onOpen }: { hero: Hero; onOpen: () => void }) {
   return (
     <div className="build-summary">
-      <button className="build-summary-main" title="Build settings" onClick={() => setOpen(true)}>
+      <button className="build-summary-main" title="Build settings" onClick={onOpen}>
         <span className="build-summary-sets">
           {hero.archetype ? (
             <>
@@ -192,19 +220,14 @@ export default function BuildSummary({
           )}
         </span>
       </button>
-      <button
-        className="build-summary-menu"
-        title="Build settings"
-        aria-label="Build settings"
-        onClick={() => setOpen(true)}
-      >
+      <HelpButton title="Quickstart guide">
+        <QuickstartGuide />
+      </HelpButton>
+      <button className="build-summary-menu" title="Build settings" aria-label="Build settings" onClick={onOpen}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
           <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
-      {open && (
-        <SettingsDialog hero={hero} setHero={setHero} totals={totals} view={view} onClose={() => setOpen(false)} />
-      )}
     </div>
   );
 }

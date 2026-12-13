@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { decodeBuild, encodeBuild } from "./avro";
 import { powerSymbol } from "./avro/power.ts";
 import { AvroHero, AvroSlot, Hero } from "./models";
 import { ruleset } from "./data";
 
-import BuildSummary, { View } from "./components/settings.tsx";
+import BuildSummary, { SettingsDialog, View } from "./components/settings.tsx";
 import Incarnates from "./components/incarnates.tsx";
 import Powers from "./components/powers.tsx";
 import Overview from "./components/overview.tsx";
+import GettingStarted from "./components/help.tsx";
 import PowerDetail, { useHoveredPower } from "./components/detail.tsx";
 import { ClickMode, DEFAULT_FURY, DEFAULT_TARGET, Target, computeTotals } from "./models/totals.ts";
 
@@ -60,10 +61,10 @@ export default function Builder() {
   const [mode, setMode] = useState<ClickMode>("perma");
   const [fury, setFury] = useState(DEFAULT_FURY);
   const [target, setTarget] = useState<Target>(DEFAULT_TARGET);
-  const totals = useMemo(() => computeTotals(hero, mode, fury, target), [hero, mode, fury, target]);
+  const totalsFor = useCallback((other: Hero) => computeTotals(other, mode, fury, target), [mode, fury, target]);
+  const totals = useMemo(() => totalsFor(hero), [hero, totalsFor]);
   const view: View = { mode, setMode, fury, setFury, target, setTarget };
-  // A new build starts with its settings open, to pick an archetype and powersets.
-  const [settingsOpen, setSettingsOpen] = useState(() => !hero.archetype);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // The power under the pointer, for its details beside the list.
   const [hovered, setHovered] = useHoveredPower();
 
@@ -72,20 +73,36 @@ export default function Builder() {
   return (
     <div className="builder-layout">
       {unreadable && <UnreadableLink />}
-      <div className="builder-sidebar">
-        <BuildSummary
+      {settingsOpen && (
+        <SettingsDialog
           hero={hero}
           setHero={setHero}
           totals={totals}
           view={view}
-          open={settingsOpen}
-          setOpen={setSettingsOpen}
+          onClose={() => setSettingsOpen(false)}
         />
-        <Incarnates hero={hero} setHero={setHero} />
-        <Overview hero={hero} totals={totals} />
-      </div>
-      <Powers hero={hero} setHero={setHero} totals={totals} hovered={hovered} onHover={setHovered} />
-      <PowerDetail hero={hero} totals={totals} power={hovered} />
+      )}
+      {hero.archetype ? (
+        <>
+          <div className="builder-sidebar">
+            <BuildSummary hero={hero} onOpen={() => setSettingsOpen(true)} />
+            <Incarnates hero={hero} setHero={setHero} />
+            <Overview hero={hero} totals={totals} />
+          </div>
+          <Powers
+            hero={hero}
+            setHero={setHero}
+            totals={totals}
+            totalsFor={totalsFor}
+            hovered={hovered}
+            onHover={setHovered}
+          />
+          <PowerDetail hero={hero} totals={totals} power={hovered} />
+        </>
+      ) : (
+        // A new build: the quickstart guide, and the way in.
+        <GettingStarted onOpen={() => setSettingsOpen(true)} />
+      )}
     </div>
   );
 }
