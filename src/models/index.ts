@@ -11,7 +11,7 @@ import {
   craftedName,
 } from "../rules";
 import { isAvailableForHero } from "../rules/requires.ts";
-import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
+import { EMPTY_PICK, bySymbol, symbolOf } from "../avro/power.ts";
 import { enhancementId, enhancementName } from "../avro/index.ts";
 import { MAX_SLOTS, Validation, validateBuild } from "./validation.ts";
 import { BonusInstance, setBonuses } from "./setbonuses.ts";
@@ -70,7 +70,7 @@ export class Slot {
 
   public serialize(): AvroSlot {
     return {
-      power: powerSymbol(this.power.name),
+      power: symbolOf(this.power),
       enhancement: this.enhancement ? enhancementId(this.enhancement.name) : 0,
       boosted: this.boosted,
     };
@@ -90,7 +90,7 @@ export function switchable(power: Power): boolean {
 // How a power the build turned the other way from its default is stored: incarnates by full
 // name, other powers by symbol.
 function toggledName(power: Power): string {
-  return isIncarnate(power) ? power.full_name : powerSymbol(power.name);
+  return isIncarnate(power) ? power.full_name : symbolOf(power);
 }
 
 export class Hero {
@@ -137,7 +137,7 @@ export class Hero {
       );
       // This maintains the power selection order from the build
       const allPowers = this.powersets.flatMap((powerset: PowerSet) => [...powerset.powers.values()]);
-      const availablePowers = new Map<string, Power>(allPowers.map((power: Power) => [powerSymbol(power.name), power]));
+      const availablePowers = bySymbol(allPowers);
       // A build lists its picks in level order. Powers the current data doesn't have
       // (removed from the game) leave their pick empty; picks past the last level are dropped.
       // Granted powers someone managed to pick in an older version of the builder are dropped too.
@@ -157,9 +157,7 @@ export class Hero {
         }
       }
       this.inherents = rules.inherents._powers;
-      const selectedPowers = new Map<string, Power>(
-        [...this.powers, ...this.inherents].map((power: Power) => [powerSymbol(power.name), power]),
-      );
+      const selectedPowers = bySymbol([...this.powers, ...this.inherents]);
       const level = this.level;
       this.slots = slots
         .filter((data: AvroSlot) => selectedPowers.has(data.power))
@@ -380,7 +378,7 @@ export class Hero {
   // The picks as stored in a build: power symbols, with empty picks marked and trailing
   // empty picks left off.
   public pickNames(picks: Array<Power | null> = this.picks): Array<string> {
-    const names = picks.map((power) => (power ? powerSymbol(power.name) : EMPTY_PICK));
+    const names = picks.map((power) => (power ? symbolOf(power) : EMPTY_PICK));
     while (names.at(-1) === EMPTY_PICK) {
       names.pop();
     }

@@ -108,3 +108,42 @@ describe("enhancement ids", () => {
     assert.equal(enhancementName(1e9), "");
   });
 });
+
+// A Dominator's Fire Mastery Rain of Fire and Fiery Assault Fire Blast are both "Fire_Blast" in
+// the game: a build stores the epic's by its full name.
+describe("powers with the same name", () => {
+  const picks = (...powers: Array<[number, string]>) => {
+    const all = ruleset.power_levels.map(() => EMPTY_PICK);
+    for (const [i, power] of powers) {
+      all[i] = power;
+    }
+    return all;
+  };
+  const dominator = (secondary: string, powers: Array<string>): Build => ({
+    name: "",
+    archetype: "dominator",
+    powersets: ["earth_control", secondary, "fire_mastery_dominator"],
+    powers,
+    slots: [],
+  });
+  const names = (hero: Hero) => hero.powers.map((power) => power.display_name);
+
+  it("keep both in one build", () => {
+    const hero = new Hero(
+      ruleset,
+      dominator("fiery_assault", picks([0, "Stone_Prison"], [1, "Flares"], [3, "Fire_Blast"])),
+    );
+    const rain = hero.powersets[2]._powers.find((power) => power.display_name === "Rain of Fire")!;
+    const added = new Hero(ruleset, { ...hero.serialize(), powers: hero.pickNames(hero.picks.with(18, rain)) });
+    const loaded = new Hero(ruleset, decodeBuild(encodeBuild(added.serialize()))!);
+    assert.deepEqual(names(loaded), ["Stone Prison", "Flares", "Fire Blast", "Rain of Fire"]);
+  });
+
+  it("read links saved before the epic's was renamed", () => {
+    const old = (secondary: string) =>
+      new Hero(ruleset, dominator(secondary, picks([0, "Stone_Prison"], [18, "Fire_Blast"])));
+    assert.deepEqual(names(old("icy_assault")), ["Stone Prison", "Rain of Fire"]);
+    // With Fiery Assault too, the old name was always its Fire Blast.
+    assert.deepEqual(names(old("fiery_assault")), ["Stone Prison", "Fire Blast"]);
+  });
+});

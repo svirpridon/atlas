@@ -1,5 +1,5 @@
 import { enhancementId, enhancementName } from "../avro/index.ts";
-import { powerSymbol } from "../avro/power.ts";
+import { symbolOf } from "../avro/power.ts";
 import { Enhancement, Power, Ruleset, hasFlag } from "../rules";
 import type { AvroSlot } from "./index.ts";
 import { MAX_SLOTS } from "./validation.ts";
@@ -30,7 +30,7 @@ export function slotEnhancement(rules: Ruleset, slot: AvroSlot): Enhancement | u
 // they were in the list and new ones go at the end, so which slots are past the character's
 // limit (the last ones placed) doesn't shift because a power was edited.
 export function withPowerSlots(all: Array<AvroSlot>, power: Power, next: Array<AvroSlot>): Array<AvroSlot> {
-  const symbol = powerSymbol(power.name);
+  const symbol = symbolOf(power);
   const left = [...next];
   const kept = all.flatMap((slot) => {
     if (slot.power !== symbol) {
@@ -48,7 +48,7 @@ export function withPowerSlots(all: Array<AvroSlot>, power: Power, next: Array<A
 
 // One power's slots in the build's list.
 export function powerSlots(all: Array<AvroSlot>, power: Power): Array<AvroSlot> {
-  const symbol = powerSymbol(power.name);
+  const symbol = symbolOf(power);
   return all.filter((slot) => slot.power === symbol);
 }
 
@@ -73,7 +73,7 @@ export function addPiece(
       return slots;
     }
   }
-  return [...slots, { power: powerSymbol(power.name), enhancement: id, boosted: false }];
+  return [...slots, { power: symbolOf(power), enhancement: id, boosted: false }];
 }
 
 // Takes out one of an enhancement, preferring one boosted (or not) as asked.
@@ -110,7 +110,7 @@ export function pasteSlots(
   copied: Array<AvroSlot>,
   power: Power,
 ): { pasted: Array<AvroSlot>; left: Array<AvroSlot> } {
-  const symbol = powerSymbol(power.name);
+  const symbol = symbolOf(power);
   const pasted: Array<AvroSlot> = [];
   const left: Array<AvroSlot> = [];
   for (const slot of copied) {

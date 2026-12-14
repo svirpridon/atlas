@@ -1,5 +1,5 @@
 import { BuildSlot, decodeBuild, enhancementId } from "../avro/index.ts";
-import { powerSymbol } from "../avro/power.ts";
+import { symbolOf } from "../avro/power.ts";
 import { ruleset } from "../data/index.ts";
 import { Hero } from "../models/index.ts";
 import type { Power } from "../rules";
@@ -34,7 +34,7 @@ export function withSlots(hero: Hero, slots: Array<BuildSlot>): Hero {
 }
 
 export function slot(power: Power, enhancement: string): BuildSlot {
-  return { power: powerSymbol(power.name), enhancement: enhancementId(enhancement), boosted: false };
+  return { power: symbolOf(power), enhancement: enhancementId(enhancement), boosted: false };
 }
 
 export function powerNamed(hero: Hero, name: string): Power {

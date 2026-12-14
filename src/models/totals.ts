@@ -25,6 +25,8 @@ export interface Totals {
   resistance: Record<string, number>;
   resistanceUncapped: Record<string, number>;
   resistanceCap: number;
+  // Resistance to defense debuffs, as a fraction: how much of a -Defense attack still lands.
+  defenseDebuffResistance: number;
   // Bonuses over the base, as fractions (capped where the game caps them).
   damage: number;
   toHit: number;
@@ -206,6 +208,7 @@ export function computeTotals(
     resistance,
     resistanceUncapped,
     resistanceCap,
+    defenseDebuffResistance: Math.min(sum("Defense debuff resistance"), 1),
     damage: Math.min(sum("Damage"), (limits?.damage_cap ?? Infinity) - 1),
     toHit: sum("To Hit"),
     accuracy: sum("Accuracy"),

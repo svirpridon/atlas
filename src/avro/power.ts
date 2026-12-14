@@ -1,5 +1,7 @@
 import avro from "avsc";
 
+import type { Power } from "../rules";
+
 /*
  * New powers must be added to the bottom of the list **ONLY**.
  *
@@ -11,7 +13,6 @@ import avro from "avsc";
  * and the rest take two. New powers still go on the end.
  */
 
-// FIXME: This should probably be the power's full_name.
 export const power = avro.Type.forSchema({
   name: "power",
   type: "enum",
@@ -1250,6 +1251,29 @@ export const power = avro.Type.forSchema({
     "Rime_Ice",
     "Sparkling_Cage",
     "Sparkling_Field",
+    "Controller_Control_Illusion_Control_Invisibility",
+    "Dominator_Assault_Electricity_Manipulation_Electric_Fence",
+    "Dominator_Control_Illusion_Control_Invisibility",
+    "Epic_Blaster_Mace_Mastery_Power_Boost",
+    "Epic_Blaster_Mu_Mastery_Thunder_Strike",
+    "Epic_Body_Mastery_Stalker_Conserve_Power",
+    "Epic_Charge_Mastery_EM_Pulse",
+    "Epic_Chill_Mastery_Snow_Storm",
+    "Epic_Controller_Mace_Mastery_Personal_Force_Field",
+    "Epic_Corruptor_Fire_Mastery_Fire_Shield",
+    "Epic_Defender_Fire_Mastery_Fire_Shield",
+    "Epic_Dominator_Mu_Mastery_Power_Sink",
+    "Epic_Energy_Mastery_Brute_Conserve_Power",
+    "Epic_Field_Mastery_Personal_Force_Field",
+    "Epic_Field_Mastery_Repulsion_Bomb",
+    "Epic_Fire_Mastery_Fire_Shield",
+    "Epic_Fire_Mastery_Dominator_Consume",
+    "Epic_Fire_Mastery_Dominator_Fire_Blast",
+    "Epic_Heat_Mastery_Stalker_Melt_Armor",
+    "Epic_Ice_Mastery_Dominator_Frost_Breath",
+    "Epic_Ice_Mastery_Dominator_Ice_Blast",
+    "Epic_Weapon_Mastery_Stalker_Caltrops",
+    "Scrapper_Melee_Fiery_Melee_Provoke",
   ],
 });
 
@@ -1257,9 +1281,60 @@ export const EMPTY_PICK = "Empty_Pick";
 
 const symbols = new Map((power as avro.types.EnumType).symbols.map((symbol: string) => [symbol.toLowerCase(), symbol]));
 
-// The enum symbol a power is stored as. Avro symbols only allow [A-Za-z0-9_], and game
+// The enum symbol for a power's name. Avro symbols only allow [A-Za-z0-9_], and game
 // names don't always ("X-Ray_Beam"), or change case between sets ("Tough_hide").
 export function powerSymbol(name: string): string {
   const sanitized = name.replace(/[^A-Za-z0-9_]/g, "_");
   return symbols.get(sanitized.toLowerCase()) ?? sanitized;
+}
+
+// Powers stored by their full name instead of their name, because another power that can be
+// in the same build has the same name (Fire Mastery's Rain of Fire and Fiery Assault's Fire
+// Blast are both "Fire_Blast" for a Dominator). One side of each pair, the epic where there is
+// one. A power added to a set later that collides needs adding here, and its symbol above.
+const renamed = new Map<string, string>([
+  ["Controller_Control.Illusion_Control.Invisibility", "Controller_Control_Illusion_Control_Invisibility"],
+  [
+    "Dominator_Assault.Electricity_Manipulation.Electric_Fence",
+    "Dominator_Assault_Electricity_Manipulation_Electric_Fence",
+  ],
+  ["Dominator_Control.Illusion_Control.Invisibility", "Dominator_Control_Illusion_Control_Invisibility"],
+  ["Epic.Blaster_Mace_Mastery.Power_Boost", "Epic_Blaster_Mace_Mastery_Power_Boost"],
+  ["Epic.Blaster_Mu_Mastery.Thunder_Strike", "Epic_Blaster_Mu_Mastery_Thunder_Strike"],
+  ["Epic.Body_Mastery_Stalker.Conserve_Power", "Epic_Body_Mastery_Stalker_Conserve_Power"],
+  ["Epic.Charge_Mastery.EM_Pulse", "Epic_Charge_Mastery_EM_Pulse"],
+  ["Epic.Chill_Mastery.Snow_Storm", "Epic_Chill_Mastery_Snow_Storm"],
+  ["Epic.Controller_Mace_Mastery.Personal_Force_Field", "Epic_Controller_Mace_Mastery_Personal_Force_Field"],
+  ["Epic.Corruptor_Fire_Mastery.Fire_Shield", "Epic_Corruptor_Fire_Mastery_Fire_Shield"],
+  ["Epic.Defender_Fire_Mastery.Fire_Shield", "Epic_Defender_Fire_Mastery_Fire_Shield"],
+  ["Epic.Dominator_Mu_Mastery.Power_Sink", "Epic_Dominator_Mu_Mastery_Power_Sink"],
+  ["Epic.Energy_Mastery_Brute.Conserve_Power", "Epic_Energy_Mastery_Brute_Conserve_Power"],
+  ["Epic.Field_Mastery.Personal_Force_Field", "Epic_Field_Mastery_Personal_Force_Field"],
+  ["Epic.Field_Mastery.Repulsion_Bomb", "Epic_Field_Mastery_Repulsion_Bomb"],
+  ["Epic.Fire_Mastery.Fire_Shield", "Epic_Fire_Mastery_Fire_Shield"],
+  ["Epic.Fire_Mastery_Dominator.Consume", "Epic_Fire_Mastery_Dominator_Consume"],
+  ["Epic.Fire_Mastery_Dominator.Fire_Blast", "Epic_Fire_Mastery_Dominator_Fire_Blast"],
+  ["Epic.Heat_Mastery_Stalker.Melt_Armor", "Epic_Heat_Mastery_Stalker_Melt_Armor"],
+  ["Epic.Ice_Mastery_Dominator.Frost_Breath", "Epic_Ice_Mastery_Dominator_Frost_Breath"],
+  ["Epic.Ice_Mastery_Dominator.Ice_Blast", "Epic_Ice_Mastery_Dominator_Ice_Blast"],
+  ["Epic.Weapon_Mastery_Stalker.Caltrops", "Epic_Weapon_Mastery_Stalker_Caltrops"],
+  ["Scrapper_Melee.Fiery_Melee.Provoke", "Scrapper_Melee_Fiery_Melee_Provoke"],
+]);
+
+// The symbol a power is stored as.
+export function symbolOf(power: Power): string {
+  return renamed.get(power.full_name) ?? powerSymbol(power.name);
+}
+
+// Powers by the symbol a build stores them as. Builds saved before a power was renamed have
+// its plain name: that still reads as the power when nothing else in the build has it.
+export function bySymbol(powers: Array<Power>): Map<string, Power> {
+  const map = new Map(powers.map((power) => [symbolOf(power), power]));
+  for (const power of powers) {
+    const plain = powerSymbol(power.name);
+    if (renamed.has(power.full_name) && !map.has(plain)) {
+      map.set(plain, power);
+    }
+  }
+  return map;
 }

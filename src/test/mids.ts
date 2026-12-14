@@ -1,9 +1,9 @@
 import { readFileSync } from "fs";
 
 import { INHERENTS, Build, BuildSlot, enhancementId } from "../avro/index.ts";
-import { EMPTY_PICK, powerSymbol } from "../avro/power.ts";
+import { EMPTY_PICK, symbolOf } from "../avro/power.ts";
 import { ruleset } from "../data/index.ts";
-import type { Power } from "../rules";
+import type { Power, PowerSet } from "../rules";
 
 // Reads a Mids Reborn build (.mbd) as a build of ours, for checking the builder against real
 // builds. Null for archetypes we don't have.
@@ -19,15 +19,41 @@ export function readMidsBuild(file: string): Build | null {
   }
   // Mids names powers "Category.Set.Power", with epic sets by their internal name.
   const sets = [...archetype.powersets.values()];
-  const chosen = new Set((data.PowerSets ?? []).filter(Boolean).map((name: string) => name.toLowerCase()));
-  const powersets = sets.filter(
-    (set) => chosen.has(set.full_name.toLowerCase()) || chosen.has(`${set.tag}`.toLowerCase()),
+  const chosen = new Set<string>((data.PowerSets ?? []).filter(Boolean).map((name: string) => name.toLowerCase()));
+  const named = (set: PowerSet) => chosen.has(set.full_name.toLowerCase()) || chosen.has(`${set.tag}`.toLowerCase());
+  const powersets = sets.filter(named);
+  // Some sets Mids names its own way ("Epic.Psionic_Mastery_ScrapStalk" for the game's
+  // "Epic.Melee_Psionic_Mastery"): match those to the archetype's set of the same category that
+  // has every power the build takes from them.
+  const entries: Array<string> = (data.PowerEntries ?? []).map((entry: { PowerName?: string }) =>
+    String(entry?.PowerName ?? "").toLowerCase(),
   );
+  const aliases = new Map<PowerSet, string>();
+  for (const name of chosen) {
+    if (sets.some((set) => named(set) && (set.full_name.toLowerCase() === name || set.tag.toLowerCase() === name))) {
+      continue;
+    }
+    const taken = entries.filter((entry) => entry.startsWith(`${name}.`)).map((entry) => entry.split(".").at(-1)!);
+    const match = sets.find(
+      (set) =>
+        !powersets.includes(set) &&
+        set.tag.toLowerCase().split(".")[0] === name.split(".")[0] &&
+        taken.length > 0 &&
+        taken.every((short) => set._powers.some((power) => power.name.toLowerCase() === short)),
+    );
+    if (match) {
+      powersets.push(match);
+      aliases.set(match, name);
+    }
+  }
   const powers = new Map<string, Power>();
   for (const set of powersets) {
     for (const power of set._powers) {
       powers.set(power.full_name.toLowerCase(), power);
       powers.set(`${set.tag}.${power.name}`.toLowerCase(), power);
+      if (aliases.has(set)) {
+        powers.set(`${aliases.get(set)}.${power.name}`.toLowerCase(), power);
+      }
     }
   }
   const byDisplay = new Map(
@@ -43,7 +69,7 @@ export function readMidsBuild(file: string): Build | null {
     if (!inherent && (!power || power.auto_issue)) {
       continue;
     }
-    const symbol = inherent ? short : powerSymbol(power!.name);
+    const symbol = inherent ? short : symbolOf(power!);
     if (power) {
       picks.push({ power: symbol, level: entry.Level ?? 0 });
     }

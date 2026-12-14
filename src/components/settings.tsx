@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useRef } from "react";
+import { MouseEvent, useEffect, useRef, useState } from "react";
 
 import type { SetHero } from "../builder.tsx";
 import { Hero } from "../models";
@@ -121,6 +121,49 @@ function NewBuild() {
   );
 }
 
+// Fills in the rest of the build around what's picked: pools, epic, powers and slotting, from
+// what popular builds do. Picked powers and slotting stay (powers may move to other picks).
+// The builder and its numbers load only when asked for. Back undoes it, like any change.
+function BasicBuild({ hero, setHero, onDone }: { hero: Hero; setHero: SetHero; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const make = async () => {
+    setBusy(true);
+    try {
+      const [{ autoBuild }, { buildStats }] = await Promise.all([
+        import("../models/autobuild.ts"),
+        import("../data/autobuild.ts"),
+      ]);
+      // Let "Building…" show before the build takes the page for a moment.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const build = autoBuild(hero.rules, buildStats, hero);
+      if (build) {
+        setHero({ powersets: build.powersets, powers: build.powers, slots: build.slots });
+        onDone();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Like canAutoBuild, without loading the builder for it.
+  const ready = [hero.primary, hero.secondary].every((set) => set && !hero.validation.powersets.has(set));
+  return (
+    <div className="settings-row">
+      <button
+        className="settings-choice"
+        disabled={!ready || busy}
+        title={
+          ready
+            ? "Fill in the pools, epic, powers and slotting around what you've picked, the way popular builds do"
+            : "Choose a primary and secondary powerset that can go together first"
+        }
+        onClick={make}
+      >
+        {busy ? "Building…" : "Make a basic build"}
+      </button>
+    </div>
+  );
+}
+
 function Fury({ view: { fury, setFury } }: { view: View }) {
   return (
     <label className="settings-row" title="Brutes do more damage the more Fury they have (0 to 100)">
@@ -184,6 +227,7 @@ export function SettingsDialog({ hero, setHero, totals, view, onClose }: Setting
         )}
         {hero.archetype && (
           <section>
+            <BasicBuild hero={hero} setHero={setHero} onDone={() => dialog.current?.close()} />
             <NewBuild />
           </section>
         )}

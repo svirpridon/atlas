@@ -1352,6 +1352,11 @@ a.settings-choice {
   text-decoration: none;
 }
 
+.settings-choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .settings-choice.selected {
   background: #3a7be0;
   color: #fff;

@@ -77,7 +77,7 @@ export function suggestSlotting(hero: Hero, power: Power): Array<Suggestion> {
 // Whether a piece could go in the power in this build: a type or set it takes, and its slot
 // rules met (a unique not already slotted elsewhere, its archetype, level 50 for superiors).
 function canSlot(hero: Hero, power: Power, piece: Enhancement, elsewhere: Set<string>): boolean {
-  if (enhancementProblem(hero, power, piece)) {
+  if (enhancementProblem(hero.rules, power, piece)) {
     return false;
   }
   if (!piece.slot_requires) {

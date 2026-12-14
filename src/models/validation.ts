@@ -1,4 +1,14 @@
-import { BoostSet, EpicPowerSet, SetBonus, PoolPowerSet, Power, PowerSet, craftedName, hasFlag } from "../rules";
+import {
+  BoostSet,
+  EpicPowerSet,
+  SetBonus,
+  PoolPowerSet,
+  Power,
+  PowerSet,
+  Ruleset,
+  craftedName,
+  hasFlag,
+} from "../rules";
 import { Enhancement } from "../rules/enhancements.ts";
 import { SlotFailure, checkSlotRequires, describeRequires, isAvailableFor } from "../rules/requires.ts";
 import type { Hero, Slot } from "./index.ts";
@@ -44,15 +54,14 @@ export function validateBuild(hero: Hero): Validation {
   const archetype = hero.archetype.name;
 
   // Powersets that can't go together (Shield Defense with a weapon set): a set's level 1
-  // powers carry the other sets they exclude.
+  // powers carry the other sets they exclude. Only what blocks them whatever else of their own
+  // set is taken counts: Wind Control's Clear Skies needs its Vortex and Vacuum, and an Ice
+  // Armor power can't be had with its Hoarfrost.
   for (const set of hero.powersets) {
-    const others = hero.powersets.filter((other) => other !== set);
-    const isAvailable = isAvailableFor(
-      archetype,
-      others.map((other) => other.tag),
-      [],
-    );
-    const blocked = set._powers.find((power) => power.available_level === 0 && !isAvailable(power));
+    const others = hero.powersets.filter((other) => other !== set).map((other) => other.tag);
+    const alone = isAvailableFor(archetype, others, []);
+    const withOwn = isAvailableFor(archetype, [...others, ...set._powers.map((power) => power.tag)], []);
+    const blocked = set._powers.find((power) => power.available_level === 0 && !alone(power) && !withOwn(power));
     if (blocked) {
       flag(result.powersets, set, describeRequires(blocked.requires, names));
     }
@@ -117,7 +126,7 @@ export function validateBuild(hero: Hero): Validation {
     slots.slice(MAX_SLOTS).forEach((slot) => flag(result.slots, slot, `A power holds at most ${MAX_SLOTS} slots`));
     added.push(...slots.slice(1, MAX_SLOTS).map((slot) => ({ slot, power, level })));
     for (const slot of slots) {
-      const problem = slot.enhancement && enhancementProblem(hero, power, slot.enhancement);
+      const problem = slot.enhancement && enhancementProblem(hero.rules, power, slot.enhancement);
       if (problem) {
         flag(result.slots, slot, problem);
       }
@@ -275,8 +284,8 @@ function slotProblems(
 
 // Why an enhancement can't go in a power: a set piece the power doesn't take sets of, or a
 // basic IO for something the power doesn't do.
-export function enhancementProblem(hero: Hero, power: Power, enhancement: Enhancement): string | null {
-  const set: BoostSet | undefined = hero.rules.setOf.get(enhancement.name);
+export function enhancementProblem(rules: Ruleset, power: Power, enhancement: Enhancement): string | null {
+  const set: BoostSet | undefined = rules.setOf.get(enhancement.name);
   if (set) {
     return hasFlag(power.allowed_boostset_cats, set.category)
       ? null

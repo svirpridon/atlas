@@ -432,6 +432,11 @@ function selfEffects(data: Json): string[] {
       if (!self || !factor) {
         continue;
       }
+      // A penalty that waits for the buff to end is a crash too, even untagged (Elude's
+      // -Recovery comes 180 seconds in, when its defense ends).
+      if (t.delay >= 10 && t.scale < 0) {
+        continue;
+      }
       const enhanceable = !(t.flags || []).includes("IgnoreStrength");
       const seen = new Set<string>();
       for (const attrib of t.attribs) {
@@ -1330,6 +1335,11 @@ function bonusStat(attrib: string, aspect: string): string | undefined {
     }
     if (mezAttribs.has(attrib)) {
       return "Mez resistance";
+    }
+    // Resistance to defense debuffs (Super Reflexes' passives): keeps defense from cascading
+    // away when foes debuff it.
+    if (attrib in bonusDefense) {
+      return "Defense debuff resistance";
     }
     if (/Speed$|^RechargeTime$/.test(attrib)) {
       return "Slow resistance";

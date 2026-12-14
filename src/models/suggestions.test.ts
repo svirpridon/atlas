@@ -21,7 +21,7 @@ describe("quickslot suggestions", () => {
       for (const { pieces } of suggestions) {
         assert.ok(pieces.length <= 6);
         for (const piece of pieces) {
-          assert.equal(enhancementProblem(hero, power, piece), null);
+          assert.equal(enhancementProblem(hero.rules, power, piece), null);
           // Archetype and winter pieces in the version a level 50 character slots.
           assert.equal(hero.rules.pieceAt(piece.name, 50), piece.name);
         }

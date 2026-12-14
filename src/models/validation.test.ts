@@ -114,3 +114,24 @@ describe("open sockets", () => {
     }
   });
 });
+
+describe("powersets that can't go together", () => {
+  const problems = (archetype: string, powersets: Array<string>) =>
+    [
+      ...new Hero(ruleset, { name: "", archetype, powersets, powers: [], slots: [] }).validation.powersets.values(),
+    ].flat();
+
+  it("flag Shield Defense with a weapon set", () => {
+    assert.ok(problems("scrapper", ["katana", "shield_defense"]).length > 0);
+  });
+
+  it("leave alone a level 1 power that needs powers of its own set", () => {
+    // Wind Control's Clear Skies needs its Vortex and Vacuum.
+    assert.deepEqual(problems("controller", ["wind_control", "empathy"]), []);
+  });
+
+  it("leave alone a level 1 power one of its own set's powers excludes", () => {
+    // An Ice Armor power can't be had with its Hoarfrost.
+    assert.deepEqual(problems("brute", ["super_strength", "ice_armor"]), []);
+  });
+});
