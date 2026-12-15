@@ -4,9 +4,10 @@ import { describe, it } from "node:test";
 import { ruleset } from "../data/index.ts";
 import { diversify } from "../rules";
 import { PSIONIC_ARMOR, SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
+import { symbolOf } from "../avro/power.ts";
 import { Hero } from "./index.ts";
 import { RULE_OF_FIVE, buildPowers, setBonuses } from "./setbonuses.ts";
-import { enhancementLevels, enhancementTotals, hitChance, powerStats } from "./stats.ts";
+import { enhancementLevels, enhancementTotals, hitChance, powerStats, procChance } from "./stats.ts";
 import { DAMAGE_TYPES, DEFAULT_FURY, computeTotals } from "./totals.ts";
 
 // A power's numbers, the set bonuses the slotting earns, and the character's totals.
@@ -328,5 +329,56 @@ describe("hit chance", () => {
     near(hit(0).base, 0.39);
     near(hit(1).base, 0.48);
     assert.equal(hit(1).label, "Hit chance vs +4 (+1 shift)");
+  });
+});
+
+describe("damage procs", () => {
+  const sets = { name: "", archetype: "brute", powersets: ["super_strength", "willpower"], powers: [], slots: [] };
+  const named = (name: string) => new Hero(ruleset, sets).primary!._powers.find((each) => each.display_name === name)!;
+  const brute = new Hero(ruleset, {
+    ...sets,
+    powers: ["Jab", "Knockout Blow", "Foot Stomp"].map((name) => symbolOf(named(name))),
+  });
+  const ss = (name: string) => powerNamed(brute, name);
+  const stats = (power: ReturnType<typeof ss>, pieces: Array<string>) =>
+    powerStats(
+      ruleset,
+      brute.archetype!,
+      power,
+      withSlots(
+        brute,
+        pieces.map((piece) => slot(power, piece)),
+      ).slotsFor(power),
+    );
+  const row = (all: ReturnType<typeof stats>, label: string) => all.find((stat) => stat.label === label)!;
+  // A level 50 Mako's Bite does 71.75 lethal, 3.5 times a minute.
+  const mako = 107.0897 * 0.67;
+
+  it("add their damage times their chance per hit, from the power's own recharge and activation", () => {
+    const jab = ss("Jab");
+    const plain = row(stats(jab, []), "Smashing damage").enhanced;
+    const all = stats(jab, ["crafted_makos_bite_f"]);
+    const chance = (3.5 * (jab.recharge_time + jab.activation_time)) / 60;
+    near(row(all, "Mako's Bite lethal proc chance").enhanced, Math.max(chance, 0.1025), 4);
+    near(row(all, "Lethal damage").enhanced, mako * Math.max(chance, 0.1025), 2);
+    near(row(all, "Lethal damage").base, 0);
+    near(row(all, "Total damage").enhanced, plain + mako * Math.max(chance, 0.1025), 2);
+  });
+
+  it("go off less often with recharge slotted in the power, never under 5% + 1.5% a PPM nor over 90%", () => {
+    const blow = ss("Knockout Blow");
+    near(row(stats(blow, ["crafted_makos_bite_f"]), "Mako's Bite lethal proc chance").enhanced, 0.9);
+    // Twice as fast: 20s / 2 + 2.23s activation.
+    near(procChance(blow, 3.5, 1, 1), (3.5 * (20 / 2 + 2.23)) / 60);
+    near(procChance(ss("Jab"), 3.5, 1, 10), 0.05 + 0.015 * 3.5);
+    // Older procs have a flat chance.
+    near(procChance(blow, 0, 0.2, 0), 0.2);
+  });
+
+  it("spread thinner in an area power", () => {
+    const stomp = ss("Foot Stomp");
+    const factor = (1 + 0.15 * 15) * 0.75 + 0.25;
+    const chance = (4.5 * (stomp.recharge_time + stomp.activation_time)) / (60 * factor);
+    near(row(stats(stomp, ["crafted_armageddon_f"]), "Armageddon fire proc chance").enhanced, chance, 4);
   });
 });

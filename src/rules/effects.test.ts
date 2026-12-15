@@ -41,6 +41,10 @@ describe("loaded effects", () => {
     assert.equal(power("Incarnate.Judgement.Ion_Core_Final_Judgement").damage.length, 1);
   });
 
+  it("count a pseudopet summoned on the caster's own spot (Sonic Boom)", () => {
+    assert.deepEqual(power("Brute_Defense.Sonic_Aura.Sonic_Boom").damage, [["Energy", "Melee_Damage", 0.933, true]]);
+  });
+
   it("take damage auras that only stop while the caster is mezzed", () => {
     assert.ok(damage("Brute_Melee.Electrical_Melee.Lightning_Clap") > 0);
   });

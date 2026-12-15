@@ -1,4 +1,16 @@
-import { acceptsBoost, Archetype, diversify, foeCount, hasFlag, Power, Ruleset, StrengthFlag } from "../rules";
+import {
+  acceptsBoost,
+  Archetype,
+  AreaPower,
+  ConePower,
+  diversify,
+  foeCount,
+  hasFlag,
+  Power,
+  PowerType,
+  Ruleset,
+  StrengthFlag,
+} from "../rules";
 import { Slot } from "./index.ts";
 
 // Base and enhanced numbers for a power, assuming a level 50 character.
@@ -255,6 +267,37 @@ export function powerHitChance(
   );
 }
 
+// How much an area power spreads a PPM proc's chance thin, whatever it hits: 1 for one target,
+// more the bigger the area (Homecoming's formula, radius in feet and arc in degrees).
+export function procAreaFactor(power: Power): number {
+  const [radius, arc] =
+    power instanceof AreaPower
+      ? [power.radius, 360]
+      : power instanceof ConePower
+        ? [power.range, (power.arc * 180) / Math.PI]
+        : [0, 360];
+  if (!radius) {
+    return 1;
+  }
+  return (1 + 0.15 * radius - (0.011 * radius * (360 - arc)) / 30) * 0.75 + 0.25;
+}
+
+// A proc's chance to go off each time the power hits a foe. Procs per minute become a chance
+// per use from the power's recharge with its own slotting (not global recharge) and its
+// activation time; a toggle or auto power gets a chance each time it pulses. Between
+// 5% + 1.5% per PPM and 90%. Older procs have a flat chance.
+export function procChance(power: Power, ppm: number, chance: number, rechargeEnhancement: number): number {
+  if (!ppm) {
+    return chance;
+  }
+  const seconds =
+    power.type === PowerType.Click
+      ? power.recharge_time / (1 + rechargeEnhancement) + power.activation_time
+      : power.activate_period || 10;
+  const raw = (ppm * seconds) / (60 * procAreaFactor(power));
+  return Math.min(0.9, Math.max(0.05 + 0.015 * ppm, raw));
+}
+
 // "vs +4", or with level shifts "vs +4 (+1 shift)".
 export function targetLabel(targetLevel: number, levelShift: number): string {
   return `vs +${targetLevel}${levelShift ? ` (+${levelShift} shift)` : ""}`;
@@ -296,6 +339,19 @@ export function powerStats(
     const total = enhanceable ? base * Math.min(1 + (e.Damage ?? 0) + global.damage, damageCap) : base;
     return { type, base, enhanced, total };
   });
+  // Damage procs, on average: their damage times their chance per hit. Not there unslotted,
+  // and neither enhancement nor buffs make it bigger.
+  const procs = slots.flatMap((slot) =>
+    (slot.enhancement?.procs ?? []).map(([type, table, scale, ppm, chance]) => ({
+      name: slot.enhancement!.display_name.split(":")[0],
+      type,
+      chance: procChance(power, ppm, chance, e.Recharge ?? 0),
+      damage: -(archetype.tables[table] ?? 0) * scale,
+    })),
+  );
+  for (const { type, chance, damage: each } of procs) {
+    damage.push({ type, base: 0, enhanced: chance * each, total: chance * each });
+  }
   const byType = new Map<string, { base: number; enhanced: number; total: number }>();
   for (const { type, base, enhanced, total } of damage) {
     const sum = byType.get(type) ?? { base: 0, enhanced: 0, total: 0 };
@@ -304,11 +360,21 @@ export function powerStats(
   for (const [type, { base, enhanced, total }] of byType) {
     stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, total, format: number(2) });
   }
-  if (byType.size > 1) {
+  if (byType.size > 1 || procs.length) {
     const base = damage.reduce((acc, d) => acc + d.base, 0);
     const enhanced = damage.reduce((acc, d) => acc + d.enhanced, 0);
     const total = damage.reduce((acc, d) => acc + d.total, 0);
     stats.push({ kind: "primary", label: "Total damage", base, enhanced, total, format: number(2), divider: true });
+  }
+  for (const { name, type, chance } of procs) {
+    stats.push({
+      kind: "primary",
+      label: `${name} ${type.toLowerCase()} proc chance`,
+      base: chance,
+      enhanced: chance,
+      total: chance,
+      format: percent,
+    });
   }
   // What the power does for the character itself (Stamina's recovery, a shield's resistance),
   // base and slotted, alike effects in one row: "Resistance (Smashing, Lethal, Toxic)".

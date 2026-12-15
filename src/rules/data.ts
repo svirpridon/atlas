@@ -526,7 +526,11 @@ const PSEUDOPET_LIFE = 120;
 function pseudopetDamage(effects: Json[], depth = 0): string[] {
   const damage: string[] = [];
   for (const effect of effects || []) {
-    if (!alwaysInPvE(effect) || (effect.tags || []).includes("Crash") || depth > 3) {
+    // A summon cast on the caster's own spot (Sonic Boom's) only needs the target to be the
+    // caster, which it always is.
+    const unconditional =
+      JSON.stringify(effect.requires_expression) === onCaster ? { ...effect, requires_expression: [] } : effect;
+    if (!alwaysInPvE(unconditional) || (effect.tags || []).includes("Crash") || depth > 3) {
       continue;
     }
     damage.push(...pseudopetDamage(effect.child_effects, depth + 1));
@@ -1248,6 +1252,49 @@ function pieceGlobals(data: Json): string[] {
   return result;
 }
 
+// Damage the piece has a chance to do to foes in PvE (Mako's Bite's chance for lethal):
+// [type, table, scale, ppm, chance]. Damage enhancement and buffs don't change it
+// (IgnoreStrength), so it's left as is.
+function pieceProcs(data: Json): string[] {
+  const result: string[] = [];
+  const walk = (effects: Json[]) => {
+    for (const effect of effects || []) {
+      if (
+        effect.requires_pv === "PVP_ONLY" ||
+        effect.is_pvp === "PVP_ONLY" ||
+        effect.requires_default === "UNSATISFIED"
+      ) {
+        continue;
+      }
+      if (effect.ppm > 0 || effect.chance < 1) {
+        for (const t of effect.templates || []) {
+          const table = tableName(t.table);
+          if (
+            (t.flags || []).includes("Boost") ||
+            t.target === "Self" ||
+            t.type !== "Magnitude" ||
+            !/_ProcDamage$/.test(table)
+          ) {
+            continue;
+          }
+          for (const attrib of t.attribs) {
+            if (attrib.endsWith("_Dmg") && attrib !== "Heal_Dmg") {
+              const type = attrib.replace(/_Dmg$/, "").replace(/_/g, " ");
+              const scale = +(t.scale * t.magnitude * expectedTicks(t)).toFixed(4);
+              result.push(
+                `[${quote(type)}, "${table}", ${scale}, ${effect.ppm ?? 0}, ${effect.ppm > 0 ? 1 : effect.chance}]`,
+              );
+            }
+          }
+        }
+      }
+      walk(effect.child_effects);
+    }
+  };
+  walk(data.effects);
+  return result;
+}
+
 const origins = new Set(["Magic", "Mutation", "Natural", "Science", "Technology"]);
 // Families atlas offers: invention pieces and the special (uber) enhancements.
 // Origin enhancements (TO/DO/SO) and the per-level copies of basic IOs are left out.
@@ -1271,7 +1318,7 @@ function enhancement(dir: string): string {
   const boostable = name.startsWith("crafted_");
   const icon = enhancementIcon(name, data.icon, attuned);
   const allowed = boostFlag(data.boosts_allowed.filter((type: string) => !origins.has(type)));
-  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}], [${pieceGlobals(data).join(", ")}])`;
+  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}], [${pieceGlobals(data).join(", ")}], [${pieceProcs(data).join(", ")}])`;
 }
 
 // The set's piece names, one per slot of the set: the crafted piece where there is one,

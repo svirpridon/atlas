@@ -13,6 +13,11 @@ export const craftedName = (name: string) => name.replace(/^attuned_/, "crafted_
 // Types are the game's boost type names, e.g. "Damage", "EnduranceDiscount", "Recharge".
 export type PieceBoost = [string, string, number];
 
+// Damage a piece has a chance to do to the foe a power hits: [damage type, archetype table,
+// scale (times the expected ticks), procs per minute, flat chance]. A PPM proc's chance per
+// use depends on the power it's in (see procChance); older procs have a flat chance (ppm 0).
+export type PieceProc = [string, string, number, number, number];
+
 export class Enhancement {
   constructor(
     public readonly name: string,
@@ -27,6 +32,7 @@ export class Enhancement {
     // What it does for the character just by being slotted (Numina's +Regeneration):
     // [stat, value], stats named as set bonuses' are.
     public readonly globals: Array<[string, number]>,
+    public readonly procs: Array<PieceProc> = [],
   ) {}
 
   // "Bonesnap: Damage/Endurance" -> "Damage/Endurance". ATO pieces repeat a colon
