@@ -42,6 +42,13 @@ export class Power {
     public readonly default_off: boolean,
     // Whether it rolls to hit: it affects foes and isn't autohit against them.
     public readonly hit_check: boolean = false,
+    // The most foes it affects at once: 1 for one target, its cap for an area (255 for no cap).
+    public readonly max_targets: number = 1,
+    // Foes' damage resistance it lowers (see FoeDebuff).
+    public readonly debuffs: Array<FoeDebuff> = [],
+    // For a power that does its damage through a pseudopet (Rain of Fire, Sonic Boom): the
+    // pseudopet's radius and life in seconds. Procs slotted in it go off from the pseudopet.
+    public readonly pseudopet: [number, number] | null = null,
     // ADD: target_type
   ) {}
 
@@ -71,6 +78,10 @@ export class Power {
 }
 
 type PowerParams = ConstructorParameters<typeof Power>;
+
+// Foes' damage resistance a power lowers when it hits: [damage types, archetype table, scale
+// (the size of the debuff), seconds, chance].
+export type FoeDebuff = [Array<string>, string, number, number, number];
 
 // What kind of power it is, for slotting suggestions: how it's used and what sets it takes.
 export const kindOf = (power: Power) => `${PowerType[power.type]}:${power.allowed_boostset_cats}`;

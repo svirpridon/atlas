@@ -18,6 +18,14 @@ export type PieceBoost = [string, string, number];
 // use depends on the power it's in (see procChance); older procs have a flat chance (ppm 0).
 export type PieceProc = [string, string, number, number, number];
 
+// Foes' damage resistance a piece has a chance to lower: [damage types, archetype table,
+// scale (the size of the debuff), seconds, procs per minute].
+export type PieceDebuff = [Array<string>, string, number, number, number];
+
+// What a piece has a chance to give the character for a while: [stat, value, seconds, procs
+// per minute], e.g. Force Feedback's ["Recharge", 1, 5, 2].
+export type PieceBuff = [string, number, number, number];
+
 export class Enhancement {
   constructor(
     public readonly name: string,
@@ -33,6 +41,8 @@ export class Enhancement {
     // [stat, value], stats named as set bonuses' are.
     public readonly globals: Array<[string, number]>,
     public readonly procs: Array<PieceProc> = [],
+    public readonly debuffs: Array<PieceDebuff> = [],
+    public readonly buffs: Array<PieceBuff> = [],
   ) {}
 
   // "Bonesnap: Damage/Endurance" -> "Damage/Endurance". ATO pieces repeat a colon

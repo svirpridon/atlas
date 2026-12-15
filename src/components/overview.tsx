@@ -1,6 +1,7 @@
-import { Fragment, KeyboardEvent, MouseEvent, useRef, useState } from "react";
+import { Fragment, KeyboardEvent, MouseEvent, useMemo, useRef, useState } from "react";
 
 import { Hero } from "../models";
+import { Chain, SINGLE_RESISTANCE, attackChains } from "../models/chains.ts";
 import { DAMAGE_TYPES, POSITIONS, Totals } from "../models/totals.ts";
 
 // The character overview: the whole build's numbers (what the in-game Combat Attributes
@@ -56,7 +57,61 @@ function Row({ label, value, detail, title }: { label: string; value: string; de
   );
 }
 
-function Panel({ hero, totals }: { hero: Hero; totals: Totals }) {
+type Chains = ReturnType<typeof attackChains>;
+
+// What an attack chain is made of, for an opened DPS row: each attack's and aura's share,
+// then the chain as it runs.
+function ChainParts({ chain }: { chain: Chain }) {
+  const parts = [...chain.attacks, ...chain.auras];
+  return (
+    <ul className="overview-sources">
+      {parts.length === 0 && <li className="none">No attacks in the build</li>}
+      {parts.map(({ power, dps, perMinute }) => (
+        <li key={power.full_name}>
+          <span title={`${power.display_name}: ${perMinute.toFixed(1)} times a minute`}>{power.display_name}</span>
+          <span className="value">{dps.toFixed(1)}</span>
+        </li>
+      ))}
+      {(chain.debuff > 0.0005 || chain.procRecharge > 0.0005) && (
+        <li className="none">
+          {[
+            chain.debuff > 0.0005 && `Foes' resistance −${percent(chain.debuff)}`,
+            chain.procRecharge > 0.0005 && `proc recharge +${percent(chain.procRecharge, 0)}`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </li>
+      )}
+      {chain.sequence.length > 0 && (
+        <>
+          <li className="none overview-chain">{chain.sequence.map((power) => power.display_name).join(" › ")}</li>
+          {chain.whenUp.length > 0 && (
+            <li className="none overview-chain">
+              {chain.whenUp.map((power) => power.display_name).join(", ")} when up
+            </li>
+          )}
+          <li className="none">Lap {chain.lap.toFixed(1)} seconds</li>
+        </>
+      )}
+    </ul>
+  );
+}
+
+function chainTitle(chain: Chain, foes: string, totals: Totals): string {
+  const idle = chain.idle > 0.005 ? `, waiting ${percent(chain.idle, 0)} of the time` : "";
+  const extras = [
+    chain.debuff > 0.0005 && `their resistance ${percent(chain.debuff)} lower on average`,
+    chain.procRecharge > 0.0005 && `+${percent(chain.procRecharge, 0)} recharge from procs on average`,
+  ].filter(Boolean);
+  return (
+    `Damage a second ${foes} +${totals.target.level}, using the attacks in the order that does the most${idle}. ` +
+    "Counts hit chance, the purple patch, procs' average and damage auras that are on" +
+    (extras.length ? `; ${extras.join(", ")}` : "") +
+    ". Click to see the chain."
+  );
+}
+
+function Panel({ hero, totals, chains }: { hero: Hero; totals: Totals; chains: Chains }) {
   const limits = hero.archetype?.limits;
   // Endurance gained each second with the toggles that are on running.
   const net = totals.endurancePerSecond - totals.enduranceUse;
@@ -106,6 +161,26 @@ function Panel({ hero, totals }: { hero: Hero; totals: Totals }) {
           detail={cappedBuff(totals.recharge, limits?.recharge_cap)}
           title={breakdown(totals, ["Recharge"])}
         />
+        {chains &&
+          (
+            [
+              ["single", "ST DPS", chains.single, `to one foe with ${SINGLE_RESISTANCE * 100}% resistance,`],
+              ["area", "AoE DPS", chains.area, "to a crowd that fills every area attack,"],
+            ] as const
+          ).map(([key, label, chain, foes]) => (
+            <Fragment key={key}>
+              <div
+                {...opener(key)}
+                className={`overview-row ${opener(key).className}`}
+                role="button"
+                title={open.has(key) ? undefined : chainTitle(chain, foes, totals)}
+              >
+                <span className="overview-label">{label}</span>
+                <span className="overview-value">{chain.dps.toFixed(1)}</span>
+              </div>
+              {open.has(key) && <ChainParts chain={chain} />}
+            </Fragment>
+          ))}
       </section>
 
       <section>
@@ -242,13 +317,14 @@ function summary(totals: Totals): string {
 
 export default function Overview({ hero, totals }: { hero: Hero; totals: Totals }) {
   const sheet = useRef<HTMLDialogElement>(null);
+  const chains = useMemo(() => attackChains(hero, totals), [hero, totals]);
   if (!hero.archetype) {
     return null;
   }
   return (
     <>
       <aside className="overview">
-        <Panel hero={hero} totals={totals} />
+        <Panel hero={hero} totals={totals} chains={chains} />
       </aside>
       {/* Narrow windows: a bar along the bottom that opens the overview as a sheet. */}
       <button className="overview-bar" onClick={() => sheet.current?.showModal()}>
@@ -265,7 +341,7 @@ export default function Overview({ hero, totals }: { hero: Hero; totals: Totals 
         <button className="overview-sheet-close" title="Close" onClick={() => sheet.current?.close()}>
           ×
         </button>
-        <Panel hero={hero} totals={totals} />
+        <Panel hero={hero} totals={totals} chains={chains} />
       </dialog>
     </>
   );

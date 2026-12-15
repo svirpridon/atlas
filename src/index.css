@@ -1941,6 +1941,39 @@ a.settings-choice {
   font-style: italic;
 }
 
+/* DPS rows open to show their attack chain, like the table rows. */
+.overview-row.expandable {
+  cursor: pointer;
+}
+
+.overview-row.expandable:hover,
+.overview-row.expandable:focus-visible {
+  outline: none;
+  background: rgba(58, 123, 224, 0.15);
+}
+
+.overview-row.expandable > .overview-label::before {
+  content: "▸";
+  display: inline-block;
+  width: 0.9em;
+  color: #9fb8dc;
+  font-size: 0.8em;
+}
+
+.overview-row.expandable.open > .overview-label::before {
+  content: "▾";
+}
+
+.overview-row.open + .overview-sources {
+  padding: 2px 4px 6px;
+}
+
+/* The chain as it runs: wraps rather than being cut short. */
+.overview-sources .overview-chain {
+  display: block;
+  white-space: normal;
+}
+
 /* Slotting suggestions in a power's panel: each a row of pieces, click to use it. */
 .suggestions {
   display: flex;
@@ -2153,6 +2186,14 @@ a.settings-choice {
 
 .lane-stats tbody th {
   white-space: normal;
+}
+
+.lane-stats td.better {
+  color: #6f6;
+}
+
+.lane-stats td.worse {
+  color: #f66;
 }
 
 .lane-name {

@@ -122,7 +122,11 @@ function BuildChanges({ before, after }: { before: Totals; after: Totals }) {
   );
 }
 
-// The power's numbers in a column, beside the build's now.
+// Power numbers where less is better: what it costs and how long it takes.
+const LESS_IS_BETTER = new Set(["Recharge", "Endurance", "Activation"]);
+
+// The power's numbers in a column, beside the build's now: green where this column's are
+// better, red where they're worse.
 function StatCompare({ now, here }: { now: Array<Stat>; here: Array<Stat> }) {
   const rows = here.filter((stat) => stat.kind === "primary" || stat.kind === "secondary");
   if (rows.length === 0) {
@@ -142,11 +146,13 @@ function StatCompare({ now, here }: { now: Array<Stat>; here: Array<Stat> }) {
           const before = now.find((other) => other.label === stat.label);
           const shownBefore = before ? before.format(before.total) : "";
           const shownHere = stat.format(stat.total);
+          const more = stat.total > (before?.total ?? 0);
+          const better = more !== LESS_IS_BETTER.has(stat.label);
           return (
             <tr key={stat.label}>
               <th title={stat.label}>{statLabel(stat.label)}</th>
               <td>{shownBefore}</td>
-              <td className={shownHere !== shownBefore ? "total" : ""}>{shownHere}</td>
+              <td className={shownHere === shownBefore ? "" : better ? "better" : "worse"}>{shownHere}</td>
             </tr>
           );
         })}

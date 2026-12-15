@@ -381,4 +381,13 @@ describe("damage procs", () => {
     const chance = (4.5 * (stomp.recharge_time + stomp.activation_time)) / (60 * factor);
     near(row(stats(stomp, ["crafted_armageddon_f"]), "Armageddon fire proc chance").enhanced, chance, 4);
   });
+
+  it("go off from a pseudopet every 10 seconds of its life, by its area (Sonic Boom)", () => {
+    const sets = { name: "", archetype: "brute", powersets: ["battle_axe", "sonic_aura"], powers: [], slots: [] };
+    const boom = new Hero(ruleset, sets).secondary!._powers.find((power) => power.display_name === "Sonic Boom")!;
+    // Its pseudopet hits all within 15 feet, and lives 4 seconds: one chance.
+    assert.deepEqual(boom.pseudopet, [15, 4]);
+    near(procChance(boom, 3.5, 1, 0), (3.5 * 10) / (60 * ((1 + 0.15 * 15) * 0.75 + 0.25)));
+    assert.ok(boom.hit_check);
+  });
 });

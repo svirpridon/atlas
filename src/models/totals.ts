@@ -1,7 +1,7 @@
 import { Power, PowerType, acceptsBoost, foeCount } from "../rules";
 import type { Hero } from "./index.ts";
 import { buildPowers } from "./setbonuses.ts";
-import { DAMAGE_TYPES, POSITIONS, enhancementTotals } from "./stats.ts";
+import { DAMAGE_TYPES, GlobalBuffs, POSITIONS, enhancementTotals } from "./stats.ts";
 
 // The character's numbers at level 50: what the in-game Combat Attributes window shows, from
 // the powers that are running, their slotting and the set bonuses.
@@ -258,4 +258,18 @@ export function typedChanges(before: Totals, after: Totals): Array<TypedChange> 
     }
     return [...byDelta.values()].sort((a, b) => b.delta - a.delta);
   });
+}
+
+// The build's buffs that apply to every power, for its numbers' Total column.
+export function globalBuffs(totals: Totals): GlobalBuffs {
+  return {
+    damage: totals.damage,
+    accuracy: totals.accuracy,
+    recharge: totals.recharge,
+    enduranceDiscount: totals.enduranceDiscount,
+    toHit: totals.toHit,
+    targetLevel: totals.target.level,
+    levelShift: totals.levelShift,
+    foes: totals.target.foes,
+  };
 }

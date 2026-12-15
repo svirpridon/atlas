@@ -3,8 +3,10 @@ import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 import type { SetHero } from "../builder.tsx";
 import { AvroSlot, Hero, Slot, maxBoost } from "../models";
 import { addPiece, boostPiece, powerSlots, removePiece, replacePieces, withPowerSlots } from "../models/slotting.ts";
-import { EnhancementLevel, GlobalBuffs, Stat, enhancementLevels, powerStats } from "../models/stats.ts";
-import type { Totals } from "../models/totals.ts";
+import { EnhancementLevel, Stat, enhancementLevels, powerStats } from "../models/stats.ts";
+import { type Totals, globalBuffs } from "../models/totals.ts";
+
+export { globalBuffs };
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { EnhancingGuide, HelpButton } from "./help.tsx";
@@ -12,20 +14,6 @@ import { pieceLabel, setName, statLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
 
 export const MAX_SLOTS = 6;
-
-// The build's buffs that apply to every power, for its numbers' Total column.
-export function globalBuffs(totals: Totals): GlobalBuffs {
-  return {
-    damage: totals.damage,
-    accuracy: totals.accuracy,
-    recharge: totals.recharge,
-    enduranceDiscount: totals.enduranceDiscount,
-    toHit: totals.toHit,
-    targetLevel: totals.target.level,
-    levelShift: totals.levelShift,
-    foes: totals.target.foes,
-  };
-}
 
 interface PickerProps {
   hero: Hero;

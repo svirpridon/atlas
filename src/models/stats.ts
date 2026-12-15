@@ -270,8 +270,9 @@ export function powerHitChance(
 // How much an area power spreads a PPM proc's chance thin, whatever it hits: 1 for one target,
 // more the bigger the area (Homecoming's formula, radius in feet and arc in degrees).
 export function procAreaFactor(power: Power): number {
-  const [radius, arc] =
-    power instanceof AreaPower
+  const [radius, arc] = power.pseudopet
+    ? [power.pseudopet[0], 360]
+    : power instanceof AreaPower
       ? [power.radius, 360]
       : power instanceof ConePower
         ? [power.range, (power.arc * 180) / Math.PI]
@@ -282,20 +283,36 @@ export function procAreaFactor(power: Power): number {
   return (1 + 0.15 * radius - (0.011 * radius * (360 - arc)) / 30) * 0.75 + 0.25;
 }
 
-// A proc's chance to go off each time the power hits a foe. Procs per minute become a chance
-// per use from the power's recharge with its own slotting (not global recharge) and its
-// activation time; a toggle or auto power gets a chance each time it pulses. Between
-// 5% + 1.5% per PPM and 90%. Older procs have a flat chance.
+// Procs in toggles, autos and pseudopets get a chance every this many seconds, whatever the
+// power's own period.
+const PROC_PERIOD = 10;
+
+// A proc's chance to go off each time it gets one, against each foe hit. Procs per minute
+// become a chance per use of a click from its recharge with its own slotting (not global
+// recharge) and its activation time. Toggles, autos and pseudopets (Sonic Boom's, Rain of
+// Fire's) get a chance every 10 seconds instead, by the pseudopet's area. Between 5% + 1.5%
+// per PPM and 90%. Older procs have a flat chance.
 export function procChance(power: Power, ppm: number, chance: number, rechargeEnhancement: number): number {
   if (!ppm) {
     return chance;
   }
-  const seconds =
-    power.type === PowerType.Click
-      ? power.recharge_time / (1 + rechargeEnhancement) + power.activation_time
-      : power.activate_period || 10;
+  const click = power.type === PowerType.Click && !power.pseudopet;
+  const seconds = click ? power.recharge_time / (1 + rechargeEnhancement) + power.activation_time : PROC_PERIOD;
   const raw = (ppm * seconds) / (60 * procAreaFactor(power));
   return Math.min(0.9, Math.max(0.05 + 0.015 * ppm, raw));
+}
+
+// How many chances a proc gets each time the power is used: once for a click, once at the
+// start and every 10 seconds after for a pseudopet, and for a toggle or auto power's pulse,
+// the share of 10 seconds it lasts.
+export function procChances(power: Power): number {
+  if (power.pseudopet) {
+    return 1 + Math.floor(power.pseudopet[1] / PROC_PERIOD);
+  }
+  if (power.type !== PowerType.Click) {
+    return Math.min(1, (power.activate_period || PROC_PERIOD) / PROC_PERIOD);
+  }
+  return 1;
 }
 
 // "vs +4", or with level shifts "vs +4 (+1 shift)".
@@ -346,7 +363,7 @@ export function powerStats(
       name: slot.enhancement!.display_name.split(":")[0],
       type,
       chance: procChance(power, ppm, chance, e.Recharge ?? 0),
-      damage: -(archetype.tables[table] ?? 0) * scale,
+      damage: -(archetype.tables[table] ?? 0) * scale * procChances(power),
     })),
   );
   for (const { type, chance, damage: each } of procs) {

@@ -519,6 +519,76 @@ const pseudopetAI = new Set(["Pets_Ignore", "Default_Stationary_Untargetable", "
 // Longer lived summons fight on their own like pets (Voltaic Sentinel), which atlas doesn't rate.
 const PSEUDOPET_LIFE = 120;
 
+// The damage types a -Resistance effect covers, named as damage is ("Negative Energy").
+const damageKinds = (attribs: string[]) =>
+  attribs.filter((a) => a.endsWith("_Dmg") && a !== "Heal_Dmg").map((a) => a.replace(/_Dmg$/, "").replace(/_/g, " "));
+
+// What a template does to foes' damage resistance, if anything: [kinds, table, scale (the
+// size of the debuff, positive), seconds].
+function resistanceDebuff(t: Json): [string[], string, number, number] | null {
+  const kinds = damageKinds(t.attribs || []);
+  if (t.aspect !== "Resistance" || !kinds.length || t.scale >= 0 || t.target === "Self" || t.target === "Caster") {
+    return null;
+  }
+  if (t.type !== "Magnitude" || t.magnitude_expression?.length) {
+    return null;
+  }
+  return [kinds, tableName(t.table), +(-t.scale * (t.magnitude || 1)).toFixed(4), seconds(t.duration)];
+}
+
+// Foes' damage resistance a power lowers when it hits (Disruption Aura, Shriek):
+// [kinds, table, scale, seconds, chance]. Effects with a chance count it.
+function foeDebuffs(effects: Json[], depth = 0): string[] {
+  const result: string[] = [];
+  for (const effect of effects || []) {
+    if (depth > 3 || (effect.tags || []).includes("Crash") || effect.ppm > 0) {
+      continue;
+    }
+    if (!alwaysInPvE({ ...effect, chance: 1 })) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      const debuff = resistanceDebuff(t);
+      if (debuff) {
+        const [kinds, table, scale, duration] = debuff;
+        result.push(`[${JSON.stringify(kinds)}, "${table}", ${scale}, ${duration}, ${effect.chance ?? 1}]`);
+      }
+    }
+    result.push(...foeDebuffs(effect.child_effects, depth + 1));
+  }
+  return result;
+}
+
+// For a power that does its damage through a pseudopet: [radius of the pseudopet's power,
+// the pseudopet's life in seconds], else null. Procs slotted in it go off from the
+// pseudopet, by its area, a chance each 10 seconds it lives.
+// The third number is 1 when the pseudopet's attacks roll to hit.
+function pseudopetInfo(effects: Json[], depth = 0): [number, number, number] | null {
+  for (const effect of effects || []) {
+    const unconditional =
+      JSON.stringify(effect.requires_expression) === onCaster ? { ...effect, requires_expression: [] } : effect;
+    if (!alwaysInPvE(unconditional) || depth > 3) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      if (!t.attribs.includes("Create_Entity") || !pseudopetDamage([unconditional]).length) {
+        continue;
+      }
+      const params = t.params || {};
+      const entity = params.entity_def ? entities.get(params.entity_def.toLowerCase()) : null;
+      const powers: string[] = entity ? entity.defaults.power_full_names || [] : params.redirects || [];
+      const pets = powers.map((name) => redirected(powerFiles.get(name) ?? {}));
+      const radius = Math.max(0, ...pets.map((pet) => pet.radius || 0));
+      return [radius, seconds(t.duration), pets.some(needsHitCheck) ? 1 : 0];
+    }
+    const child = pseudopetInfo(effect.child_effects, depth + 1);
+    if (child) {
+      return child;
+    }
+  }
+  return null;
+}
+
 // Damage a power does through pseudopets: summoned things that can't be commanded and just
 // fire their powers until they vanish (Rain of Fire, Meteor, Category Five). Each of their
 // powers counts once, or once per pulse over the summon's life. Their powers take the
@@ -630,7 +700,8 @@ function load_power(power_name: string): string {
   // The export only records IgnoreStrength on individual effects, not on the power.
   const ignore_strength = false;
 
-  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${[...powerDamage(data.effects), ...pseudopetDamage(data.effects)].join(", ")}], [${selfEffects(data).join(", ")}], ${data.activate_period ?? 0}, ${isOffByDefault(data)}, ${needsHitCheck(data)}`;
+  const pseudopet = pseudopetInfo(data.effects);
+  const basePowerArgs = `${power_type}, "${full_name}", ${quote(data.display_name)}, "${powerIcon(data.icon)}", ${quote(requires)}, ${data.auto_issue}, ${data.available_level}, ${data.accuracy}, ${data.range}, ${data.activation_time}, ${data.recharge_time}, ${data.endurance_cost}, ${boosts_allowed}, ${allowed_boostset_cats}, ${ignore_strength}, ${strengths_disallowed}, ${quote(data.display_short_help)}, [${[...powerDamage(data.effects), ...pseudopetDamage(data.effects)].join(", ")}], [${selfEffects(data).join(", ")}], ${data.activate_period ?? 0}, ${isOffByDefault(data)}, ${needsHitCheck(data) || !!pseudopet?.[2]}, ${targetCap(data)}, [${foeDebuffs(data.effects).join(", ")}], ${JSON.stringify(pseudopet?.slice(0, 2) ?? null)}`;
 
   switch (data.effect_area) {
     case "Chain":
@@ -1295,6 +1366,67 @@ function pieceProcs(data: Json): string[] {
   return result;
 }
 
+// Foes' damage resistance a piece has a chance to lower (Achilles' Heel):
+// [kinds, table, scale, seconds, ppm].
+function pieceDebuffs(data: Json): string[] {
+  const result: string[] = [];
+  for (const effect of data.effects || []) {
+    if (
+      effect.requires_pv === "PVP_ONLY" ||
+      effect.is_pvp === "PVP_ONLY" ||
+      effect.requires_default === "UNSATISFIED"
+    ) {
+      continue;
+    }
+    if (!(effect.ppm > 0)) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      const debuff = resistanceDebuff(t);
+      if (debuff) {
+        const [kinds, table, scale, duration] = debuff;
+        result.push(`[${JSON.stringify(kinds)}, "${table}", ${scale}, ${duration}, ${effect.ppm}]`);
+      }
+    }
+  }
+  return result;
+}
+
+// What a piece has a chance to give the character for a while (Force Feedback's +100%
+// recharge for 5 seconds): [stat, value, seconds, ppm], stats named as set bonuses' are.
+function pieceBuffs(data: Json): string[] {
+  const result: string[] = [];
+  for (const effect of data.effects || []) {
+    if (effect.requires_pv === "PVP_ONLY" || effect.is_pvp === "PVP_ONLY" || !(effect.ppm > 0)) {
+      continue;
+    }
+    for (const t of effect.templates || []) {
+      if (t.target !== "Self" || !t.attribs.includes("Grant_Power")) {
+        continue;
+      }
+      const duration = seconds(t.duration);
+      for (const name of t.params?.power_names ?? []) {
+        const granted = bonusPowers.get(name);
+        for (const each of granted?.effects ?? []) {
+          for (const g of each.templates || []) {
+            if (g.target !== "Self" || g.table !== "Melee_Ones" || g.type !== "Magnitude") {
+              continue;
+            }
+            for (const stat of new Set(g.attribs.map((a: string) => bonusStat(a, g.aspect)))) {
+              if (stat) {
+                result.push(
+                  `[${quote(stat as string)}, ${+(g.scale * (g.magnitude ?? 1)).toFixed(4)}, ${seconds(g.duration) || duration}, ${effect.ppm}]`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return result;
+}
+
 const origins = new Set(["Magic", "Mutation", "Natural", "Science", "Technology"]);
 // Families atlas offers: invention pieces and the special (uber) enhancements.
 // Origin enhancements (TO/DO/SO) and the per-level copies of basic IOs are left out.
@@ -1318,7 +1450,7 @@ function enhancement(dir: string): string {
   const boostable = name.startsWith("crafted_");
   const icon = enhancementIcon(name, data.icon, attuned);
   const allowed = boostFlag(data.boosts_allowed.filter((type: string) => !origins.has(type)));
-  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}], [${pieceGlobals(data).join(", ")}], [${pieceProcs(data).join(", ")}])`;
+  return `new Enhancement("${name}", ${quote(data.display_name)}, "${icon}", ${attuned}, ${boostable}, ${quote(infix(data.slot_requires))}, ${allowed}, [${pieceBoosts(data).join(", ")}], [${pieceGlobals(data).join(", ")}], [${pieceProcs(data).join(", ")}], [${pieceDebuffs(data).join(", ")}], [${pieceBuffs(data).join(", ")}])`;
 }
 
 // The set's piece names, one per slot of the set: the crafted piece where there is one,
