@@ -158,6 +158,14 @@ export default function GettingStarted({ onOpen }: { onOpen: () => void }) {
       <button className="settings-choice selected getting-started-go" onClick={onOpen}>
         Choose an archetype
       </button>
+      <p className="credits">
+        City of Heroes graphics and icons © Cryptic Studios / NCsoft. Red Circle font from the City of Heroes fansite
+        kit, © Cryptic Studios or{" "}
+        <a href="https://web.archive.org/web/20070420191147/http://www.haroldsfonts.com/redcircle.html">
+          Harold Lohner
+        </a>
+        .
+      </p>
     </div>
   );
 }
