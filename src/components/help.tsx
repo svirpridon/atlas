@@ -79,8 +79,10 @@ export function CompareGuide() {
   return (
     <ul className="quickstart">
       <li>
-        Each column is the build with that slotting. &ldquo;Now&rdquo; is the build as it is; &ldquo;Build vs now&rdquo;
-        is what the column changes in the whole build, set bonuses included.
+        Each column is the build with that slotting. Comparing slottings of one power, the left column is what it has
+        now, and each other column&apos;s numbers are green where they beat it and red where they don&apos;t. Comparing
+        powers, &ldquo;Now&rdquo; is the build as it is. &ldquo;Build vs now&rdquo; is what the column changes in the
+        whole build, set bonuses included.
       </li>
       <li>
         The enhancements below edit the column marked &ldquo;Editing&rdquo;. Click another column&apos;s title to edit
@@ -92,8 +94,8 @@ export function CompareGuide() {
         it enhances.
       </li>
       <li>
-        Comparing slottings of one power, &ldquo;+ Add a slotting&rdquo; adds another column, up to four; &times; on a
-        column takes it away.
+        Comparing slottings of one power, &ldquo;+ Add a slotting&rdquo; adds another column, up to three beside the
+        current one; &times; on a column takes it away.
       </li>
       <li>Nothing in the build changes until you click &ldquo;Use this&rdquo; on a column.</li>
     </ul>

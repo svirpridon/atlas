@@ -27,6 +27,14 @@ export interface Stat {
   format: (value: number) => string;
   // Drawn with a rule above it, setting it apart (total damage, activation time).
   divider?: boolean;
+  // Damage procs whose average the row counts: each one's chance per use and damage when it goes off.
+  procs?: Array<ProcShare>;
+}
+
+export interface ProcShare {
+  name: string;
+  chance: number;
+  damage: number;
 }
 
 // Each Enhancement Booster adds 5% of the piece's own strength: +5 is 1.25 times it (a level 50
@@ -374,23 +382,25 @@ export function powerStats(
     const sum = byType.get(type) ?? { base: 0, enhanced: 0, total: 0 };
     byType.set(type, { base: sum.base + base, enhanced: sum.enhanced + enhanced, total: sum.total + total });
   }
+  const shares = (of: typeof procs) =>
+    of.length ? of.map(({ name, chance, damage }) => ({ name, chance, damage })) : undefined;
   for (const [type, { base, enhanced, total }] of byType) {
-    stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, total, format: number(2) });
+    const own = shares(procs.filter((proc) => proc.type === type));
+    stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, total, format: number(2), procs: own });
   }
   if (byType.size > 1 || procs.length) {
     const base = damage.reduce((acc, d) => acc + d.base, 0);
     const enhanced = damage.reduce((acc, d) => acc + d.enhanced, 0);
     const total = damage.reduce((acc, d) => acc + d.total, 0);
-    stats.push({ kind: "primary", label: "Total damage", base, enhanced, total, format: number(2), divider: true });
-  }
-  for (const { name, type, chance } of procs) {
     stats.push({
       kind: "primary",
-      label: `${name} ${type.toLowerCase()} proc chance`,
-      base: chance,
-      enhanced: chance,
-      total: chance,
-      format: percent,
+      label: "Total damage",
+      base,
+      enhanced,
+      total,
+      format: number(2),
+      divider: true,
+      procs: shares(procs),
     });
   }
   // What the power does for the character itself (Stamina's recovery, a shield's resistance),

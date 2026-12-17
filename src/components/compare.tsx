@@ -20,6 +20,7 @@ import {
   SlotOps,
   SlotSockets,
   Suggestions,
+  procNote,
   globalBuffs,
   useModal,
 } from "./enhancements.tsx";
@@ -148,11 +149,70 @@ function StatCompare({ now, here }: { now: Array<Stat>; here: Array<Stat> }) {
           const shownHere = stat.format(stat.total);
           const more = stat.total > (before?.total ?? 0);
           const better = more !== LESS_IS_BETTER.has(stat.label);
+          const note = procNote(stat);
           return (
             <tr key={stat.label}>
-              <th title={stat.label}>{statLabel(stat.label)}</th>
-              <td>{shownBefore}</td>
-              <td className={shownHere === shownBefore ? "" : better ? "better" : "worse"}>{shownHere}</td>
+              <th title={note ? `${stat.label}\n${note}` : stat.label}>{statLabel(stat.label)}</th>
+              <td title={before && procNote(before)}>{shownBefore}</td>
+              <td className={shownHere === shownBefore ? "" : better ? "better" : "worse"} title={note}>
+                {shownHere}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+// Every row any of the panels has, in order: what it does, then what it costs, so the
+// panels' rows line up.
+function statRows(all: Array<Array<Stat>>): Array<string> {
+  const labels = (kind: Stat["kind"]) => [
+    ...new Set(all.flatMap((stats) => stats.filter((stat) => stat.kind === kind).map((stat) => stat.label))),
+  ];
+  return [...labels("primary"), ...labels("secondary")];
+}
+
+// One panel's power numbers in a column: the rows every panel has, blank where this one has
+// none. Against the current slotting, green where this one's are better, red where worse.
+function StatColumn({
+  rows,
+  stats,
+  against,
+  heading,
+}: {
+  rows: Array<string>;
+  stats: Array<Stat>;
+  against?: Array<Stat>;
+  heading: string;
+}) {
+  if (rows.length === 0) {
+    return null;
+  }
+  return (
+    <table className="picker-stats lane-stats">
+      <thead>
+        <tr>
+          <th />
+          <th>{heading}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((label) => {
+          const stat = stats.find((each) => each.label === label);
+          const before = against?.find((each) => each.label === label);
+          const shown = stat ? stat.format(stat.total) : "";
+          const shownBefore = before ? before.format(before.total) : "";
+          const more = (stat?.total ?? 0) > (before?.total ?? 0);
+          const better = more !== LESS_IS_BETTER.has(label);
+          const note = stat && procNote(stat);
+          return (
+            <tr key={label} className={stat?.divider ? "divider" : ""}>
+              <th title={note ? `${label}\n${note}` : label}>{statLabel(label)}</th>
+              <td className={!against || shown === shownBefore ? "" : better ? "better" : "worse"} title={note}>
+                {shown}
+              </td>
             </tr>
           );
         })}
@@ -184,7 +244,7 @@ export default function SlottingCompare({
   const all = useMemo(() => hero.serialize().slots, [hero]);
   // Every column starts as the power's slotting now: for one power, two copies to change.
   const start = (power: Power): Lane => ({ power, slots: powerSlots(all, power) });
-  const [lanes, setLanes] = useState<Array<Lane>>(() => (single ? [powers[0], powers[0]] : powers).map(start));
+  const [lanes, setLanes] = useState<Array<Lane>>(() => powers.map(start));
   const [active, setActive] = useState(0);
   // Copying each change to the other columns: the point of trying one slotting in several
   // powers, and not of comparing two slottings of one.
@@ -199,6 +259,10 @@ export default function SlottingCompare({
     [lanes, hero, all, rules, totalsFor],
   );
   const now: LaneView = { hero, totals };
+  // One power: its slotting now, shown on the left beside the slottings tried, row for row.
+  const current = single ? powerNumbers(now, powers[0]) : [];
+  const numbers = views.map((view, index) => powerNumbers(view, lanes[index].power));
+  const rows = statRows([current, ...numbers]);
 
   // Resetting or clearing a column makes it the one being edited, to fill it again.
   const setLane = (index: number, slots: Array<AvroSlot>) => {
@@ -255,6 +319,8 @@ export default function SlottingCompare({
   // One power: up to four slottings of it, lettered A to D, added and removed here.
   const letter = (index: number) => String.fromCharCode(65 + index);
   const others = lanes.length === 2 ? "the other column" : "the other columns";
+  // The current slotting's panel takes one of the columns.
+  const maxLanes = single ? MAX_LANES - 1 : MAX_LANES;
   const addLane = () => {
     setLanes((current) => [...current, start(powers[0])]);
     setActive(lanes.length);
@@ -281,14 +347,16 @@ export default function SlottingCompare({
       <header className="compare-header">
         <div className="compare-toolbar">
           <h2>{single ? "Pick what to slot" : "Pick where to slot"}</h2>
-          <label
-            className="compare-mirror"
-            title="Each change to the column being edited is made in the others too, where the power takes it"
-          >
-            <input type="checkbox" checked={mirror} onChange={(event) => setMirror(event.target.checked)} />
-            Copy changes to {single ? others : "every power"}
-          </label>
-          {single && lanes.length < MAX_LANES && (
+          {lanes.length > 1 && (
+            <label
+              className="compare-mirror"
+              title="Each change to the column being edited is made in the others too, where the power takes it"
+            >
+              <input type="checkbox" checked={mirror} onChange={(event) => setMirror(event.target.checked)} />
+              Copy changes to {single ? others : "every power"}
+            </label>
+          )}
+          {single && lanes.length < maxLanes && (
             <button className="compare-add" title="Another copy of the slotting now, to change" onClick={addLane}>
               + Add a slotting
             </button>
@@ -301,6 +369,19 @@ export default function SlottingCompare({
           </button>
         </div>
         <div className="compare-lanes">
+          {single && (
+            <section className="lane current">
+              <div className="lane-head">
+                <span className="lane-title">
+                  <img src={`/atlas/powers/${powers[0].icon}`} width={24} height={24} alt="" />
+                  <span className="lane-name">Current: {powers[0].display_name}</span>
+                </span>
+              </div>
+              <SlotSockets hero={hero} power={powers[0]} size={28} />
+              <DiversificationMeters levels={enhancementLevels(rules, powers[0], hero.slotsFor(powers[0]))} />
+              <StatColumn rows={rows} stats={current} heading="Current" />
+            </section>
+          )}
           {lanes.map((lane, index) => {
             const view = views[index];
             const ops = opsFor(index);
@@ -321,7 +402,7 @@ export default function SlottingCompare({
                     </span>
                     <span className="lane-editing">{isActive ? "Editing" : "Edit"}</span>
                   </button>
-                  {single && lanes.length > 2 && (
+                  {single && lanes.length > 1 && (
                     <button
                       className="lane-remove"
                       title="Stop considering this slotting"
@@ -333,18 +414,24 @@ export default function SlottingCompare({
                 </div>
                 <SlotSockets hero={view.hero} power={lane.power} ops={ops} size={28} />
                 <DiversificationMeters levels={enhancementLevels(rules, lane.power, view.hero.slotsFor(lane.power))} />
-                <StatCompare now={powerNumbers(now, lane.power)} here={powerNumbers(view, lane.power)} />
+                {single ? (
+                  <StatColumn rows={rows} stats={numbers[index]} against={current} heading="Here" />
+                ) : (
+                  <StatCompare now={powerNumbers(now, lane.power)} here={numbers[index]} />
+                )}
                 <BuildChanges before={totals} after={view.totals} />
                 <div className="lane-actions">
                   <button className="lane-accept" onClick={() => accept(lane)}>
                     Use this
                   </button>
-                  <button
-                    title="Put this column's pieces in the other columns, as far as their powers take them"
-                    onClick={() => copyToOthers(index)}
-                  >
-                    {lanes.length === 2 && single ? `Copy to ${letter(1 - index)}` : "Copy to all"}
-                  </button>
+                  {lanes.length > 1 && (
+                    <button
+                      title="Put this column's pieces in the other columns, as far as their powers take them"
+                      onClick={() => copyToOthers(index)}
+                    >
+                      {lanes.length === 2 && single ? `Copy to ${letter(1 - index)}` : "Copy to all"}
+                    </button>
+                  )}
                   <button
                     title="Back to the slotting in the build now"
                     onClick={() => setLane(index, start(lane.power).slots)}

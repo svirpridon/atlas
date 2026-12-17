@@ -369,6 +369,9 @@ describe("damage procs", () => {
       ).slotsFor(power),
     );
   const row = (all: ReturnType<typeof stats>, label: string) => all.find((stat) => stat.label === label)!;
+  // A damage row's proc, by name: its chance and damage, shown on hover.
+  const proc = (all: ReturnType<typeof stats>, label: string, name: string) =>
+    row(all, label).procs!.find((share) => share.name === name)!;
   // A level 50 Mako's Bite does 71.75 lethal, 3.5 times a minute.
   const mako = 107.0897 * 0.67;
 
@@ -377,7 +380,7 @@ describe("damage procs", () => {
     const plain = row(stats(jab, []), "Smashing damage").enhanced;
     const all = stats(jab, ["crafted_makos_bite_f"]);
     const chance = (3.5 * (jab.recharge_time + jab.activation_time)) / 60;
-    near(row(all, "Mako's Bite lethal proc chance").enhanced, Math.max(chance, 0.1025), 4);
+    near(proc(all, "Lethal damage", "Mako's Bite").chance, Math.max(chance, 0.1025), 4);
     near(row(all, "Lethal damage").enhanced, mako * Math.max(chance, 0.1025), 2);
     near(row(all, "Lethal damage").base, 0);
     near(row(all, "Total damage").enhanced, plain + mako * Math.max(chance, 0.1025), 2);
@@ -385,7 +388,7 @@ describe("damage procs", () => {
 
   it("go off less often with recharge slotted in the power, never under 5% + 1.5% a PPM nor over 90%", () => {
     const blow = ss("Knockout Blow");
-    near(row(stats(blow, ["crafted_makos_bite_f"]), "Mako's Bite lethal proc chance").enhanced, 0.9);
+    near(proc(stats(blow, ["crafted_makos_bite_f"]), "Lethal damage", "Mako's Bite").chance, 0.9);
     // Twice as fast: 20s / 2 + 2.23s activation.
     near(procChance(blow, 3.5, 1, 1), (3.5 * (20 / 2 + 2.23)) / 60);
     near(procChance(ss("Jab"), 3.5, 1, 10), 0.05 + 0.015 * 3.5);
@@ -397,7 +400,7 @@ describe("damage procs", () => {
     const stomp = ss("Foot Stomp");
     const factor = (1 + 0.15 * 15) * 0.75 + 0.25;
     const chance = (4.5 * (stomp.recharge_time + stomp.activation_time)) / (60 * factor);
-    near(row(stats(stomp, ["crafted_armageddon_f"]), "Armageddon fire proc chance").enhanced, chance, 4);
+    near(proc(stats(stomp, ["crafted_armageddon_f"]), "Fire damage", "Armageddon").chance, chance, 4);
   });
 
   it("go off from a pseudopet every 10 seconds of its life, by its area (Sonic Boom)", () => {

@@ -2,7 +2,7 @@ import { Enhancement, Power, kindOf } from "../rules";
 import { checkSlotRequires } from "../rules/requires.ts";
 import { enhancementName } from "../avro/index.ts";
 import { favorites } from "../data/favorites.ts";
-import type { Hero } from "./index.ts";
+import { type Hero, bySlotOrder } from "./index.ts";
 import { MAX_SLOTS, enhancementProblem } from "./validation.ts";
 
 // Slotting suggestions for a power: what people most often give it (or powers like it), from
@@ -16,6 +16,8 @@ export interface Suggestion {
   share: number;
   // Whether it's from this power's own builds, or from powers like it.
   fromKind: boolean;
+  // Whether it's what the power has slotted now.
+  slotted: boolean;
 }
 
 export function suggestSlotting(hero: Hero, power: Power): Array<Suggestion> {
@@ -51,12 +53,13 @@ export function suggestSlotting(hero: Hero, power: Power): Array<Suggestion> {
         .map((piece) => piece.name)
         .sort()
         .join(",");
-      if (pieces.length !== ids.length || pieces.length > room || seen.has(key) || key === current) {
+      if (pieces.length !== ids.length || pieces.length > room || seen.has(key)) {
         continue;
       }
       seen.add(key);
       if (pieces.every((piece) => canSlot(hero, power, piece, elsewhere))) {
-        result.push({ pieces, share: n / source!.total, fromKind });
+        const ordered = bySlotOrder(hero.rules, pieces, (piece) => piece);
+        result.push({ pieces: ordered, share: n / source!.total, fromKind, slotted: key === current });
       }
     }
   }

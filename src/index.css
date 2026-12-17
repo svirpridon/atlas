@@ -900,6 +900,12 @@ button.power-name:hover {
   color: white;
 }
 
+/* A unique piece already slotted in another power. */
+.set-piece.elsewhere {
+  border-color: #c9a227;
+  color: #ffd84a;
+}
+
 .set-piece.unavailable,
 .set-piece:disabled {
   opacity: 0.35;
@@ -2013,6 +2019,16 @@ a.settings-choice {
   background: #163a75;
 }
 
+/* The suggestion the power already has. */
+.suggestion.slotted {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.suggestion.slotted:hover {
+  background: #0b2550;
+}
+
 /* A power's numbers with global buffs too (set bonuses, Fury, Hasten). */
 .picker-stats td.total {
   color: #ffd84a;
@@ -2123,6 +2139,23 @@ a.settings-choice {
   border: 1px solid #2a4a7a;
   border-radius: 8px;
   background: rgba(0, 12, 40, 0.6);
+}
+
+/* The slotting the power has now, beside the ones tried: shown, not edited. */
+.lane.current {
+  background: rgba(0, 6, 20, 0.6);
+}
+
+.lane.current .lane-title {
+  cursor: default;
+}
+
+.picker-socket.shown-only {
+  cursor: default;
+}
+
+.picker-socket.shown-only:hover {
+  filter: none;
 }
 
 .lane.active {

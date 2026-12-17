@@ -10,6 +10,7 @@ import {
   powerSlots,
   removePiece,
   slotEnhancement,
+  uniqueElsewhere,
   withPowerSlots,
   withoutSlots,
 } from "./slotting.ts";
@@ -89,5 +90,20 @@ describe("changing a power's slots", () => {
   it("cutting takes out each cut piece once", () => {
     const taken = slotsOf("Melt Armor").slice(1);
     assert.deepEqual(names(withoutSlots(slotsOf("Melt Armor"), taken)), ["crafted_accuracy"]);
+  });
+});
+
+describe("unique pieces in use elsewhere", () => {
+  const piece = (name: string) => rules.boosts.get(name)!;
+
+  it("name the power a unique is already slotted in", () => {
+    const found = uniqueElsewhere(hero, powerNamed(hero, "Stamina"), piece("crafted_miracle_f"));
+    assert.equal(found?.power, powerNamed(hero, "Health"));
+    assert.equal(found?.piece, piece("crafted_miracle_f"));
+  });
+
+  it("leave a unique free in the power that has it, and pieces that aren't unique", () => {
+    assert.equal(uniqueElsewhere(hero, powerNamed(hero, "Health"), piece("crafted_miracle_f")), null);
+    assert.equal(uniqueElsewhere(hero, powerNamed(hero, "Stamina"), piece("crafted_miracle_a")), null);
   });
 });

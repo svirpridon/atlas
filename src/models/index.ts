@@ -385,22 +385,13 @@ export class Hero {
     return names;
   }
 
-  // A power's slots, sorted: set pieces first, grouped by set (sets by name, pieces in the
-  // set's order), then everything else (basic IOs, specials) by name.
+  // A power's slots, in slotting order (see bySlotOrder).
   public slotsFor(power: Power): Array<Slot> {
-    const key = (slot: Slot): [number, string, number] => {
-      const name = slot.enhancement?.name ?? "";
-      const set = this.rules.setOf.get(name);
-      if (set) {
-        return [0, set.display_name, set.pieceNames.indexOf(craftedName(name))];
-      }
-      return [1, slot.enhancement?.display_name ?? "", 0];
-    };
-    return this.slots
-      .filter((slot: Slot) => slot.power === power)
-      .map((slot) => ({ slot, key: key(slot) }))
-      .sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.key[2] - b.key[2])
-      .map(({ slot }) => slot);
+    return bySlotOrder(
+      this.rules,
+      this.slots.filter((slot: Slot) => slot.power === power),
+      (slot) => slot.enhancement,
+    );
   }
 
   // Levels the incarnates shift the character up: Alpha's everywhere, Destiny's and Lore's
@@ -439,4 +430,25 @@ export class Hero {
       ...this.powers.map((power: Power) => power.tag),
     ];
   }
+}
+
+// Pieces in the order a power shows them: set pieces first, grouped by set (sets by name,
+// pieces in the set's order), then everything else (basic IOs, specials) by name.
+export function bySlotOrder<T>(
+  rules: Ruleset,
+  items: Array<T>,
+  piece: (item: T) => Enhancement | null | undefined,
+): Array<T> {
+  const key = (enhancement: Enhancement | null | undefined): [number, string, number] => {
+    const name = enhancement?.name ?? "";
+    const set = rules.setOf.get(name);
+    if (set) {
+      return [0, set.display_name, set.pieceNames.indexOf(craftedName(name))];
+    }
+    return [1, enhancement?.display_name ?? "", 0];
+  };
+  return items
+    .map((item) => ({ item, key: key(piece(item)) }))
+    .sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.key[2] - b.key[2])
+    .map(({ item }) => item);
 }

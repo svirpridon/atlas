@@ -2,7 +2,15 @@ import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 
 import type { SetHero } from "../builder.tsx";
 import { AvroSlot, Hero, Slot, maxBoost } from "../models";
-import { addPiece, boostPiece, powerSlots, removePiece, replacePieces, withPowerSlots } from "../models/slotting.ts";
+import {
+  addPiece,
+  boostPiece,
+  powerSlots,
+  removePiece,
+  replacePieces,
+  uniqueElsewhere,
+  withPowerSlots,
+} from "../models/slotting.ts";
 import { EnhancementLevel, Stat, enhancementLevels, powerStats } from "../models/stats.ts";
 import { type Totals, globalBuffs } from "../models/totals.ts";
 
@@ -117,6 +125,13 @@ function statRank(stat: string): number {
   return index < 0 ? statOrder.length : index;
 }
 
+// The damage procs a damage row averages in, one a line: "Mako's Bite: 42% of 71.75 damage".
+export function procNote(stat: Stat): string | undefined {
+  return stat.procs
+    ?.map(({ name, chance, damage }) => `${name}: ${Math.round(chance * 100)}% of ${damage.toFixed(2)} damage`)
+    .join("\n");
+}
+
 // A power's numbers: one row per stat, in groups (damage, then timing) under one header.
 export function StatTable({ groups }: { groups: Array<Array<Stat>> }) {
   const shown = groups.filter((group) => group.length > 0);
@@ -135,14 +150,21 @@ export function StatTable({ groups }: { groups: Array<Array<Stat>> }) {
       </thead>
       {shown.map((group, i) => (
         <tbody key={i}>
-          {group.map((stat) => (
-            <tr key={stat.label} className={stat.divider ? "divider" : ""}>
-              <th title={stat.label}>{statLabel(stat.label)}</th>
-              <td>{stat.base ? stat.format(stat.base) : ""}</td>
-              <td className={stat.enhanced !== stat.base ? "changed" : ""}>{stat.format(stat.enhanced)}</td>
-              <td className={stat.total !== stat.enhanced ? "total" : ""}>{stat.format(stat.total)}</td>
-            </tr>
-          ))}
+          {group.map((stat) => {
+            const note = procNote(stat);
+            return (
+              <tr key={stat.label} className={stat.divider ? "divider" : ""}>
+                <th title={note ? `${stat.label}\n${note}` : stat.label}>{statLabel(stat.label)}</th>
+                <td>{stat.base ? stat.format(stat.base) : ""}</td>
+                <td className={stat.enhanced !== stat.base ? "changed" : ""} title={note}>
+                  {stat.format(stat.enhanced)}
+                </td>
+                <td className={stat.total !== stat.enhanced ? "total" : ""} title={note}>
+                  {stat.format(stat.total)}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       ))}
     </table>
@@ -235,7 +257,7 @@ export function Suggestions({
   if (suggestions.length === 0) {
     return null;
   }
-  const describe = ({ pieces, share, fromKind }: Suggestion) => {
+  const describe = ({ pieces, share, fromKind, slotted }: Suggestion) => {
     const counts = new Map<BoostSet, number>();
     for (const piece of pieces) {
       const set = hero.rules.setOf.get(piece.name);
@@ -250,14 +272,19 @@ export function Suggestions({
       ...pieces.map((piece) => piece.display_name),
       ...(bonuses.length ? ["", "Set bonuses:", ...bonuses] : []),
       "",
-      `${Math.max(1, Math.round(share * 100))}% of ${fromKind ? "powers like this" : `${power.display_name}s`} in real builds. Click to use it instead.`,
+      `${Math.max(1, Math.round(share * 100))}% of ${fromKind ? "powers like this" : `${power.display_name}s`} in real builds. ${slotted ? "Slotted now." : "Click to use it instead."}`,
     ].join("\n");
   };
   return (
     <div className="suggestions">
       <span className="suggestions-label">Quickslot:</span>
       {suggestions.map((suggestion, i) => (
-        <button className="suggestion" key={i} title={describe(suggestion)} onClick={() => apply(suggestion.pieces)}>
+        <button
+          className={`suggestion ${suggestion.slotted ? "slotted" : ""}`}
+          key={i}
+          title={describe(suggestion)}
+          onClick={() => !suggestion.slotted && apply(suggestion.pieces)}
+        >
           {suggestion.pieces.map((piece, j) => (
             <EnhancementIcon enhancement={piece} size={20} key={j} />
           ))}
@@ -311,7 +338,8 @@ export function useModal() {
 }
 
 // A power's six sockets, with its pieces in them. Click a piece to boost it (+5, or +3 for
-// specials); right-click takes the boost off, or the piece out if it wasn't boosted.
+// specials); right-click takes the boost off, or the piece out if it wasn't boosted. Without
+// ops, only shown.
 export function SlotSockets({
   hero,
   power,
@@ -320,7 +348,7 @@ export function SlotSockets({
 }: {
   hero: Hero;
   power: Power;
-  ops: SlotOps;
+  ops?: SlotOps;
   size?: number;
 }) {
   const slots = hero.slotsFor(power);
@@ -342,8 +370,16 @@ export function SlotSockets({
         const { status, title } = slotProblems(
           hero,
           slot,
-          `${enhancement.display_name} (level ${slot.levelLabel}) — ${hint}`,
+          `${enhancement.display_name} (level ${slot.levelLabel})${ops ? ` — ${hint}` : ""}`,
         );
+        if (!ops) {
+          return (
+            <span className={`picker-socket filled shown-only ${status}`} style={style} key={i} title={title}>
+              <EnhancementIcon enhancement={enhancement} size={size} />
+              <span className="slot-level">{slot.levelLabel}</span>
+            </span>
+          );
+        }
         return (
           <button
             className={`picker-socket filled ${status}`}
@@ -477,11 +513,17 @@ export function EnhancementCatalog({
                     </span>
                     {pieces.map((piece) => {
                       const on = slotted.has(piece.name);
+                      const taken = on ? null : uniqueElsewhere(hero, power, piece);
+                      const inUse =
+                        taken &&
+                        (taken.piece === piece
+                          ? `Unique: already slotted in ${taken.power.display_name}`
+                          : `Unique: ${taken.piece.display_name} is already slotted in ${taken.power.display_name}`);
                       return (
                         <button
                           key={piece.name}
-                          className={`set-piece ${on ? "on" : ""}`}
-                          title={piece.display_name}
+                          className={`set-piece ${on ? "on" : ""} ${taken ? "elsewhere" : ""}`}
+                          title={inUse ? `${piece.display_name}\n${inUse}` : piece.display_name}
                           aria-pressed={on}
                           disabled={full && !on}
                           onClick={() => (on ? ops.remove(piece) : ops.add(piece))}

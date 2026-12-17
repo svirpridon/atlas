@@ -1,7 +1,8 @@
 import { enhancementId, enhancementName } from "../avro/index.ts";
 import { symbolOf } from "../avro/power.ts";
 import { Enhancement, Power, Ruleset, hasFlag } from "../rules";
-import type { AvroSlot } from "./index.ts";
+import { checkSlotRequires } from "../rules/requires.ts";
+import type { AvroSlot, Hero } from "./index.ts";
 import { MAX_SLOTS } from "./validation.ts";
 
 // Changing one power's slotting at a time: the editing window, comparing slottings, and
@@ -135,4 +136,33 @@ export function withoutSlots(slots: Array<AvroSlot>, taken: Array<AvroSlot>): Ar
     }
   }
   return left;
+}
+
+// Where a unique piece (or one it excludes, like another stealth unique) is already slotted in
+// the build outside this power: the power it's in and the piece, or null when it's free.
+export function uniqueElsewhere(
+  hero: Hero,
+  power: Power,
+  enhancement: Enhancement,
+): { power: Power; piece: Enhancement } | null {
+  if (!enhancement.slot_requires) {
+    return null;
+  }
+  const elsewhere = new Map<string, { power: Power; piece: Enhancement }>();
+  for (const slot of hero.slots) {
+    if (slot.power !== power && slot.enhancement) {
+      elsewhere.set(slot.enhancement.name.toLowerCase(), { power: slot.power, piece: slot.enhancement });
+    }
+  }
+  const failures = checkSlotRequires(enhancement.slot_requires, {
+    archetype: hero.archetype?.name ?? "",
+    level: hero.level,
+    slotted: (name) => (elsewhere.has(name) ? 1 : 0),
+  });
+  for (const failure of failures) {
+    if (failure.kind === "unique" && failure.pieces.length > 0) {
+      return elsewhere.get(failure.pieces[0]) ?? null;
+    }
+  }
+  return null;
 }
