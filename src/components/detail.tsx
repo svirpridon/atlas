@@ -127,7 +127,9 @@ function SetBonuses({ hero, power }: { hero: Hero; power: Power }) {
               title={
                 instance.counted
                   ? instance.bonus.text
-                  : `${instance.bonus.text}\nNot counted: the build already has this bonus five times (the rule of five)`
+                  : instance.uncounted === "unique"
+                    ? `${instance.bonus.text}\nNot counted: the piece is unique, and the build already has it`
+                    : `${instance.bonus.text}\nNot counted: the build already has this bonus five times (the rule of five)`
               }
             >
               <span className="bonus-count">{label(instance)}</span>

@@ -215,7 +215,8 @@ function ruleOfFive(
   const groups = new Map<Power, Map<BoostSet, Array<BonusInstance>>>();
   for (const instance of hero.setBonuses) {
     if (instance.piece) {
-      if (!instance.counted) {
+      // A unique piece slotted twice is already said where uniques are checked.
+      if (instance.uncounted === "five") {
         flag(result.slots, instance.piece, past(instance.bonus));
       }
       continue;

@@ -13,8 +13,18 @@ export interface BonusInstance {
   pieces: Array<Slot>;
   // For a unique piece's bonus (Luck of the Gambler's recharge), the piece that gives it.
   piece?: Slot;
-  // Within the rule of five: false for the sixth and later copies.
+  // Within the rule of five, and the first of a unique piece's: false for the sixth and later
+  // copies, and for a unique piece slotted again (only one counts in a build).
   counted: boolean;
+  // Why it isn't counted.
+  uncounted?: "five" | "unique";
+}
+
+// The pieces a unique piece can't be slotted beside (its crafted and attuned forms, say), by
+// lowercase name: none for pieces that aren't unique.
+function uniqueGroup(piece: Slot): Array<string> {
+  const requires = piece.enhancement?.slot_requires ?? "";
+  return [...requires.matchAll(/BoostsSlotted>(\w+)/g)].map((match) => match[1].toLowerCase());
 }
 
 // The build's powers in the order the rule of five counts them: picks, then inherents.
@@ -25,11 +35,20 @@ export function buildPowers(hero: Hero): Array<Power> {
 // Every set bonus the build's slotting earns, in build order.
 export function setBonuses(hero: Hero): Array<BonusInstance> {
   const counts = new Map<string, number>();
+  // Unique pieces' bonuses already granted, by bonus and piece.
+  const granted = new Set<string>();
   const result: Array<BonusInstance> = [];
-  const add = (instance: Omit<BonusInstance, "counted">) => {
+  const add = (instance: Omit<BonusInstance, "counted" | "uncounted">) => {
+    const group = instance.piece ? uniqueGroup(instance.piece) : [];
+    if (group.some((name) => granted.has(`${instance.bonus.id} ${name}`))) {
+      result.push({ ...instance, counted: false, uncounted: "unique" });
+      return;
+    }
+    group.forEach((name) => granted.add(`${instance.bonus.id} ${name}`));
     const count = (counts.get(instance.bonus.id) ?? 0) + 1;
     counts.set(instance.bonus.id, count);
-    result.push({ ...instance, counted: count <= RULE_OF_FIVE });
+    const counted = count <= RULE_OF_FIVE;
+    result.push({ ...instance, counted, ...(counted ? {} : { uncounted: "five" as const }) });
   };
   for (const power of buildPowers(hero)) {
     const bySet = new Map<BoostSet, Array<Slot>>();

@@ -200,6 +200,24 @@ describe("set bonuses", () => {
     }
   });
 
+  it("count a unique piece's bonus once, however many are slotted", () => {
+    const twice = withSlots(hero, [
+      slot(attacks[0], "crafted_gladiators_armor_f"),
+      slot(attacks[1], "attuned_gladiators_armor_f"),
+    ]);
+    const instances = setBonuses(twice).filter(({ bonus }) => bonus.id.endsWith("Gladiators_Armor_Def"));
+    assert.deepEqual(
+      instances.map(({ counted, uncounted }) => [counted, uncounted]),
+      [
+        [true, undefined],
+        [false, "unique"],
+      ],
+    );
+    const once = withSlots(hero, [slot(attacks[0], "crafted_gladiators_armor_f")]);
+    const defense = (build: Hero) => computeTotals(build, "perma").sources.get("Defense") ?? [];
+    assert.equal(defense(twice).length, defense(once).length);
+  });
+
   it("count each bonus five times at most, in build order", () => {
     const capped = withSlots(
       hero,
