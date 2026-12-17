@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { SetHero } from "../builder.tsx";
 import { AvroSlot, Hero } from "../models";
@@ -33,8 +33,13 @@ import { statLabel } from "./labels.ts";
 // change to the other columns where it fits. Nothing changes in the build until a column is
 // used.
 
-// Four columns fit the dialog.
+// Four columns fit the dialog; five where the window is wide enough for them at their
+// narrowest (19rem each, 8px apart, 12px either side).
 const MAX_LANES = 4;
+function columnsThatFit(): number {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return window.innerWidth * 0.96 >= 5 * 19 * rem + 4 * 8 + 24 ? 5 : MAX_LANES;
+}
 
 interface Lane {
   power: Power;
@@ -149,11 +154,11 @@ function StatCompare({ now, here }: { now: Array<Stat>; here: Array<Stat> }) {
           const shownHere = stat.format(stat.total);
           const more = stat.total > (before?.total ?? 0);
           const better = more !== LESS_IS_BETTER.has(stat.label);
-          const note = procNote(stat);
+          const note = noteOf(stat);
           return (
             <tr key={stat.label}>
               <th title={note ? `${stat.label}\n${note}` : stat.label}>{statLabel(stat.label)}</th>
-              <td title={before && procNote(before)}>{shownBefore}</td>
+              <td title={before && noteOf(before)}>{shownBefore}</td>
               <td className={shownHere === shownBefore ? "" : better ? "better" : "worse"} title={note}>
                 {shownHere}
               </td>
@@ -206,7 +211,7 @@ function StatColumn({
           const shownBefore = before ? before.format(before.total) : "";
           const more = (stat?.total ?? 0) > (before?.total ?? 0);
           const better = more !== LESS_IS_BETTER.has(label);
-          const note = stat && procNote(stat);
+          const note = stat && noteOf(stat);
           return (
             <tr key={label} className={stat?.divider ? "divider" : ""}>
               <th title={note ? `${label}\n${note}` : label}>{statLabel(label)}</th>
@@ -221,10 +226,43 @@ function StatColumn({
   );
 }
 
+// Comparing, a power's damage is one row, its total; hovering shows each type's and each
+// proc's part.
+function foldDamage(stats: Array<Stat>): Array<Stat> {
+  const types = stats.filter((stat) => stat.damage === "type");
+  if (types.length === 0) {
+    return stats;
+  }
+  const sum = (get: (stat: Stat) => number) => types.reduce((acc, stat) => acc + get(stat), 0);
+  const procs = types.flatMap((stat) => stat.procs ?? []);
+  const note = [
+    ...types.map((stat) => `${stat.label}: ${stat.format(stat.total)}`),
+    ...(procs.length ? ["", "With procs, on average:", procNote({ ...types[0], procs })!] : []),
+  ].join("\n");
+  const damage: Stat = {
+    ...types[0],
+    label: "Damage",
+    base: sum((stat) => stat.base),
+    enhanced: sum((stat) => stat.enhanced),
+    total: sum((stat) => stat.total),
+    damage: "total",
+    procs: undefined,
+    divider: false,
+    note,
+  };
+  const at = stats.indexOf(types[0]);
+  const rest = stats.filter((stat) => !stat.damage);
+  return rest.toSpliced(at, 0, damage);
+}
+
+const noteOf = (stat: Stat) => stat.note ?? procNote(stat);
+
 function powerNumbers(view: LaneView, power: Power): Array<Stat> {
   const { hero, totals } = view;
   return hero.archetype
-    ? powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts)
+    ? foldDamage(
+        powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts),
+      )
     : [];
 }
 
@@ -239,6 +277,13 @@ export default function SlottingCompare({
   setSortStat,
 }: CompareProps) {
   const { dialog, onBackdrop, close } = useModal();
+  // How many columns fit, kept up to date as the window is resized.
+  const [columns, setColumns] = useState(columnsThatFit);
+  useEffect(() => {
+    const resize = () => setColumns(columnsThatFit());
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const rules = hero.rules;
   const single = powers.length === 1;
   const all = useMemo(() => hero.serialize().slots, [hero]);
@@ -320,7 +365,7 @@ export default function SlottingCompare({
   const letter = (index: number) => String.fromCharCode(65 + index);
   const others = lanes.length === 2 ? "the other column" : "the other columns";
   // The current slotting's panel takes one of the columns.
-  const maxLanes = single ? MAX_LANES - 1 : MAX_LANES;
+  const maxLanes = single ? columns - 1 : columns;
   const addLane = () => {
     setLanes((current) => [...current, start(powers[0])]);
     setActive(lanes.length);
@@ -336,6 +381,13 @@ export default function SlottingCompare({
   };
 
   const activeLane = lanes[active];
+  // One power: the current slotting and each tried, so a quickslot any of them has is greyed out.
+  const piecesOf = (view: LaneView) =>
+    view.hero.slotsFor(powers[0]).flatMap((slot) => (slot.enhancement ? [slot.enhancement] : []));
+  const slottingsNow = [
+    { name: "Current", pieces: piecesOf(now) },
+    ...views.map((view, index) => ({ name: letter(index), pieces: piecesOf(view) })),
+  ];
   const activeOps = opsFor(active);
   const title = single
     ? `What to slot in ${powers[0].display_name}`
@@ -451,7 +503,12 @@ export default function SlottingCompare({
             Editing {single ? letter(active) : activeLane.power.display_name}
             {mirror ? `, copied to ${single ? others : "the others"} where it fits` : ""}
           </span>
-          <Suggestions hero={views[active].hero} power={activeLane.power} apply={activeOps.replace} />
+          <Suggestions
+            hero={views[active].hero}
+            power={activeLane.power}
+            apply={activeOps.replace}
+            slottings={single ? slottingsNow : undefined}
+          />
         </div>
       </header>
       <EnhancementCatalog

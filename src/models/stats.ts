@@ -29,6 +29,10 @@ export interface Stat {
   divider?: boolean;
   // Damage procs whose average the row counts: each one's chance per use and damage when it goes off.
   procs?: Array<ProcShare>;
+  // Rows of damage: one type's, or all of them together.
+  damage?: "type" | "total";
+  // What the row is made of, one part a line, for hovering over it.
+  note?: string;
 }
 
 export interface ProcShare {
@@ -386,7 +390,16 @@ export function powerStats(
     of.length ? of.map(({ name, chance, damage }) => ({ name, chance, damage })) : undefined;
   for (const [type, { base, enhanced, total }] of byType) {
     const own = shares(procs.filter((proc) => proc.type === type));
-    stats.push({ kind: "primary", label: `${type} damage`, base, enhanced, total, format: number(2), procs: own });
+    stats.push({
+      kind: "primary",
+      label: `${type} damage`,
+      base,
+      enhanced,
+      total,
+      format: number(2),
+      procs: own,
+      damage: "type",
+    });
   }
   if (byType.size > 1 || procs.length) {
     const base = damage.reduce((acc, d) => acc + d.base, 0);
@@ -401,6 +414,7 @@ export function powerStats(
       format: number(2),
       divider: true,
       procs: shares(procs),
+      damage: "total",
     });
   }
   // What the power does for the character itself (Stamina's recovery, a shield's resistance),

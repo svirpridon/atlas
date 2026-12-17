@@ -2120,7 +2120,12 @@ a.settings-choice {
   cursor: pointer;
 }
 
-/* Up to four columns side by side; a narrow window wraps them into rows. */
+/* Comparing, the dialog widens on a wide screen to fit a fifth column. */
+.picker.compare {
+  width: min(110rem, 96vw);
+}
+
+/* Up to five columns side by side; a narrow window wraps them into rows. */
 .compare-lanes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));

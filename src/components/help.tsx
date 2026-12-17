@@ -95,7 +95,7 @@ export function CompareGuide() {
       </li>
       <li>
         Comparing slottings of one power, &ldquo;+ Add a slotting&rdquo; adds another column, up to three beside the
-        current one; &times; on a column takes it away.
+        current one (four on a wide screen); &times; on a column takes it away.
       </li>
       <li>Nothing in the build changes until you click &ldquo;Use this&rdquo; on a column.</li>
     </ul>

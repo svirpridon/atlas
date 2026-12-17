@@ -242,22 +242,45 @@ function BonusPanel({ hero, set, slots }: { hero: Hero; set: BoostSet | null; sl
   );
 }
 
+// A slotting by its pieces, whatever their order: for telling when two are the same.
+const slottingKey = (pieces: Array<Enhancement>) =>
+  pieces
+    .map((piece) => piece.name)
+    .sort()
+    .join(",");
+
 // What people most often slot in this power (or powers like it) that this build could take.
-// Clicking one replaces the power's slotting.
+// Clicking one replaces the power's slotting. One already slotted is greyed out: in the power,
+// or in one of the slottings being compared (`slottings`, by name).
 export function Suggestions({
   hero,
   power,
   apply,
+  slottings,
 }: {
   hero: Hero;
   power: Power;
   apply: (pieces: Array<Enhancement>) => void;
+  slottings?: Array<{ name: string; pieces: Array<Enhancement> }>;
 }) {
   const suggestions = suggestSlotting(hero, power);
   if (suggestions.length === 0) {
     return null;
   }
-  const describe = ({ pieces, share, fromKind, slotted }: Suggestion) => {
+  // Where a suggestion is slotted already: "now", or the names of the slottings that have it.
+  const slottedIn = (suggestion: Suggestion) => {
+    if (!slottings) {
+      return suggestion.slotted ? "now" : "";
+    }
+    const key = slottingKey(suggestion.pieces);
+    return slottings
+      .filter((slotting) => slottingKey(slotting.pieces) === key)
+      .map((slotting) => slotting.name)
+      .join(", ");
+  };
+  const describe = (suggestion: Suggestion) => {
+    const { pieces, share, fromKind } = suggestion;
+    const where = slottedIn(suggestion);
     const counts = new Map<BoostSet, number>();
     for (const piece of pieces) {
       const set = hero.rules.setOf.get(piece.name);
@@ -272,24 +295,27 @@ export function Suggestions({
       ...pieces.map((piece) => piece.display_name),
       ...(bonuses.length ? ["", "Set bonuses:", ...bonuses] : []),
       "",
-      `${Math.max(1, Math.round(share * 100))}% of ${fromKind ? "powers like this" : `${power.display_name}s`} in real builds. ${slotted ? "Slotted now." : "Click to use it instead."}`,
+      `${Math.max(1, Math.round(share * 100))}% of ${fromKind ? "powers like this" : `${power.display_name}s`} in real builds. ${where ? `Slotted ${where === "now" ? "now" : `in ${where}`}.` : "Click to use it instead."}`,
     ].join("\n");
   };
   return (
     <div className="suggestions">
       <span className="suggestions-label">Quickslot:</span>
-      {suggestions.map((suggestion, i) => (
-        <button
-          className={`suggestion ${suggestion.slotted ? "slotted" : ""}`}
-          key={i}
-          title={describe(suggestion)}
-          onClick={() => !suggestion.slotted && apply(suggestion.pieces)}
-        >
-          {suggestion.pieces.map((piece, j) => (
-            <EnhancementIcon enhancement={piece} size={20} key={j} />
-          ))}
-        </button>
-      ))}
+      {suggestions.map((suggestion, i) => {
+        const slotted = !!slottedIn(suggestion);
+        return (
+          <button
+            className={`suggestion ${slotted ? "slotted" : ""}`}
+            key={i}
+            title={describe(suggestion)}
+            onClick={() => !slotted && apply(suggestion.pieces)}
+          >
+            {suggestion.pieces.map((piece, j) => (
+              <EnhancementIcon enhancement={piece} size={20} key={j} />
+            ))}
+          </button>
+        );
+      })}
     </div>
   );
 }
