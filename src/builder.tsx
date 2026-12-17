@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { decodeBuild, encodeBuild } from "./avro";
-import { powerSymbol } from "./avro/power.ts";
-import { AvroHero, AvroSlot, Hero } from "./models";
+import { buildHash, decodeBuild } from "./avro";
+import { AvroHero, Hero } from "./models";
 import { ruleset } from "./data";
 
 import BuildSummary, { SettingsDialog, View } from "./components/settings.tsx";
@@ -42,14 +41,7 @@ export default function Builder() {
   const hero: Hero = useMemo(() => new Hero(ruleset, decoded || EMPTY_BUILD), [decoded]);
 
   const setHero: SetHero = (updates) => {
-    const merged = { ...hero.serialize(), ...updates };
-    // Builds store powers as avro enum symbols, not raw game names.
-    const updated = {
-      ...merged,
-      powers: merged.powers.map(powerSymbol),
-      slots: merged.slots.map((slot: AvroSlot) => ({ ...slot, power: powerSymbol(slot.power) })),
-    };
-    window.location.href = "#" + encodeBuild(updated);
+    window.location.href = buildHash({ ...hero.serialize(), ...updates });
   };
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { archetype } from "./archetype.ts";
 import { enhancementSymbols } from "./enhancement.ts";
 import { incarnateSymbols } from "./incarnate.ts";
 import { powerset } from "./powerset.ts";
-import { power } from "./power.ts";
+import { power, powerSymbol } from "./power.ts";
 
 const slot = avro.Type.forSchema({
   name: "slot",
@@ -120,6 +120,19 @@ export function encodeBuild(build: Build): string {
   });
   const deflated = Buffer.from(deflateRaw(bytes));
   return deflated.length < bytes.length ? "z" + toBase64Url(deflated) : "a" + toBase64Url(bytes);
+}
+
+// A build's link hash ("#" and the packed build), from a build as the builder keeps it:
+// powers by their game names are stored as the Avro enum's symbols.
+export function buildHash(build: Build): string {
+  return (
+    "#" +
+    encodeBuild({
+      ...build,
+      powers: build.powers.map(powerSymbol),
+      slots: build.slots.map((slot) => ({ ...slot, power: powerSymbol(slot.power) })),
+    })
+  );
 }
 
 // The build in a link's hash (without the "#"), or null if it isn't one.

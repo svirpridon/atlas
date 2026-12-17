@@ -63,8 +63,22 @@ export interface ChainPart {
   perMinute: number;
 }
 
+// One attack's own numbers against the chain's foes, whether the chain uses it or not.
+export interface AttackFigures {
+  power: Power;
+  // Damage a use does (to all it hits), counting the chance to hit, the purple patch, the
+  // foes' resistance and damage auras' debuffs that are on.
+  damage: number;
+  // Seconds a use takes (its activation in server ticks), and from one use to the next
+  // when it's used whenever it's up (that and its recharge).
+  cast: number;
+  cycle: number;
+}
+
 export interface Chain {
   dps: number;
+  // Every attack in the build, most damage first.
+  everyAttack: Array<AttackFigures>;
   // The attacks it uses, most damage first, and damage auras that are on.
   attacks: Array<ChainPart>;
   auras: Array<ChainPart>;
@@ -505,8 +519,20 @@ function chain(hero: Hero, totals: Totals, crowd: boolean): Chain {
     })
     .filter((aura) => aura.dps > 0);
   const always = Object.values(constant);
+  const everyAttack = attacks
+    .map(({ power, byType, cast, recharge, speed }) => ({
+      power,
+      damage: Object.entries(byType).reduce(
+        (sum, [type, value]) => sum + value * (1 - foes.resistance + (constant[type] ?? 0)),
+        0,
+      ),
+      cast,
+      cycle: cast + recharge / Math.min(speed, foes.rechargeCap),
+    }))
+    .sort((a, b) => b.damage - a.damage);
   return {
     dps: result.dps + auras.reduce((sum, aura) => sum + aura.dps, 0),
+    everyAttack,
     attacks: parts,
     auras,
     sequence: cycle.map((i) => attacks[i].power),

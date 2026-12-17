@@ -1,5 +1,6 @@
 import { MouseEvent, useEffect, useRef, useState } from "react";
 
+import { buildHash } from "../avro";
 import type { SetHero } from "../builder.tsx";
 import { Hero } from "../models";
 import { ClickMode, Target, Totals } from "../models/totals.ts";
@@ -121,6 +122,25 @@ function NewBuild() {
   );
 }
 
+// The build without its enhancements, keeping the powers: a link, so it can open in a new tab
+// as well. Back puts them back.
+function RemoveEnhancements({ hero, onDone }: { hero: Hero; onDone: () => void }) {
+  const empty = hero.slots.length === 0;
+  return (
+    <div className="settings-row">
+      <a
+        className={`settings-choice ${empty ? "disabled" : ""}`}
+        href={window.location.pathname + buildHash({ ...hero.serialize(), slots: [] })}
+        aria-disabled={empty}
+        title="Take every enhancement out of the build, keeping its powers. Back puts them back"
+        onClick={(event) => (empty ? event.preventDefault() : onDone())}
+      >
+        Remove all enhancements
+      </a>
+    </div>
+  );
+}
+
 // Fills in the rest of the build around what's picked: pools, epic, powers and slotting, from
 // what popular builds do. Picked powers and slotting stay (powers may move to other picks).
 // The builder and its numbers load only when asked for. Back undoes it, like any change.
@@ -228,6 +248,7 @@ export function SettingsDialog({ hero, setHero, totals, view, onClose }: Setting
         {hero.archetype && (
           <section>
             <BasicBuild hero={hero} setHero={setHero} onDone={() => dialog.current?.close()} />
+            <RemoveEnhancements hero={hero} onDone={() => dialog.current?.close()} />
             <NewBuild />
           </section>
         )}

@@ -182,7 +182,11 @@ function PowerBar({
       ) : (
         <img className="power-icon" src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
       )}
-      <button className="power-name" title="Details and enhancements" onClick={onEdit}>
+      <button
+        className="power-name"
+        title={"Details and enhancements\nShift-click to compare slottings"}
+        onClick={onEdit}
+      >
         {power.display_name}
         <HitFlag hero={hero} power={power} totals={totals} />
       </button>
@@ -554,30 +558,27 @@ export default function Powers({
   return (
     <div className="powers-layout">
       <div className="powers" ref={list} style={{ "--name-width": `${nameWidth}px` } as React.CSSProperties}>
-        {hero.archetype && (
+        {hero.archetype && canAdd && !bulkOpen && (
           <div className="powers-toolbar">
-            {canAdd && !bulkOpen && (
-              <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
-                Bulk add powers...
-              </button>
-            )}
-            {selected.length > 0 ? (
-              <>
-                <button className="bulk-toggle selection-go" onClick={() => setComparing(selected)}>
-                  {selected.length === 1 ? "Pick what to slot..." : "Pick where to slot..."}
-                </button>
-                <span className="powers-hint">
-                  {selected.length === 1
-                    ? "Two slottings, or shift-click more"
-                    : `One slotting in ${plural(selected.length, "power")}`}
-                </span>
-                <button className="bulk-toggle" title="Unselect (Escape)" onClick={() => setSelection([])}>
-                  Clear
-                </button>
-              </>
-            ) : (
-              <span className="powers-hint">Shift-click powers to compare slottings</span>
-            )}
+            <button className="bulk-toggle" onClick={() => setBulkOpen(true)}>
+              Bulk add powers...
+            </button>
+          </div>
+        )}
+        {/* Floats over the page, so choosing powers doesn't move the rows being clicked. */}
+        {selected.length > 0 && (
+          <div className="selection-bar">
+            <button className="bulk-toggle selection-go" onClick={() => setComparing(selected)}>
+              {selected.length === 1 ? "Pick what to slot..." : "Pick where to slot..."}
+            </button>
+            <span className="powers-hint">
+              {selected.length === 1
+                ? "Two slottings, or shift-click more"
+                : `One slotting in ${plural(selected.length, "power")}`}
+            </span>
+            <button className="bulk-toggle" title="Unselect (Escape)" onClick={() => setSelection([])}>
+              Clear
+            </button>
           </div>
         )}
         <DndContext
@@ -623,28 +624,34 @@ export default function Powers({
           </DragOverlay>
         </DndContext>
         {/* Powers every character has, which can be slotted but not picked or moved. */}
-        {hero.inherents.length > 0 && <h3 className="inherent-heading">Inherent</h3>}
-        {hero.inherents.map((power) => (
-          <div className="pick" key={power.full_name}>
-            <span className="pick-level" />
-            <div
-              className={`power-row ${hovered === power ? "hovered" : ""} ${marks(power)}`}
-              data-power={power.full_name}
-              onClickCapture={selectOnShift(power, select)}
-              onMouseEnter={() => onHover(power)}
-              onFocus={() => onHover(power)}
-            >
-              <PowerBar
-                hero={hero}
-                setHero={setHero}
-                totals={totals}
-                power={power}
-                pick={null}
-                onEdit={() => edit(power)}
-              />
+        {hero.inherents.length > 0 && (
+          <div className="inherents">
+            {/* Written up the side, where picked powers show their level. */}
+            <h3 className="inherent-heading">Inherent powers</h3>
+            <div className="inherent-powers">
+              {hero.inherents.map((power) => (
+                <div className="pick" key={power.full_name}>
+                  <div
+                    className={`power-row ${hovered === power ? "hovered" : ""} ${marks(power)}`}
+                    data-power={power.full_name}
+                    onClickCapture={selectOnShift(power, select)}
+                    onMouseEnter={() => onHover(power)}
+                    onFocus={() => onHover(power)}
+                  >
+                    <PowerBar
+                      hero={hero}
+                      setHero={setHero}
+                      totals={totals}
+                      power={power}
+                      pick={null}
+                      onEdit={() => edit(power)}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        ))}
+        )}
         {comparing && (
           <SlottingCompare
             hero={hero}

@@ -200,11 +200,30 @@ body {
   font-size: 14px;
 }
 
-/* The inherent powers' heading, lined up with the power bars. */
+/* The inherent powers, under the picks: their heading reads up the side, in the column where
+   picks show their level. */
+.inherents {
+  display: flex;
+  gap: 6px;
+}
+
 .inherent-heading {
-  margin: 10px 0 2px calc(1.8em + 6px);
+  flex: 0 0 1.8em;
+  margin: 0;
   font-size: 14px;
+  line-height: 1.8em;
+  text-align: center;
   color: #9ab8dc;
+  /* Spread out to run along the powers; the padding evens out the last letter's spacing. */
+  letter-spacing: 0.25em;
+  padding-inline-start: 0.25em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.inherent-powers {
+  flex: 1;
+  min-width: 0;
 }
 
 /* While dragging, picks the power can't go to (below its level) fade out. */
@@ -1358,7 +1377,8 @@ a.settings-choice {
   text-decoration: none;
 }
 
-.settings-choice:disabled {
+.settings-choice:disabled,
+.settings-choice.disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -1787,6 +1807,113 @@ a.settings-choice {
   color: #ffd84a;
 }
 
+/* A section's title opens and closes it. */
+.section-toggle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-toggle::before {
+  content: "▾";
+  display: inline-block;
+  width: 0.9em;
+  font-size: 0.8em;
+  color: #9fb8dc;
+}
+
+.overview-panel section.closed .section-toggle::before {
+  content: "▸";
+}
+
+.section-toggle:hover {
+  color: #fff0a8;
+}
+
+/* The DPS section's attacks: against one foe or a crowd, sorted by a column. */
+.attack-foes {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 2px;
+}
+
+.attack-foes button {
+  flex: 1;
+  padding: 1px 6px;
+  border: 1px solid #3a7be0;
+  border-radius: 4px;
+  background: #0a1a3a;
+  color: #9fb8dc;
+  font: 12px sans-serif;
+  cursor: pointer;
+}
+
+.attack-foes button.selected {
+  background: #3a7be0;
+  color: #fff;
+}
+
+.attack-table {
+  font-size: 0.85em;
+}
+
+.attack-table thead th {
+  white-space: nowrap;
+}
+
+.attack-table thead th:not(:first-child) {
+  width: 4.2em;
+}
+
+.attack-table tbody th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: sans-serif;
+}
+
+.attack-table th.sortable button {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.attack-table thead th:first-child {
+  text-align: left;
+}
+
+.attack-table th.sortable:hover button {
+  color: #e8f4ff;
+}
+
+.attack-table th.descending button::after {
+  content: " ▾";
+}
+
+.attack-table th.ascending button::after {
+  content: " ▴";
+}
+
+.attack-table th.descending,
+.attack-table th.ascending {
+  color: #ffd84a;
+}
+
+.attack-table tr.unused {
+  opacity: 0.55;
+}
+
 .overview-row {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1872,7 +1999,7 @@ a.settings-choice {
 
 /* Which of typed or positional defense the build relies on: the other is dimmed. */
 .overview-table td.trailing,
-.overview-table:not(.leading):not(.typed) td {
+.overview-table:not(.leading):not(.typed):not(.attack-table) td {
   opacity: 0.6;
 }
 
@@ -2062,6 +2189,25 @@ a.settings-choice {
   color: #7f9cc4;
   font-family: sans-serif;
   font-size: 12px;
+}
+
+.selection-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid #3a7be0;
+  border-radius: 8px;
+  background: #0b1630f0;
+  box-shadow: 0 4px 16px #000a;
 }
 
 .selection-go {
