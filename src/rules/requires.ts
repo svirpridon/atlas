@@ -1,7 +1,7 @@
 import * as ohm from "ohm-js";
 
-import { Power } from "./powers.ts";
-import { Hero } from "../models";
+import type { Power } from "./powers.ts";
+import type { Hero } from "../models";
 
 const requires = ohm.grammar(String.raw`
   Requires {
@@ -64,25 +64,137 @@ const requires = ohm.grammar(String.raw`
   }
 `);
 
-// Evaluation both kinds of requirement share: logic, comparisons and literals.
+// What a requirement is checked against. Powers' requirements name the powersets and powers
+// the character has; enhancements' slot requirements, its archetype, level and what's slotted.
+interface Context {
+  // The archetype's name ("brute").
+  archetype: string;
+  level: number;
+  // Whether the character has a powerset or power, by its lowercase game name.
+  owns: (tag: string) => boolean;
+  // How many of the character's powers come from a pool ("Epic").
+  ownPowerNum: (pool: string) => number;
+  // How many of an enhancement (by lowercase name) are slotted elsewhere.
+  slotted: (name: string) => number;
+}
+
+// A requirement turned into a function of what it's checked against, made once per expression.
+type Check = (context: Context) => any;
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
-const shared: ohm.ActionDict<any> = {
-  Boolean_and: (left, _, right) => left.evaluate() && right.evaluate(),
-  Boolean_or: (left, _, right) => left.evaluate() || right.evaluate(),
-  Negation_boolean: (_, exp) => !exp.evaluate(),
-  Compare_ge: (left, _, right) => left.evaluate() >= right.evaluate(),
-  Compare_le: (left, _, right) => left.evaluate() <= right.evaluate(),
-  Compare_gt: (left, _, right) => left.evaluate() > right.evaluate(),
-  Compare_eq: (left, _, right) => left.evaluate() === right.evaluate(),
-  Primary_parens: (_left, exp, _right) => exp.evaluate(),
+const semantics = requires.createSemantics();
+semantics.addOperation<Check>("compile", {
+  Addition_plus(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) + b(context);
+  },
+  Boolean_and(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) && b(context);
+  },
+  Boolean_or(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) || b(context);
+  },
+  Negation_boolean(_, exp) {
+    const a = exp.compile();
+    return (context: Context) => !a(context);
+  },
+  Compare_ge(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) >= b(context);
+  },
+  Compare_le(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) <= b(context);
+  },
+  Compare_gt(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) > b(context);
+  },
+  Compare_eq(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => a(context) === b(context);
+  },
+  // Names in the game's data change case ("Class_Brute", "class_brute").
+  Compare_streq(left, _, right) {
+    const [a, b] = [left.compile(), right.compile()];
+    return (context: Context) => String(a(context)).toLowerCase() === String(b(context)).toLowerCase();
+  },
+  Primary_parens: (_left, exp, _right) => exp.compile(),
+  Call(name, _left, arg, _right) {
+    const [func, of] = [name.sourceString, arg.sourceString];
+    if (func === "ownPowerNum?") {
+      return (context: Context) => context.ownPowerNum(of);
+    }
+    if (func === "Owned?") {
+      // Owned is for badges and patron arcs: taken to be done.
+      return () => true;
+    }
+    console.warn(`Call of '${this.sourceString}' not implemented!`);
+    return () => false;
+  },
+  AttrRef_attr(_attrref, _dot, _ident) {
+    const tag = this.sourceString.toLowerCase();
+    return (context: Context) => context.owns(tag);
+  },
+  HeroRef(_dollar, exp) {
+    if (exp.sourceString === "archetype") {
+      return (context: Context) => context.archetype;
+    }
+    console.warn(`Variable of '${exp.sourceString}' not implemented!`);
+    return () => "";
+  },
+  ClassRef(_class, exp) {
+    const archetype = exp.sourceString.toLowerCase();
+    return () => archetype;
+  },
+  // A player's access level is 0 (staff have more).
+  CharRef(_char, attr) {
+    const name = attr.sourceString.toLowerCase();
+    if (name === "arch") {
+      return (context: Context) => `class_${context.archetype}`;
+    }
+    if (name === "level") {
+      return (context: Context) => context.level;
+    }
+    return () => 0;
+  },
+  SlottedRef(_slotted, name) {
+    const piece = name.sourceString.toLowerCase();
+    return (context: Context) => context.slotted(piece);
+  },
+  identifier(_, _rest) {
+    const text = this.sourceString;
+    return () => text;
+  },
   string(_open, _text, _close) {
-    return this.sourceString.slice(1, -1);
+    const text = this.sourceString.slice(1, -1);
+    return () => text;
   },
   number(_) {
-    return parseInt(this.sourceString);
+    const value = parseInt(this.sourceString);
+    return () => value;
   },
-};
+});
 /* eslint-enable @typescript-eslint/no-unused-vars */
+
+// Each expression is read once: requirements are checked for every power on every change, and
+// reading one takes far longer than checking it.
+const checks = new Map<string, Check | null>();
+function compile(expression: string): Check | null {
+  const known = checks.get(expression);
+  if (known !== undefined) {
+    return known;
+  }
+  const match = requires.match(expression);
+  const check: Check | null = match.succeeded() ? semantics(match).compile() : null;
+  if (!check) {
+    console.warn(`Can't read requirement '${expression}'`);
+  }
+  checks.set(expression, check);
+  return check;
+}
 
 export function isAvailableForHero(hero: Hero) {
   return isAvailableFor(hero.archetype?.name || "", hero.tags, hero.powers);
@@ -92,57 +204,20 @@ export function isAvailableForHero(hero: Hero) {
 // requirements match ignoring case.
 export function isAvailableFor(archetype: string, tags: Array<string>, powers: Array<Power>) {
   const owned = new Set(tags.map((tag) => tag.toLowerCase()));
-  /* eslint-disable @typescript-eslint/no-unused-vars */
-  const semantics = requires.createSemantics();
-  semantics.addOperation("evaluate", {
-    ...shared,
-    Addition_plus: (left, _, right) => left.evaluate() + right.evaluate(),
-    Compare_streq: (left, _, right) => left.evaluate() === right.evaluate(),
-    Call(name, _left, arg, _right) {
-      const func: string = name.evaluate();
-
-      if (func === "ownPowerNum?") {
-        return powers.filter((power: Power) => power.pool === arg.evaluate()).length;
-      } else if (func === "Owned?") {
-        // Owned is for badges, we just assume it is true
-        return true;
-      } else {
-        console.warn(`Call of '${this.sourceString}' not implemented!`);
-        return false;
-      }
-    },
-    AttrRef_attr(_attrref, _dot, _ident) {
-      return owned.has(this.sourceString.toLowerCase());
-    },
-    HeroRef: (_dollar, exp) => {
-      const attr: string = exp.evaluate();
-
-      if (attr === "archetype") {
-        return archetype;
-      } else {
-        console.warn(`Variable of '${exp}' not implemented!`);
-        return "";
-      }
-    },
-    ClassRef(_class, exp) {
-      return exp.evaluate().toLowerCase();
-    },
-    // A player's access level is 0 (staff have more).
-    CharRef: (_char, _attr) => 0,
-    SlottedRef: (_slotted, _name) => 0,
-    identifier(_, _exp) {
-      return this.sourceString;
-    },
-  });
-  /* eslint-enable @typescript-eslint/no-unused-vars */
-
+  const context: Context = {
+    archetype,
+    level: 50,
+    owns: (tag) => owned.has(tag),
+    ownPowerNum: (pool) => powers.filter((power) => power.pool === pool).length,
+    slotted: () => 0,
+  };
   return (power: Power): boolean => {
     // No requirements, can be used
     if (!power.requires) {
       return true;
     }
-    const matchResult = requires.match(power.requires);
-    return matchResult.succeeded() && semantics(matchResult).evaluate();
+    const check = compile(power.requires);
+    return !!check && !!check(context);
   };
 }
 
@@ -191,18 +266,6 @@ export type SlotFailure =
   | { kind: "level"; level: number }
   | { kind: "other"; expression: string };
 
-let slotContext: SlotContext = { archetype: "", level: 50, slotted: () => 0 };
-const slotSemantics = requires.createSemantics();
-slotSemantics.addOperation("evaluate", {
-  ...shared,
-  Compare_streq: (left, _, right) => String(left.evaluate()).toLowerCase() === right.evaluate().toLowerCase(),
-  CharRef(_char, attr) {
-    const name = attr.sourceString.toLowerCase();
-    return name === "arch" ? `class_${slotContext.archetype}` : name === "level" ? slotContext.level : 0;
-  },
-  SlottedRef: (_slotted, name) => slotContext.slotted(name.sourceString.toLowerCase()),
-});
-
 // The parts of "(A) && (B) && (C)" outside any parentheses.
 function conjuncts(expression: string): Array<string> {
   const parts: Array<string> = [];
@@ -220,22 +283,25 @@ function conjuncts(expression: string): Array<string> {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-export function checkSlotRequires(expression: string, context: SlotContext): Array<SlotFailure> {
-  slotContext = context;
+// A slot requirement's parts, each with its check, split once per expression.
+const slotParts = new Map<string, Array<{ part: string; check: Check | null }>>();
+
+export function checkSlotRequires(expression: string, slot: SlotContext): Array<SlotFailure> {
+  let parts = slotParts.get(expression);
+  if (!parts) {
+    parts = conjuncts(expression).map((part) => ({ part, check: compile(part) }));
+    slotParts.set(expression, parts);
+  }
+  const context: Context = { ...slot, owns: () => false, ownPowerNum: () => 0 };
   const failures: Array<SlotFailure> = [];
-  for (const part of conjuncts(expression)) {
-    const match = requires.match(part);
-    if (match.failed()) {
-      console.warn(`Can't read slot requirement '${part}'`);
-      continue;
-    }
-    if (slotSemantics(match).evaluate()) {
+  for (const { part, check } of parts) {
+    if (!check || check(context)) {
       continue;
     }
     if (part.includes("BoostsSlotted>")) {
       const pieces = [...part.matchAll(/BoostsSlotted>(\w+)/g)]
         .map((m) => m[1].toLowerCase())
-        .filter((name) => context.slotted(name) > 0);
+        .filter((name) => slot.slotted(name) > 0);
       failures.push({ kind: "unique", pieces });
     } else if (part.includes("char>arch")) {
       failures.push({
