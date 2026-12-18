@@ -234,10 +234,10 @@ function NameField({ hero, setHero }: { hero: Hero; setHero: SetHero }) {
 // Everything about the build that isn't its powers and slotting (name, archetype,
 // powersets), and the ways of looking at it (click buffs, foes, Fury).
 export function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
-  const { dialog, onBackdrop, close } = useModal();
+  const { dialog, onBackdrop, onClosed, close } = useModal(onClose);
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog className="settings" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label="Build settings">
+    <dialog className="settings" ref={dialog} onClose={onClosed} onClick={onBackdrop} aria-label="Build settings">
       <PopupContainer.Provider value={dialog}>
         <header className="settings-header">
           <h2>Build settings</h2>

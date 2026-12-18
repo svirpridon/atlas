@@ -267,7 +267,7 @@ export default function SlottingCompare({
   sortStat,
   setSortStat,
 }: CompareProps) {
-  const { dialog, onBackdrop, close } = useModal();
+  const { dialog, onBackdrop, onClosed, close } = useModal(onClose);
   // How many columns fit, kept up to date as the window is resized.
   const [columns, setColumns] = useState(columnsThatFit);
   useEffect(() => {
@@ -404,7 +404,7 @@ export default function SlottingCompare({
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog className="picker compare" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label={title}>
+    <dialog className="picker compare" ref={dialog} onClose={onClosed} onClick={onBackdrop} aria-label={title}>
       {/* Quickslots for the column being edited, then the columns: what each does to the power
           and the build. */}
       <header className="compare-header">

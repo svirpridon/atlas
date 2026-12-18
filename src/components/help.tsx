@@ -117,7 +117,7 @@ export function CompareGuide() {
 
 // A modal dialog with a title and a close button; clicking the backdrop closes it too.
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const { dialog, onBackdrop, close } = useModal();
+  const { dialog, onBackdrop, onClosed, close } = useModal(onClose);
   // Clicks inside this dialog shouldn't reach a dialog it's opened from.
   const onClick = (event: MouseEvent<HTMLDialogElement>) => {
     event.stopPropagation();
@@ -125,7 +125,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   };
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog className="settings help" ref={dialog} onClose={onClose} onClick={onClick} aria-label={title}>
+    <dialog className="settings help" ref={dialog} onClose={onClosed} onClick={onClick} aria-label={title}>
       <header className="settings-header">
         <h2>{title}</h2>
         <button className="picker-close" title="Close" onClick={close}>
