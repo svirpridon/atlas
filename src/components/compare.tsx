@@ -28,6 +28,7 @@ import {
 } from "./enhancements.tsx";
 import { CompareGuide, EnhancingGuide, HelpButton } from "./help.tsx";
 import { statLabel } from "./labels.ts";
+import { powerIcon } from "./paths.ts";
 
 // A power's enhancements, and comparing slottings before choosing one. Opened on one power,
 // it's a single card that edits the build directly; "Consider other enhancements" adds
@@ -438,7 +439,7 @@ export default function SlottingCompare({
             <section className="lane active">
               <div className="lane-head">
                 <span className="lane-title">
-                  <img src={`/atlas/powers/${powers[0].icon}`} width={24} height={24} alt="" />
+                  <img src={powerIcon(powers[0])} width={24} height={24} alt="" />
                   <span className="lane-name">{powers[0].display_name}</span>
                   <span className="lane-editing">Editing</span>
                 </span>
@@ -465,7 +466,7 @@ export default function SlottingCompare({
             <section className="lane current">
               <div className="lane-head">
                 <span className="lane-title">
-                  <img src={`/atlas/powers/${powers[0].icon}`} width={24} height={24} alt="" />
+                  <img src={powerIcon(powers[0])} width={24} height={24} alt="" />
                   <span className="lane-name">Current: {powers[0].display_name}</span>
                 </span>
               </div>
@@ -487,7 +488,7 @@ export default function SlottingCompare({
                     title={isActive ? "The catalog below edits this column" : "Edit this column"}
                     onClick={() => setActive(index)}
                   >
-                    <img src={`/atlas/powers/${lane.power.icon}`} width={24} height={24} alt="" />
+                    <img src={powerIcon(lane.power)} width={24} height={24} alt="" />
                     <span className="lane-name">
                       {single ? `${letter(index)}: ` : ""}
                       {lane.power.display_name}

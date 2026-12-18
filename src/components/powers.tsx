@@ -22,12 +22,13 @@ import { ComboPopup } from "./combo.tsx";
 import SlottingCompare from "./compare.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
 import { setColor } from "./powersets.tsx";
+import { powerIcon } from "./paths.ts";
 
 // A power in a menu or the bulk add list: its icon, name and level.
 function PowerOption({ power }: { power: Power }) {
   return (
     <span className="power-option">
-      <img src={`/atlas/powers/${power.icon}`} width={22} height={22} alt="" />
+      <img src={powerIcon(power)} width={22} height={22} alt="" />
       {power.display_name} <span className="power-level">({power.available_level + 1})</span>
     </span>
   );
@@ -177,10 +178,10 @@ function PowerBar({
           aria-pressed={hero.isOn(power)}
           onClick={() => setHero({ toggled: hero.withToggled(power) })}
         >
-          <img src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
+          <img src={powerIcon(power)} width={30} height={30} alt="" />
         </button>
       ) : (
-        <img className="power-icon" src={`/atlas/powers/${power.icon}`} width={30} height={30} alt="" />
+        <img className="power-icon" src={powerIcon(power)} width={30} height={30} alt="" />
       )}
       <button
         className="power-name"

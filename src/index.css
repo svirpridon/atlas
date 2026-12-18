@@ -382,7 +382,7 @@ button.power-name:hover {
   position: absolute;
   inset: -9px;
   filter: brightness(1.8) saturate(1.3);
-  background: url("/atlas/ui/toggle-on.png") center / contain no-repeat;
+  background: url("/ui/toggle-on.png") center / contain no-repeat;
   pointer-events: none;
   animation: toggle-spin 2s linear infinite;
 }

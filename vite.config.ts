@@ -15,7 +15,7 @@ export default defineConfig({
     // The tests run in Node and use the whole package.
     alias: [{ find: /^avsc$/, replacement: "avsc/etc/browser/avsc-types.js" }],
   },
-  base: "/atlas",
+  base: "/atlas/",
   // Fix github oom?
   build: {
     sourcemap: false,

@@ -19,11 +19,12 @@ import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { pieceLabel, setName, statLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
+import { enhancementIcon } from "./paths.ts";
 
 export const MAX_SLOTS = 6;
 
 export function EnhancementIcon({ enhancement, size = 24 }: { enhancement: Enhancement; size?: number }) {
-  return <img src={`/atlas/enhancements/${enhancement.icon}`} width={size} height={size} alt="" />;
+  return <img src={enhancementIcon(enhancement)} width={size} height={size} alt="" />;
 }
 
 // "(10–25)", "(50)", or nothing for sets that scale to the character.

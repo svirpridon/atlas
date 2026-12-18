@@ -5,6 +5,7 @@ import type { SetHero } from "../builder.tsx";
 import { Hero, switchable } from "../models";
 import { IncarnatePowerSet, Power, PowerType } from "../rules";
 import { ComboPopup } from "./combo.tsx";
+import { powerIcon } from "./paths.ts";
 
 const ICON = 32;
 
@@ -33,7 +34,7 @@ function IncarnateSlot({ hero, setHero, slot }: { hero: Hero; setHero: SetHero; 
       choose(null);
     }
   };
-  const icon = chosen && <img src={`/atlas/powers/${chosen.icon}`} width={ICON} height={ICON} alt="" />;
+  const icon = chosen && <img src={powerIcon(chosen)} width={ICON} height={ICON} alt="" />;
 
   if (chosen && switchable(chosen)) {
     const on = hero.isOn(chosen);
@@ -77,7 +78,7 @@ function IncarnateSlot({ hero, setHero, slot }: { hero: Hero; setHero: SetHero; 
         <Combobox.List className="combo-list">
           {(power: Power) => (
             <Combobox.Item key={power.full_name} value={power} className="combo-item" title={power.display_short_help}>
-              <img src={`/atlas/powers/${power.icon}`} width={20} height={20} alt="" />
+              <img src={powerIcon(power)} width={20} height={20} alt="" />
               {power.display_name}
             </Combobox.Item>
           )}

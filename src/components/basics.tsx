@@ -6,9 +6,10 @@ import { Archetype, PowerSet } from "../rules";
 import { ComboPopup, ComboTrigger } from "./combo.tsx";
 import { withProblems } from "./problems.ts";
 import { SetIcon, setColor } from "./powersets.tsx";
+import { archetypeIcon } from "./paths.ts";
 
 export function ArchetypeIcon({ archetype, size = 24 }: { archetype: Archetype; size?: number }) {
-  return <img src={`/atlas/archetype/${archetype.icon}`} width={size} height={size} alt={""} />;
+  return <img src={archetypeIcon(archetype)} width={size} height={size} alt={""} />;
 }
 
 // Categories have colors of their own (the menu's headings, the bar on each tag); each

@@ -11,6 +11,7 @@ import Overview from "./components/overview.tsx";
 import GettingStarted from "./components/help.tsx";
 import PowerDetail, { useHoveredPower } from "./components/detail.tsx";
 import { ClickMode, DEFAULT_FURY, DEFAULT_TARGET, Target, computeTotals } from "./models/totals.ts";
+import { archetypeIcon, asset } from "./components/paths.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -50,7 +51,7 @@ export default function Builder() {
   }, [hero]);
 
   // The tab's icon is the build's archetype, or the game's hero star before there is one.
-  const favicon = hero.archetype ? `/atlas/archetype/${hero.archetype.icon}` : "/atlas/ui/hero-star.png";
+  const favicon = hero.archetype ? archetypeIcon(hero.archetype) : asset("ui/hero-star.png");
   // A new link each time: some browsers don't notice an icon link's href changing.
   useEffect(() => {
     const link = document.createElement("link");

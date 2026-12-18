@@ -1,6 +1,7 @@
 import { iconColors } from "../data/icon-colors.ts";
 import { Power, PowerSet } from "../rules";
 import { iconicPowers } from "../rules/iconic.ts";
+import { powerIcon } from "./paths.ts";
 
 // A powerset is shown with its iconic power's icon and that icon's ring color.
 
@@ -21,7 +22,5 @@ export function setColor(set: PowerSet): string {
 
 export function SetIcon({ set, size = 18 }: { set: PowerSet; size?: number }) {
   const power = iconicPower(set);
-  return power ? (
-    <img className="powerset-icon" src={`/atlas/powers/${power.icon}`} width={size} height={size} alt="" />
-  ) : null;
+  return power ? <img className="powerset-icon" src={powerIcon(power)} width={size} height={size} alt="" /> : null;
 }

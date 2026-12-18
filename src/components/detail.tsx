@@ -8,6 +8,7 @@ import { BoostSet, Power, PowerType } from "../rules";
 import type { BonusInstance } from "../models/setbonuses.ts";
 import { StatTable, bonusSummary, globalBuffs } from "./enhancements.tsx";
 import { pieceLabel, setName } from "./labels.ts";
+import { powerIcon } from "./paths.ts";
 
 // Hover details for a power, in the space right of the power list on a wide window: the
 // power's numbers in a card that points at its bar, with the powers above and below it
@@ -87,7 +88,7 @@ function Header({ hero, power }: { hero: Hero; power: Power }) {
   const set = hero.powersets.find((each) => each._powers.includes(power));
   return (
     <div className="detail-header">
-      <img src={`/atlas/powers/${power.icon}`} width={36} height={36} alt="" />
+      <img src={powerIcon(power)} width={36} height={36} alt="" />
       <div>
         <h3>{power.display_name}</h3>
         <div className="detail-meta">
