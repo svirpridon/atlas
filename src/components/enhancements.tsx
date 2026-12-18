@@ -349,8 +349,9 @@ export function useModal() {
 }
 
 // A power's six sockets, with its pieces in them. Click a piece to boost it (+5, or +3 for
-// specials); right-click takes the boost off, or the piece out if it wasn't boosted. Without
-// ops, only shown.
+// specials) or take the boost off again; its × takes it out. The × shows on hover or focus,
+// and always on touch screens, which have neither hover nor right-click. Right-click takes
+// the boost off, or the piece out if it wasn't boosted. Without ops, only shown.
 export function SlotSockets({
   hero,
   power,
@@ -373,15 +374,11 @@ export function SlotSockets({
           return <span className="picker-socket" style={style} key={i} />;
         }
         const canBoost = maxBoost(enhancement) > 0;
-        const hint = slot.boosted
-          ? "right-click to unboost"
-          : canBoost
-            ? "click to boost, right-click to remove"
-            : "right-click to remove";
+        const hint = slot.boosted ? "click to unboost" : canBoost ? "click to boost" : "";
         const { status, title } = slotProblems(
           hero,
           slot,
-          `${enhancement.display_name} (level ${slot.levelLabel})${ops ? ` — ${hint}` : ""}`,
+          `${enhancement.display_name} (level ${slot.levelLabel})${ops && hint ? ` — ${hint}` : ""}`,
         );
         if (!ops) {
           return (
@@ -392,24 +389,32 @@ export function SlotSockets({
           );
         }
         return (
-          <button
-            className={`picker-socket filled ${status}`}
-            style={style}
-            key={i}
-            title={title}
-            onClick={() => canBoost && !slot.boosted && ops.boost(enhancement, true)}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              if (slot.boosted) {
-                ops.boost(enhancement, false);
-              } else {
-                ops.remove(enhancement, false);
-              }
-            }}
-          >
-            <EnhancementIcon enhancement={enhancement} size={size} />
-            <span className="slot-level">{slot.levelLabel}</span>
-          </button>
+          <span className={`picker-socket filled editable ${status}`} style={style} key={i}>
+            <button
+              className="socket-piece"
+              title={title}
+              onClick={() => (slot.boosted ? ops.boost(enhancement, false) : canBoost && ops.boost(enhancement, true))}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                if (slot.boosted) {
+                  ops.boost(enhancement, false);
+                } else {
+                  ops.remove(enhancement, false);
+                }
+              }}
+            >
+              <EnhancementIcon enhancement={enhancement} size={size} />
+              <span className="slot-level">{slot.levelLabel}</span>
+            </button>
+            <button
+              className="socket-remove"
+              title={`Take out ${enhancement.display_name}`}
+              aria-label={`Take out ${enhancement.display_name}`}
+              onClick={() => ops.remove(enhancement, slot.boosted)}
+            >
+              ×
+            </button>
+          </span>
         );
       })}
     </div>

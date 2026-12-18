@@ -61,10 +61,14 @@ export function EnhancingGuide() {
     <ul className="quickstart">
       <li>The power&apos;s card shows what it has and does; the enhancements below change it in the build.</li>
       <li>Click a set piece to slot it; click it again to take it out.</li>
-      <li>Click a standard IO or special enhancement to slot one more; right-click to take one out.</li>
       <li>
-        In the card&apos;s six slots, click a piece to boost it (+5, or +3 for Hamidon-style specials). Right-click a
-        boosted piece to unboost it, or an unboosted one to take it out.
+        Click a standard IO or special enhancement to slot one more; right-click it, or click &times; on its slot, to
+        take one out.
+      </li>
+      <li>
+        In the card&apos;s six slots, click a piece to boost it (+5, or +3 for Hamidon-style specials), and again to
+        unboost it. Click its &times; to take it out (or right-click: that unboosts a boosted piece, and takes out an
+        unboosted one).
       </li>
       <li>
         Click a quickslot suggestion (along the top) to replace the power&apos;s slotting with it; &ldquo;Clear&rdquo;
