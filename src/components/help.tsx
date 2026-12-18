@@ -1,4 +1,6 @@
-import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { MouseEvent, ReactNode, useState } from "react";
+
+import { useModal } from "./modal.ts";
 
 // Help: the quickstart guide (on a new build's page, and from the ? beside the menu), and how
 // enhancing works (from the ? in the enhancement window). Only what differs from the game
@@ -115,23 +117,18 @@ export function CompareGuide() {
 
 // A modal dialog with a title and a close button; clicking the backdrop closes it too.
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  const onBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    // Clicks inside this dialog shouldn't reach a dialog it's opened from.
+  const { dialog, onBackdrop, close } = useModal();
+  // Clicks inside this dialog shouldn't reach a dialog it's opened from.
+  const onClick = (event: MouseEvent<HTMLDialogElement>) => {
     event.stopPropagation();
-    if (event.target === dialog.current) {
-      dialog.current?.close();
-    }
+    onBackdrop(event);
   };
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog className="settings help" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label={title}>
+    <dialog className="settings help" ref={dialog} onClose={onClose} onClick={onClick} aria-label={title}>
       <header className="settings-header">
         <h2>{title}</h2>
-        <button className="picker-close" title="Close" onClick={() => dialog.current?.close()}>
+        <button className="picker-close" title="Close" onClick={close}>
           ×
         </button>
       </header>

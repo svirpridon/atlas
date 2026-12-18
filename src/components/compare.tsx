@@ -12,7 +12,7 @@ import {
   withPowerSlots,
 } from "../models/slotting.ts";
 import { Stat, describeKinds, enhancementLevels, powerStats } from "../models/stats.ts";
-import { Totals, typedChanges } from "../models/totals.ts";
+import { Totals, globalBuffs, typedChanges } from "../models/totals.ts";
 import { Power } from "../rules";
 import {
   DiversificationMeters,
@@ -23,9 +23,8 @@ import {
   Suggestions,
   buildSlotOps,
   procNote,
-  globalBuffs,
-  useModal,
 } from "./enhancements.tsx";
+import { useModal } from "./modal.ts";
 import { CompareGuide, EnhancingGuide, HelpButton } from "./help.tsx";
 import { statLabel } from "./labels.ts";
 import { powerIcon } from "./paths.ts";

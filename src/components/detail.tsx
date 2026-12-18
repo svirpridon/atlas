@@ -3,10 +3,10 @@ import { flushSync } from "react-dom";
 
 import { Hero } from "../models";
 import { powerStats } from "../models/stats.ts";
-import type { Totals } from "../models/totals.ts";
+import { Totals, globalBuffs } from "../models/totals.ts";
 import { BoostSet, Power, PowerType } from "../rules";
 import type { BonusInstance } from "../models/setbonuses.ts";
-import { StatTable, bonusSummary, globalBuffs } from "./enhancements.tsx";
+import { StatTable, bonusSummary } from "./enhancements.tsx";
 import { pieceLabel, setName } from "./labels.ts";
 import { powerIcon } from "./paths.ts";
 

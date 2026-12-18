@@ -1,4 +1,4 @@
-import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
+import { Fragment, MouseEvent, useState } from "react";
 
 import type { SetHero } from "../builder.tsx";
 import { AvroSlot, Hero, Slot, maxBoost } from "../models";
@@ -12,16 +12,12 @@ import {
   withPowerSlots,
 } from "../models/slotting.ts";
 import { EnhancementLevel, Stat } from "../models/stats.ts";
-import { globalBuffs } from "../models/totals.ts";
-
-export { globalBuffs };
+import { MAX_SLOTS } from "../models/validation.ts";
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
 import { pieceLabel, setName, statLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
 import { enhancementIcon } from "./paths.ts";
-
-export const MAX_SLOTS = 6;
 
 export function EnhancementIcon({ enhancement, size = 24 }: { enhancement: Enhancement; size?: number }) {
   return <img src={enhancementIcon(enhancement)} width={size} height={size} alt="" />;
@@ -331,21 +327,6 @@ export function buildSlotOps(hero: Hero, power: Power, setHero: SetHero): SlotOp
     boost: (enhancement, boosted) => change(boostPiece(mine, enhancement, boosted)),
     replace: (pieces) => change(replacePieces(hero.rules, power, pieces)),
   };
-}
-
-// A modal dialog opened as it mounts. Clicking the backdrop (the dialog element itself,
-// outside its content) closes it, and closing calls the dialog's onClose.
-export function useModal() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  const onBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === dialog.current) {
-      dialog.current?.close();
-    }
-  };
-  return { dialog, onBackdrop, close: () => dialog.current?.close() };
 }
 
 // A power's six sockets, with its pieces in them. Click a piece to boost it (+5, or +3 for

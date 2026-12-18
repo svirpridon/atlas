@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { buildHash } from "../avro";
 import type { SetHero } from "../builder.tsx";
@@ -7,6 +7,7 @@ import { ClickMode, Target, Totals } from "../models/totals.ts";
 import { ArchetypeIcon, ArchetypePicker, PowersetPicker } from "./basics.tsx";
 import { PopupContainer } from "./combo.tsx";
 import { HelpButton, QuickstartGuide } from "./help.tsx";
+import { useModal } from "./modal.ts";
 import { withProblems } from "./problems.ts";
 import { SetIcon } from "./powersets.tsx";
 
@@ -233,22 +234,14 @@ function NameField({ hero, setHero }: { hero: Hero; setHero: SetHero }) {
 // Everything about the build that isn't its powers and slotting (name, archetype,
 // powersets), and the ways of looking at it (click buffs, foes, Fury).
 export function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  const onBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === dialog.current) {
-      dialog.current?.close();
-    }
-  };
+  const { dialog, onBackdrop, close } = useModal();
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog className="settings" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label="Build settings">
       <PopupContainer.Provider value={dialog}>
         <header className="settings-header">
           <h2>Build settings</h2>
-          <button className="picker-close" title="Close" onClick={() => dialog.current?.close()}>
+          <button className="picker-close" title="Close" onClick={close}>
             ×
           </button>
         </header>
@@ -270,8 +263,8 @@ export function SettingsDialog({ hero, setHero, totals, view, onClose }: Setting
         )}
         {hero.archetype && (
           <section>
-            <BasicBuild hero={hero} setHero={setHero} onDone={() => dialog.current?.close()} />
-            <RemoveEnhancements hero={hero} onDone={() => dialog.current?.close()} />
+            <BasicBuild hero={hero} setHero={setHero} onDone={close} />
+            <RemoveEnhancements hero={hero} onDone={close} />
             <NewBuild />
           </section>
         )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { buildHash, decodeBuild } from "./avro";
 import { AvroHero, Hero } from "./models";
@@ -12,6 +12,7 @@ import GettingStarted from "./components/help.tsx";
 import PowerDetail, { useHoveredPower } from "./components/detail.tsx";
 import { ClickMode, DEFAULT_FURY, DEFAULT_TARGET, Target, computeTotals } from "./models/totals.ts";
 import { archetypeIcon, asset } from "./components/paths.ts";
+import { useModal } from "./components/modal.ts";
 
 // Going to want context to pass state without all the silly props stuff
 // * https://react.dev/learn/passing-data-deeply-with-context
@@ -116,10 +117,7 @@ export default function Builder() {
 // Shown over the builder when the link's build can't be read. The link stays in the address
 // bar (and the history) so it isn't lost; the button opens the builder without it.
 function UnreadableLink() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const { dialog } = useModal();
   return (
     <dialog className="notice" ref={dialog}>
       <h2>This build link can&apos;t be read</h2>

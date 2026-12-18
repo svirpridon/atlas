@@ -14,10 +14,10 @@ import {
 import type { SetHero } from "../builder.tsx";
 import { AvroSlot, Hero, Slot, switchable } from "../models";
 import { pasteSlots, powerSlots, withPowerSlots, withoutSlots } from "../models/slotting.ts";
-import type { Totals } from "../models/totals.ts";
+import { Totals, globalBuffs } from "../models/totals.ts";
 import { powerHitChance, targetLabel } from "../models/stats.ts";
 import { Power, PowerSet, PowerType } from "../rules";
-import { EnhancementIcon, globalBuffs } from "./enhancements.tsx";
+import { EnhancementIcon } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
 import SlottingCompare from "./compare.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
