@@ -45,7 +45,8 @@ export default function Builder() {
   };
 
   useEffect(() => {
-    document.title = hero.description;
+    // A fresh page, with neither a name nor an archetype yet, invites making one.
+    document.title = hero.name || hero.archetype ? hero.description : "Atlas: Create New Hero";
   }, [hero]);
 
   // The tab's icon is the build's archetype, or the game's hero star before there is one.
