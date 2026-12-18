@@ -158,8 +158,9 @@ export function computeTotals(
       steady.forEach((value, key) => sources.set(key, value));
       for (const { power, enhancement } of powers) {
         if (power.type === PowerType.Click) {
-          const cycle =
-            power.activation_time + power.recharge_time / Math.max(0.01, 1 + (enhancement.Recharge ?? 0) + recharge);
+          // Its own slotting and global recharge together, up to the archetype's cap.
+          const speed = Math.min(Math.max(0.01, 1 + (enhancement.Recharge ?? 0) + recharge), limits.recharge_cap);
+          const cycle = power.activation_time + power.recharge_time / speed;
           effects(power, enhancement, (duration) => (mode === "perma" ? 1 : Math.min(1, duration / cycle)));
         }
       }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { ruleset } from "../data/index.ts";
-import { diversify } from "../rules";
+import { Archetype, Ruleset, diversify } from "../rules";
 import { PSIONIC_ARMOR, SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
 import { symbolOf } from "../avro/power.ts";
 import { Hero } from "./index.ts";
@@ -263,6 +263,39 @@ describe("totals", () => {
     assert.ok(average.recharge > 0);
     // Powers that run all the time count the same either way.
     assert.deepEqual(average.resistance, totals.resistance);
+  });
+
+  it("stop a click's recharge at the archetype's cap when averaging its share of the time", () => {
+    // An archetype whose recharge can't pass the base: Hasten's slotting can't shorten its cycle.
+    const at = hero.archetype!;
+    const slow = new Archetype(at.name, at.display_name, at.icon, at.tables, at.sets, {
+      ...at.limits,
+      recharge_cap: 1,
+    });
+    const r = ruleset;
+    const capped = new Ruleset(
+      r.revision,
+      r._archetypes.map((each) => (each === at ? slow : each)),
+      r._boosts,
+      r.boostSets,
+      r.strengthTables,
+      r.diversification,
+      r.power_levels,
+      r.inherents,
+      r.slot_levels,
+      r.pool_levels,
+      r.epic_level,
+      r.incarnates,
+      r.incarnate_boosts,
+      r.incarnate_shifts,
+    );
+    const build = new Hero(capped, hero.serialize());
+    const hasten = powerNamed(build, "Hasten");
+    const part = (totals: ReturnType<typeof computeTotals>) =>
+      totals.sources.get("Recharge")!.find(({ label }) => label === "Hasten")!.value;
+    const duration = hasten.self.find(([stat]) => stat === "Recharge")![4];
+    const share = duration / (hasten.activation_time + hasten.recharge_time);
+    near(part(computeTotals(build, "average")), part(computeTotals(build, "perma")) * Math.min(1, share));
   });
 
   it("cap resistance at the archetype's limit", () => {
