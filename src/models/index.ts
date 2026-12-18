@@ -140,10 +140,16 @@ export class Hero {
       const availablePowers = bySymbol(allPowers);
       // A build lists its picks in level order. Powers the current data doesn't have
       // (removed from the game) leave their pick empty; picks past the last level are dropped.
-      // Granted powers someone managed to pick in an older version of the builder are dropped too.
+      // Granted powers someone managed to pick in an older version of the builder are dropped too,
+      // and a power a link picks twice keeps only its first pick.
+      const taken = new Set<Power>();
       const picks = rules.power_levels.map((_, i) => {
         const power = availablePowers.get(powers[i] ?? EMPTY_PICK);
-        return power && !power.auto_issue ? power : null;
+        if (!power || power.auto_issue || taken.has(power)) {
+          return null;
+        }
+        taken.add(power);
+        return power;
       });
       this.picks = picks;
       this.powers = picks.filter((power) => power !== null);

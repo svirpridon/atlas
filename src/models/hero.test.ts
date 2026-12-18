@@ -34,6 +34,14 @@ describe("a character", () => {
     assert.deepEqual(nobody.choicesFor(0), []);
   });
 
+  it("keeps only the first pick of a power a link picks twice", () => {
+    const powers = hero.serialize().powers;
+    const twice = new Hero(ruleset, { ...hero.serialize(), powers: powers.with(5, powers[2]) });
+    assert.equal(twice.picks[2], hero.picks[2]);
+    assert.equal(twice.picks[5], null);
+    assert.equal(twice.powers.filter((power) => power === hero.picks[2]).length, 1);
+  });
+
   it("stores empty picks in the middle but not at the end", () => {
     const picks = hero.picks.with(3, null).with(23, null).with(22, null);
     const names = hero.pickNames(picks);
