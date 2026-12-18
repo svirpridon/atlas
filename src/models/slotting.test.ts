@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { enhancementName } from "../avro/index.ts";
-import { SPINES_SONIC_FULL, heroFrom, powerNamed } from "../test/builds.ts";
+import { SPINES_SONIC_FULL, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
 import {
   addPiece,
   boostPiece,
@@ -10,6 +10,7 @@ import {
   powerSlots,
   removePiece,
   slotEnhancement,
+  slottedVersion,
   uniqueElsewhere,
   withPowerSlots,
   withoutSlots,
@@ -105,5 +106,25 @@ describe("unique pieces in use elsewhere", () => {
   it("leave a unique free in the power that has it, and pieces that aren't unique", () => {
     assert.equal(uniqueElsewhere(hero, powerNamed(hero, "Health"), piece("crafted_miracle_f")), null);
     assert.equal(uniqueElsewhere(hero, powerNamed(hero, "Stamina"), piece("crafted_miracle_a")), null);
+  });
+});
+
+describe("the version of a piece slotted", () => {
+  const lunge = powerNamed(hero, "Lunge");
+  const piece = (name: string) => rules.boosts.get(name)!;
+  const slotting = (...names: Array<string>) =>
+    withSlots(hero, [
+      ...all.filter((each) => each.power !== slot(lunge, "").power),
+      ...names.map((name) => slot(lunge, name)),
+    ]).slotsFor(lunge);
+
+  it("is the attuned piece when that's what's slotted", () => {
+    const slots = slotting("attuned_touch_of_death_a", "crafted_touch_of_death_b");
+    assert.equal(slottedVersion(slots, piece("crafted_touch_of_death_a"))?.name, "attuned_touch_of_death_a");
+    assert.equal(slottedVersion(slots, piece("crafted_touch_of_death_b"))?.name, "crafted_touch_of_death_b");
+  });
+
+  it("is nothing when neither version is slotted", () => {
+    assert.equal(slottedVersion(slotting("crafted_touch_of_death_a"), piece("crafted_touch_of_death_c")), undefined);
   });
 });

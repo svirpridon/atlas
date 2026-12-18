@@ -8,13 +8,14 @@ import {
   powerSlots,
   removePiece,
   replacePieces,
+  slottedVersion,
   uniqueElsewhere,
   withPowerSlots,
 } from "../models/slotting.ts";
 import { EnhancementLevel, Stat } from "../models/stats.ts";
 import { MAX_SLOTS } from "../models/validation.ts";
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
-import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
+import { BoostSet, Enhancement, Power, SetBonus, craftedName, hasFlag } from "../rules";
 import { pieceLabel, setName, statLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
 import { enhancementIcon } from "./paths.ts";
@@ -198,9 +199,12 @@ function BonusPanel({ hero, set, slots }: { hero: Hero; set: BoostSet | null; sl
   if (!set) {
     return <div className="bonus-panel hint">Hover over a set to see its bonuses.</div>;
   }
-  const slotted = slots.filter((slot) => slot.enhancement && set.pieceNames.includes(slot.enhancement.name));
+  // The set's pieces in the power, crafted or attuned.
+  const slotted = slots.filter((slot) => slot.enhancement && hero.rules.setOf.get(slot.enhancement.name) === set);
   const active = (bonus: SetBonus) =>
-    bonus.piece ? slotted.some((slot) => slot.enhancement?.name === bonus.piece) : slotted.length >= bonus.min_boosts;
+    bonus.piece
+      ? slotted.some((slot) => craftedName(slot.enhancement!.name) === craftedName(bonus.piece))
+      : slotted.length >= bonus.min_boosts;
   const label = (bonus: SetBonus) => {
     if (!bonus.piece) {
       return `${bonus.min_boosts}`;
@@ -421,7 +425,8 @@ export function EnhancementCatalog({
   const rules = hero.rules;
   const slots = hero.slotsFor(power);
   const full = slots.length >= MAX_SLOTS;
-  const slotted = new Set(slots.map((slot) => slot.enhancement?.name));
+  // What's slotted, by crafted name: an attuned piece is the set's crafted piece, attuned.
+  const slotted = new Set(slots.flatMap((slot) => (slot.enhancement ? [craftedName(slot.enhancement.name)] : [])));
 
   // One row per set: for archetype and winter sets, the version this character slots.
   const sets = rules.boostSets.filter(
@@ -460,7 +465,7 @@ export function EnhancementCatalog({
   const setColumns = `24px max-content ${columnWeights.map((w) => `minmax(max-content, ${w}fr)`).join(" ")}`;
 
   // Without a hovered set, show the first set that has pieces in this power.
-  const shownSet = hovered ?? sets.find((set) => set.pieceNames.some((name) => slotted.has(name))) ?? null;
+  const shownSet = hovered ?? sets.find((set) => set.pieceNames.some((name) => slotted.has(craftedName(name)))) ?? null;
 
   const basics = [...rules.boosts.values()]
     .filter((enh) => enh.isBasicIO && hasFlag(power.boosts_allowed, enh.boosts_allowed))
@@ -509,7 +514,8 @@ export function EnhancementCatalog({
                       {total > 0 && <small className="set-score">{formatBonus(activeSort, total)}</small>}
                     </span>
                     {pieces.map((piece) => {
-                      const on = slotted.has(piece.name);
+                      const version = slottedVersion(slots, piece);
+                      const on = !!version;
                       const taken = on ? null : uniqueElsewhere(hero, power, piece);
                       const inUse =
                         taken &&
@@ -523,7 +529,7 @@ export function EnhancementCatalog({
                           title={inUse ? `${piece.display_name}\n${inUse}` : piece.display_name}
                           aria-pressed={on}
                           disabled={full && !on}
-                          onClick={() => (on ? ops.remove(piece) : ops.add(piece))}
+                          onClick={() => (version ? ops.remove(version) : ops.add(piece))}
                         >
                           {pieceLabel(piece.pieceName)}
                         </button>

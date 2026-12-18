@@ -1,8 +1,8 @@
 import { enhancementId, enhancementName } from "../avro/index.ts";
 import { symbolOf } from "../avro/power.ts";
-import { Enhancement, Power, Ruleset, hasFlag } from "../rules";
+import { Enhancement, Power, Ruleset, craftedName, hasFlag } from "../rules";
 import { checkSlotRequires } from "../rules/requires.ts";
-import type { AvroSlot, Hero } from "./index.ts";
+import type { AvroSlot, Hero, Slot } from "./index.ts";
 import { MAX_SLOTS } from "./validation.ts";
 
 // Changing one power's slotting at a time: the editing window, comparing slottings, and
@@ -21,6 +21,15 @@ export function fits(rules: Ruleset, power: Power, enhancement: Enhancement): bo
     return hasFlag(power.boosts_allowed, enhancement.boosts_allowed);
   }
   return (enhancement.boosts_allowed & power.boosts_allowed) !== 0;
+}
+
+// The version of a set piece a power has slotted, crafted or attuned (they're the same piece),
+// if it has one.
+export function slottedVersion(slots: Array<Slot>, piece: Enhancement): Enhancement | undefined {
+  const name = craftedName(piece.name);
+  return (
+    slots.find((slot) => slot.enhancement && craftedName(slot.enhancement.name) === name)?.enhancement ?? undefined
+  );
 }
 
 export function slotEnhancement(rules: Ruleset, slot: AvroSlot): Enhancement | undefined {
