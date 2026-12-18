@@ -8,7 +8,7 @@ icons, and nothing else, into public/:
   public/archetype/<icon>.png     archetype icons
   src/data/icon-colors.ts         each power icon's ring color (a powerset's color)
   public/ui/<name>.png            page art (the character creation skyline background, the
-                                  power tray's toggle-on streak)
+                                  power tray's toggle-on streak, the hero star icon)
   public/enhancements/<file>.png  enhancement icon drawn over its frame (and, for
                                   basic IOs, its colored disc), 64x64
 
@@ -43,10 +43,12 @@ ASSETS = Path(
 RINGS = ["issue24", "live"]  # later rings override earlier ones
 # Page art from the game's own screens: public/ui/<name>.png <- (texture, where it's found,
 # crop box or None). The character creation skyline has the screen's frame drawn in; crop to
-# inside it. The power tray's blue streak marks a toggle that's on (the game spins it).
+# inside it. The power tray's blue streak marks a toggle that's on (the game spins it). The
+# character select screen's hero star is the page's icon until a build has an archetype.
 UI = {
     "background": ("background_skyline_normal", "/gui/creation/", (24, 44, 1000, 708)),
     "toggle-on": ("tray_ring_endurancemeter", "/gui/hud/tray/", None),
+    "hero-star": ("createsymbol_hero", "/gui/creation/characterselect/", None),
 }
 PUBLIC = ROOT / "public"
 FRAME = 64  # enhancement frames are 64x64, drawn as 32x64 left and right halves

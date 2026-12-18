@@ -11,32 +11,16 @@ import {
   uniqueElsewhere,
   withPowerSlots,
 } from "../models/slotting.ts";
-import { EnhancementLevel, Stat, enhancementLevels, powerStats } from "../models/stats.ts";
-import { type Totals, globalBuffs } from "../models/totals.ts";
+import { EnhancementLevel, Stat } from "../models/stats.ts";
+import { globalBuffs } from "../models/totals.ts";
 
 export { globalBuffs };
 import { Suggestion, suggestSlotting } from "../models/suggestions.ts";
 import { BoostSet, Enhancement, Power, SetBonus, hasFlag } from "../rules";
-import { EnhancingGuide, HelpButton } from "./help.tsx";
 import { pieceLabel, setName, statLabel } from "./labels.ts";
 import { slotProblems } from "./problems.ts";
 
 export const MAX_SLOTS = 6;
-
-interface PickerProps {
-  hero: Hero;
-  // The build's totals, for what global buffs (set bonuses, Fury, Hasten) add to the power.
-  totals: Totals;
-  setHero: SetHero;
-  power: Power;
-  onClose: () => void;
-  // The set bonus stat sets are ranked by ("" keeps the default order). It lives with
-  // the caller so it survives closing and reopening the picker.
-  sortStat: string;
-  setSortStat: (stat: string) => void;
-  // Opens the comparison of slottings for this power instead.
-  onCompare: () => void;
-}
 
 export function EnhancementIcon({ enhancement, size = 24 }: { enhancement: Enhancement; size?: number }) {
   return <img src={`/atlas/enhancements/${enhancement.icon}`} width={size} height={size} alt="" />;
@@ -634,63 +618,5 @@ export function EnhancementCatalog({
         <BonusPanel hero={hero} set={shownSet} slots={slots} />
       </div>
     </div>
-  );
-}
-
-export default function EnhancementPicker({
-  hero,
-  totals,
-  setHero,
-  power,
-  onClose,
-  sortStat,
-  setSortStat,
-  onCompare,
-}: PickerProps) {
-  const { dialog, onBackdrop, close } = useModal();
-  const rules = hero.rules;
-  const slots = hero.slotsFor(power);
-  const ops = buildSlotOps(hero, power, setHero);
-  const stats = hero.archetype
-    ? powerStats(rules, hero.archetype, power, slots, globalBuffs(totals), hero.alphaBoosts)
-    : [];
-
-  return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog className="picker" ref={dialog} onClose={onClose} onClick={onBackdrop}>
-      {/* The power and its slots, then side by side its enhancement levels and numbers. */}
-      <header className="picker-header">
-        <div className="picker-main">
-          <div className="picker-title">
-            <img src={`/atlas/powers/${power.icon}`} width={32} height={32} alt="" />
-            <div>
-              <h2>{power.display_name}</h2>
-              <div className="picker-help">{power.display_short_help}</div>
-            </div>
-          </div>
-          <div className="picker-slot-row">
-            <SlotSockets hero={hero} power={power} ops={ops} />
-            <button
-              className="picker-compare"
-              title="Compare this slotting with others side by side before choosing one"
-              onClick={onCompare}
-            >
-              + Try another slotting
-            </button>
-          </div>
-          <Suggestions hero={hero} power={power} apply={ops.replace} />
-        </div>
-        <DiversificationMeters levels={enhancementLevels(rules, power, slots)} />
-        <StatTable groups={[stats.filter((stat) => stat.kind === "primary")]} />
-        <StatTable groups={[stats.filter((stat) => stat.kind === "secondary")]} />
-        <HelpButton title="Adding enhancements" className="picker-help-button">
-          <EnhancingGuide />
-        </HelpButton>
-        <button className="picker-close" title="Close" onClick={close}>
-          ×
-        </button>
-      </header>
-      <EnhancementCatalog hero={hero} power={power} ops={ops} sortStat={sortStat} setSortStat={setSortStat} />
-    </dialog>
   );
 }

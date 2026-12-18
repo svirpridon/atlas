@@ -48,6 +48,18 @@ export default function Builder() {
     document.title = hero.description;
   }, [hero]);
 
+  // The tab's icon is the build's archetype, or the game's hero star before there is one.
+  const favicon = hero.archetype ? `/atlas/archetype/${hero.archetype.icon}` : "/atlas/ui/hero-star.png";
+  // A new link each time: some browsers don't notice an icon link's href changing.
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "icon";
+    link.type = "image/png";
+    link.href = favicon;
+    document.querySelectorAll("link[rel='icon']").forEach((old) => old.remove());
+    document.head.appendChild(link);
+  }, [favicon]);
+
   // How click buffs count, how much Fury a Brute has and which foes attacks are rated
   // against are ways of looking at the build, not part of it: not saved.
   const [mode, setMode] = useState<ClickMode>("perma");

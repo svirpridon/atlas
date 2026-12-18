@@ -38,7 +38,7 @@ export function QuickstartGuide() {
             far as that power takes them. Ctrl-X cuts: the pieces leave the first power when they&apos;re pasted.
           </li>
           <li>
-            Shift-click powers to select them (or click &ldquo;+ Try another slotting&rdquo; in a power&apos;s
+            Shift-click powers to select them (or click &ldquo;+ Consider other enhancements&rdquo; in a power&apos;s
             enhancements), then compare: slottings of one power (&ldquo;Pick what to slot&rdquo;), or one slotting tried
             in several powers (&ldquo;Pick where to slot&rdquo;).
           </li>
@@ -59,13 +59,17 @@ export function QuickstartGuide() {
 export function EnhancingGuide() {
   return (
     <ul className="quickstart">
+      <li>The power&apos;s card shows what it has and does; the enhancements below change it in the build.</li>
       <li>Click a set piece to slot it; click it again to take it out.</li>
       <li>Click a standard IO or special enhancement to slot one more; right-click to take one out.</li>
       <li>
-        In the row of six slots at the top, click a piece to boost it (+5, or +3 for Hamidon-style specials).
-        Right-click a boosted piece to unboost it, or an unboosted one to take it out.
+        In the card&apos;s six slots, click a piece to boost it (+5, or +3 for Hamidon-style specials). Right-click a
+        boosted piece to unboost it, or an unboosted one to take it out.
       </li>
-      <li>Click a quickslot suggestion to replace the power&apos;s slotting with it.</li>
+      <li>
+        Click a quickslot suggestion (along the top) to replace the power&apos;s slotting with it; &ldquo;Clear&rdquo;
+        takes everything out.
+      </li>
       <li>Hover over a set to see its bonuses; sort the sets by the bonus you&apos;re after.</li>
       <li>
         Slotting past what the game allows (too many slots, a unique piece twice) is allowed, and marked with a red
@@ -94,10 +98,13 @@ export function CompareGuide() {
         it enhances.
       </li>
       <li>
-        Comparing slottings of one power, &ldquo;+ Add a slotting&rdquo; adds another column, up to three beside the
-        current one (four on a wide screen); &times; on a column takes it away.
+        &ldquo;+ Consider other enhancements&rdquo; adds a copy of the power&apos;s slotting to change beside the
+        current one, up to three (four on a wide screen); &times; on a column takes it away.
       </li>
-      <li>Nothing in the build changes until you click &ldquo;Use this&rdquo; on a column.</li>
+      <li>
+        While comparing, nothing in the build changes until you click &ldquo;Use this&rdquo; on a column. For one power,
+        that goes back to its own card, now with that slotting.
+      </li>
     </ul>
   );
 }
@@ -167,6 +174,9 @@ export default function GettingStarted({ onOpen }: { onOpen: () => void }) {
           Harold Lohner
         </a>
         .
+      </p>
+      <p className="credits">
+        Quickslots: thanks to icesphere on the Homecoming forums for allowing datamining of his build archive.
       </p>
     </div>
   );

@@ -19,19 +19,22 @@ import {
   EnhancementCatalog,
   SlotOps,
   SlotSockets,
+  StatTable,
   Suggestions,
+  buildSlotOps,
   procNote,
   globalBuffs,
   useModal,
 } from "./enhancements.tsx";
-import { CompareGuide, HelpButton } from "./help.tsx";
+import { CompareGuide, EnhancingGuide, HelpButton } from "./help.tsx";
 import { statLabel } from "./labels.ts";
 
-// Comparing slottings before choosing one: two slottings of one power ("what to slot"), or
-// one slotting tried in several powers ("where to slot"). Each column is the build as it would
-// be with that slotting; the catalog below edits the column being edited, and can copy each
-// change to the other columns where it fits. Nothing changes in the build until a column is
-// used.
+// A power's enhancements, and comparing slottings before choosing one. Opened on one power,
+// it's a single card that edits the build directly; "Consider other enhancements" adds
+// slottings of it to try beside the current one ("what to slot"). Opened on several powers,
+// it tries one slotting in each ("where to slot"). Each column is the build as it would be with
+// that slotting; the catalog below edits the column being edited, and can copy each change to
+// the other columns where it fits. Nothing changes in the build until a column is used.
 
 // Four columns fit the dialog; five where the window is wide enough for them at their
 // narrowest (19rem each, 8px apart, 12px either side).
@@ -59,6 +62,8 @@ interface CompareProps {
   // The totals for another version of the build, seen the same way as the build's own.
   totalsFor: (hero: Hero) => Totals;
   powers: Array<Power>;
+  // One power, with a slotting to try already beside it, rather than only its own card.
+  trying?: boolean;
   onClose: () => void;
   sortStat: string;
   setSortStat: (stat: string) => void;
@@ -226,43 +231,12 @@ function StatColumn({
   );
 }
 
-// Comparing, a power's damage is one row, its total; hovering shows each type's and each
-// proc's part.
-function foldDamage(stats: Array<Stat>): Array<Stat> {
-  const types = stats.filter((stat) => stat.damage === "type");
-  if (types.length === 0) {
-    return stats;
-  }
-  const sum = (get: (stat: Stat) => number) => types.reduce((acc, stat) => acc + get(stat), 0);
-  const procs = types.flatMap((stat) => stat.procs ?? []);
-  const note = [
-    ...types.map((stat) => `${stat.label}: ${stat.format(stat.total)}`),
-    ...(procs.length ? ["", "With procs, on average:", procNote({ ...types[0], procs })!] : []),
-  ].join("\n");
-  const damage: Stat = {
-    ...types[0],
-    label: "Damage",
-    base: sum((stat) => stat.base),
-    enhanced: sum((stat) => stat.enhanced),
-    total: sum((stat) => stat.total),
-    damage: "total",
-    procs: undefined,
-    divider: false,
-    note,
-  };
-  const at = stats.indexOf(types[0]);
-  const rest = stats.filter((stat) => !stat.damage);
-  return rest.toSpliced(at, 0, damage);
-}
-
 const noteOf = (stat: Stat) => stat.note ?? procNote(stat);
 
 function powerNumbers(view: LaneView, power: Power): Array<Stat> {
   const { hero, totals } = view;
   return hero.archetype
-    ? foldDamage(
-        powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts),
-      )
+    ? powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts)
     : [];
 }
 
@@ -272,6 +246,7 @@ export default function SlottingCompare({
   totals,
   totalsFor,
   powers,
+  trying = false,
   onClose,
   sortStat,
   setSortStat,
@@ -287,9 +262,12 @@ export default function SlottingCompare({
   const rules = hero.rules;
   const single = powers.length === 1;
   const all = useMemo(() => hero.serialize().slots, [hero]);
-  // Every column starts as the power's slotting now: for one power, two copies to change.
+  // Every column starts as the power's slotting now. One power starts as its own card alone,
+  // unless it was opened to try another slotting.
   const start = (power: Power): Lane => ({ power, slots: powerSlots(all, power) });
-  const [lanes, setLanes] = useState<Array<Lane>>(() => powers.map(start));
+  const [lanes, setLanes] = useState<Array<Lane>>(() => (single && !trying ? [] : powers.map(start)));
+  // One power with nothing being tried: its card edits the build itself.
+  const solo = lanes.length === 0;
   const [active, setActive] = useState(0);
   // Copying each change to the other columns: the point of trying one slotting in several
   // powers, and not of comparing two slottings of one.
@@ -370,17 +348,25 @@ export default function SlottingCompare({
     setLanes((current) => [...current, start(powers[0])]);
     setActive(lanes.length);
   };
+  // Taking away the last slotting tried leaves the power's own card.
   const removeLane = (index: number) => {
     setLanes((current) => current.toSpliced(index, 1));
     setActive((current) => (current === index ? 0 : current > index ? current - 1 : current));
   };
 
+  // Using a slotting of one power puts it in the build and goes back to the power's own card;
+  // one slotting in several powers is done.
   const accept = (lane: Lane) => {
     setHero({ slots: withPowerSlots(all, lane.power, lane.slots) });
-    close();
+    if (single) {
+      setLanes([]);
+      setActive(0);
+    } else {
+      close();
+    }
   };
 
-  const activeLane = lanes[active];
+  const activeLane = lanes[active] ?? lanes[0];
   // One power: the current slotting and each tried, so a quickslot any of them has is greyed out.
   const piecesOf = (view: LaneView) =>
     view.hero.slotsFor(powers[0]).flatMap((slot) => (slot.enhancement ? [slot.enhancement] : []));
@@ -388,17 +374,30 @@ export default function SlottingCompare({
     { name: "Current", pieces: piecesOf(now) },
     ...views.map((view, index) => ({ name: letter(index), pieces: piecesOf(view) })),
   ];
-  const activeOps = opsFor(active);
-  const title = single
-    ? `What to slot in ${powers[0].display_name}`
-    : `Where to slot: ${powers.map((power) => power.display_name).join(", ")}`;
+  const buildOps = buildSlotOps(hero, powers[0], setHero);
+  const activeOps = solo ? buildOps : opsFor(active);
+  const editedHero = solo ? hero : views[active].hero;
+  const editedPower = solo ? powers[0] : activeLane.power;
+  const title = solo
+    ? `Enhancing ${powers[0].display_name}`
+    : single
+      ? `What to slot in ${powers[0].display_name}`
+      : `Where to slot: ${powers.map((power) => power.display_name).join(", ")}`;
+  const own = solo ? powerNumbers(now, powers[0]) : [];
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog className="picker compare" ref={dialog} onClose={onClose} onClick={onBackdrop} aria-label={title}>
+      {/* Quickslots for the column being edited, then the columns: what each does to the power
+          and the build. */}
       <header className="compare-header">
         <div className="compare-toolbar">
-          <h2>{single ? "Pick what to slot" : "Pick where to slot"}</h2>
+          <Suggestions
+            hero={editedHero}
+            power={editedPower}
+            apply={activeOps.replace}
+            slottings={single && !solo ? slottingsNow : undefined}
+          />
           {lanes.length > 1 && (
             <label
               className="compare-mirror"
@@ -408,12 +407,9 @@ export default function SlottingCompare({
               Copy changes to {single ? others : "every power"}
             </label>
           )}
-          {single && lanes.length < maxLanes && (
-            <button className="compare-add" title="Another copy of the slotting now, to change" onClick={addLane}>
-              + Add a slotting
-            </button>
-          )}
-          <HelpButton title="Comparing slottings" className="picker-help-button">
+          <HelpButton title="Adding enhancements" className="picker-help-button">
+            <EnhancingGuide />
+            <h3>Comparing slottings</h3>
             <CompareGuide />
           </HelpButton>
           <button className="picker-close" title="Close" onClick={close}>
@@ -421,7 +417,34 @@ export default function SlottingCompare({
           </button>
         </div>
         <div className="compare-lanes">
-          {single && (
+          {solo && (
+            <section className="lane active">
+              <div className="lane-head">
+                <span className="lane-title">
+                  <img src={`/atlas/powers/${powers[0].icon}`} width={24} height={24} alt="" />
+                  <span className="lane-name">{powers[0].display_name}</span>
+                  <span className="lane-editing">Editing</span>
+                </span>
+              </div>
+              <SlotSockets hero={hero} power={powers[0]} ops={buildOps} size={28} />
+              <DiversificationMeters levels={enhancementLevels(rules, powers[0], hero.slotsFor(powers[0]))} />
+              <StatTable
+                groups={[
+                  own.filter((stat) => stat.kind === "primary"),
+                  own.filter((stat) => stat.kind === "secondary"),
+                ]}
+              />
+              <div className="lane-actions">
+                <button
+                  title="Take everything out"
+                  onClick={() => setHero({ slots: withPowerSlots(all, powers[0], []) })}
+                >
+                  Clear
+                </button>
+              </div>
+            </section>
+          )}
+          {single && !solo && (
             <section className="lane current">
               <div className="lane-head">
                 <span className="lane-title">
@@ -454,7 +477,7 @@ export default function SlottingCompare({
                     </span>
                     <span className="lane-editing">{isActive ? "Editing" : "Edit"}</span>
                   </button>
-                  {single && lanes.length > 1 && (
+                  {single && (
                     <button
                       className="lane-remove"
                       title="Stop considering this slotting"
@@ -497,23 +520,17 @@ export default function SlottingCompare({
               </section>
             );
           })}
-        </div>
-        <div className="compare-editing">
-          <span className="compare-editing-label">
-            Editing {single ? letter(active) : activeLane.power.display_name}
-            {mirror ? `, copied to ${single ? others : "the others"} where it fits` : ""}
-          </span>
-          <Suggestions
-            hero={views[active].hero}
-            power={activeLane.power}
-            apply={activeOps.replace}
-            slottings={single ? slottingsNow : undefined}
-          />
+          {/* Where the next slotting to try goes. */}
+          {single && lanes.length < maxLanes && (
+            <button className="lane lane-add" title="Another copy of the slotting now, to change" onClick={addLane}>
+              + Consider other enhancements
+            </button>
+          )}
         </div>
       </header>
       <EnhancementCatalog
-        hero={views[active].hero}
-        power={activeLane.power}
+        hero={editedHero}
+        power={editedPower}
         ops={activeOps}
         sortStat={sortStat}
         setSortStat={setSortStat}

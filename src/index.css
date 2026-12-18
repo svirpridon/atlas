@@ -554,43 +554,6 @@ button.power-name:hover {
   font: inherit;
 }
 
-/* The power and its slots, then its enhancement levels and numbers beside them, wrapping
-   under when the window is narrow; clear of the help and close buttons. */
-.picker-header {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 24px;
-  padding: 10px 64px 8px 12px;
-  border-bottom: 1px solid #3a7be0;
-  background: linear-gradient(to bottom, #12305e, #071530);
-}
-
-.picker-main {
-  flex: 0 1 26rem;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.picker-header > .ed-meters {
-  flex: 0 1 18rem;
-  margin-top: 4px;
-}
-
-.picker-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Red Circle has no parentheses, which the game's summaries use. */
-.picker-help {
-  color: #9ab8dc;
-  font-family: sans-serif;
-}
-
 .picker-close {
   position: absolute;
   top: 6px;
@@ -2255,7 +2218,13 @@ a.settings-choice {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px 64px 4px 12px;
+  padding: 8px 80px 4px 12px;
+}
+
+/* The quickslots for the column being edited, along the top beside the help and close buttons. */
+.compare-toolbar > .suggestions {
+  flex: 1;
+  margin: 0;
 }
 
 .compare-mirror {
@@ -2271,10 +2240,12 @@ a.settings-choice {
   width: min(110rem, 96vw);
 }
 
-/* Up to five columns side by side; a narrow window wraps them into rows. */
+/* Up to five columns side by side, each its own width however many there are, so adding one
+   doesn't move the others; a narrow window wraps them into rows. */
 .compare-lanes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: 8px;
   padding: 4px 12px 8px;
   max-height: 52vh;
@@ -2290,6 +2261,28 @@ a.settings-choice {
   border: 1px solid #2a4a7a;
   border-radius: 8px;
   background: rgba(0, 12, 40, 0.6);
+}
+
+.compare-lanes > .lane {
+  flex: 0 1 24rem;
+  min-width: 19rem;
+}
+
+/* Where the next slotting to try goes: an empty column to click. */
+.lane.lane-add {
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  border: 2px dashed #3a7be0;
+  background: transparent;
+  color: #9ab8dc;
+  font-size: 1.05em;
+  cursor: pointer;
+}
+
+.lane.lane-add:hover {
+  background: rgba(22, 48, 102, 0.5);
+  color: #cfe6ff;
 }
 
 /* The slotting the power has now, beside the ones tried: shown, not edited. */
@@ -2375,12 +2368,12 @@ a.settings-choice {
   font-size: 0.8em;
 }
 
-.lane-stats {
+.lane .picker-stats {
   width: 100%;
   font-size: 0.95em;
 }
 
-.lane-stats tbody th {
+.lane .picker-stats tbody th {
   white-space: normal;
 }
 
@@ -2453,39 +2446,4 @@ a.settings-choice {
 
 .lane-actions .lane-accept:hover {
   background: #39a339;
-}
-
-.compare-editing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  padding: 0 12px 6px;
-}
-
-.compare-editing-label {
-  color: #ffd24a;
-}
-
-/* The enhancement window's way into comparing slottings, beside the sockets. */
-.picker-slot-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.picker-compare,
-.compare-add {
-  white-space: nowrap;
-  padding: 2px 8px;
-  border: 1px solid #3a7be0;
-  border-radius: 4px;
-  background: #0a1a3a;
-  color: #cfe6ff;
-  cursor: pointer;
-}
-
-.picker-compare:hover,
-.compare-add:hover {
-  background: #163066;
 }

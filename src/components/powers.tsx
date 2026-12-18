@@ -17,7 +17,7 @@ import { pasteSlots, powerSlots, withPowerSlots, withoutSlots } from "../models/
 import type { Totals } from "../models/totals.ts";
 import { powerHitChance, targetLabel } from "../models/stats.ts";
 import { Power, PowerSet, PowerType } from "../rules";
-import EnhancementPicker, { EnhancementIcon, globalBuffs } from "./enhancements.tsx";
+import { EnhancementIcon, globalBuffs } from "./enhancements.tsx";
 import { ComboPopup } from "./combo.tsx";
 import SlottingCompare from "./compare.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
@@ -659,6 +659,7 @@ export default function Powers({
             totals={totals}
             totalsFor={totalsFor}
             powers={comparing}
+            trying
             sortStat={sortStat}
             setSortStat={setSortStat}
             onClose={() => {
@@ -673,19 +674,16 @@ export default function Powers({
           </div>
         )}
         {editingPower && (
-          <EnhancementPicker
-            key={editingPower.name}
+          <SlottingCompare
+            key={editingPower.full_name}
             hero={hero}
-            totals={totals}
             setHero={setHero}
-            power={editingPower}
-            onClose={() => setEditing(null)}
+            totals={totals}
+            totalsFor={totalsFor}
+            powers={[editingPower]}
             sortStat={sortStat}
             setSortStat={setSortStat}
-            onCompare={() => {
-              setEditing(null);
-              setComparing([editingPower]);
-            }}
+            onClose={() => setEditing(null)}
           />
         )}
       </div>
