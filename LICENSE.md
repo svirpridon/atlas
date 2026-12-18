@@ -16,4 +16,8 @@ REDCIRCL.ttf from the City of Heroes fansite kit. (c) Cryptic maybe, but maybe a
 
 ## Code
 
-Atlas's code is written both by hand and with an LLM (Claude). The code here? CC BY-NC-SA.
+Atlas's code is written both by hand and with an LLM (Claude). It is licensed under the
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(CC BY-NC-SA 4.0): you may share and adapt it, with credit, not for commercial use, and under
+the same license. The full terms are in the
+[legal code](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode).

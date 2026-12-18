@@ -35,4 +35,4 @@ Atlas's code is written both by hand and with an LLM (Claude).
 
 # License
 
-See [LICENSE.md](LICENSE.md). In short: the game's graphics and data are © Cryptic Studios / NCsoft, and atlas's own code is CC BY-NC-SA.
+See [LICENSE.md](LICENSE.md). In short: the game's graphics and data are © Cryptic Studios / NCsoft, and atlas's own code is [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
