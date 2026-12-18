@@ -99,7 +99,7 @@ export function CompareGuide() {
       </li>
       <li>
         &ldquo;+ Consider other enhancements&rdquo; adds a copy of the power&apos;s slotting to change beside the
-        current one, up to three (four on a wide screen); &times; on a column takes it away.
+        current one, as many as fit the window (at least two); &times; on a column takes it away.
       </li>
       <li>
         While comparing, nothing in the build changes until you click &ldquo;Use this&rdquo; on a column. For one power,
@@ -167,9 +167,9 @@ export default function GettingStarted({ onOpen }: { onOpen: () => void }) {
       <button className="settings-choice selected getting-started-go" onClick={onOpen}>
         Choose an archetype
       </button>
+      <p className="credits">City of Heroes graphics and icons © Cryptic Studios / NCsoft.</p>
       <p className="credits">
-        City of Heroes graphics and icons © Cryptic Studios / NCsoft. Red Circle font from the City of Heroes fansite
-        kit, © Cryptic Studios or{" "}
+        Red Circle font from the City of Heroes fansite kit, © Cryptic Studios or{" "}
         <a href="https://web.archive.org/web/20070420191147/http://www.haroldsfonts.com/redcircle.html">
           Harold Lohner
         </a>

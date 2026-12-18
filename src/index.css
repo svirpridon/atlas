@@ -1374,8 +1374,17 @@ a.settings-choice {
   color: #7fb0ff;
 }
 
+/* A new build's page: the guide alone, a readable width, in the middle of the window. */
+.builder-layout:has(> .getting-started) {
+  box-sizing: border-box;
+  min-height: calc(100vh - 16px);
+  align-items: center;
+}
+
 .getting-started {
   grid-column: 1 / -1;
+  justify-self: center;
+  width: min(52rem, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2240,11 +2249,11 @@ a.settings-choice {
   width: min(110rem, 96vw);
 }
 
-/* Up to five columns side by side, each its own width however many there are, so adding one
-   doesn't move the others; a narrow window wraps them into rows. */
+/* The columns side by side, each its own width however many there are, so adding one doesn't
+   move the others; scrolling sideways when the window is too narrow for them all. The width
+   is columnsThatFit()'s in compare.tsx. */
 .compare-lanes {
   display: flex;
-  flex-wrap: wrap;
   align-items: stretch;
   gap: 8px;
   padding: 4px 12px 8px;
@@ -2264,8 +2273,7 @@ a.settings-choice {
 }
 
 .compare-lanes > .lane {
-  flex: 0 1 24rem;
-  min-width: 19rem;
+  flex: 0 0 18rem;
 }
 
 /* Where the next slotting to try goes: an empty column to click. */

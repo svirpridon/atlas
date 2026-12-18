@@ -36,12 +36,12 @@ import { statLabel } from "./labels.ts";
 // that slotting; the catalog below edits the column being edited, and can copy each change to
 // the other columns where it fits. Nothing changes in the build until a column is used.
 
-// Four columns fit the dialog; five where the window is wide enough for them at their
-// narrowest (19rem each, 8px apart, 12px either side).
-const MAX_LANES = 4;
+// How many columns fit side by side in the dialog: 18rem each (as .compare-lanes > .lane),
+// 8px apart, 12px either side, in a dialog min(110rem, 96vw) wide.
 function columnsThatFit(): number {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return window.innerWidth * 0.96 >= 5 * 19 * rem + 4 * 8 + 24 ? 5 : MAX_LANES;
+  const room = Math.min(110 * rem, window.innerWidth * 0.96) - 24;
+  return Math.max(1, Math.floor((room + 8) / (18 * rem + 8)));
 }
 
 interface Lane {
@@ -233,11 +233,27 @@ function StatColumn({
 
 const noteOf = (stat: Stat) => stat.note ?? procNote(stat);
 
+// A power's numbers in a column. Every power that does damage has a total row, even with one
+// type, so columns whose slottings add a proc's damage type still compare row for row.
 function powerNumbers(view: LaneView, power: Power): Array<Stat> {
   const { hero, totals } = view;
-  return hero.archetype
-    ? powerStats(hero.rules, hero.archetype, power, hero.slotsFor(power), globalBuffs(totals), hero.alphaBoosts)
-    : [];
+  if (!hero.archetype) {
+    return [];
+  }
+  const stats = powerStats(
+    hero.rules,
+    hero.archetype,
+    power,
+    hero.slotsFor(power),
+    globalBuffs(totals),
+    hero.alphaBoosts,
+  );
+  const types = stats.filter((stat) => stat.damage === "type");
+  if (types.length !== 1 || stats.some((stat) => stat.damage === "total")) {
+    return stats;
+  }
+  const total: Stat = { ...types[0], label: "Total damage", divider: true, damage: "total" };
+  return stats.toSpliced(stats.indexOf(types[0]) + 1, 0, total);
 }
 
 export default function SlottingCompare({
@@ -342,8 +358,9 @@ export default function SlottingCompare({
   // One power: up to four slottings of it, lettered A to D, added and removed here.
   const letter = (index: number) => String.fromCharCode(65 + index);
   const others = lanes.length === 2 ? "the other column" : "the other columns";
-  // The current slotting's panel takes one of the columns.
-  const maxLanes = single ? columns - 1 : columns;
+  // The current slotting's panel takes one of the columns; there's always room to try two,
+  // scrolling sideways when the window is too narrow for them.
+  const maxLanes = single ? Math.max(2, columns - 1) : columns;
   const addLane = () => {
     setLanes((current) => [...current, start(powers[0])]);
     setActive(lanes.length);
