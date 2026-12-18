@@ -8,14 +8,20 @@ on:
 permissions:
   contents: read
 
+# Actions are pinned to the commit of a release (the comment names it), since a tag can be moved
+# to other code; Dependabot updates the pins (.github/dependabot.yml).
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing after checkout uses git, so don't leave the job's token in .git/config
+          # for later steps (npm scripts, the build) to read.
+          persist-credentials: false
       - name: Set up tools (mise)
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - name: Install dependencies
         run: npm ci
       - name: Lint
