@@ -13,6 +13,8 @@ npm ci
 npm run dev
 ```
 
+`npm run dev:host` serves it to the local network as well, to try it on a phone. `npm run lint` fixes what it can; the pre-commit hook only checks (`npm run lint:check`, `tsc`, the tests), so a commit never differs from what was checked.
+
 ## Game data and graphics
 
 Power data and graphics come straight from the game client. They are read from a local Homecoming install with [CoH Sidekick](https://github.com/wednesdaywoe/CoH-Sidekick)'s tools: `bin-crawler` for the power data, and `pigg-wrangler` for the textures in the game's `.pigg` files. Sidekick is cloned into `./sidekick` (gitignored); none of its code is copied into atlas.

@@ -7,13 +7,14 @@
     "data:export": "bash scripts/export-game-data.sh",
     "data": "tsx src/rules/data.ts",
     "data:icons": "python3 -I scripts/extract-icons.py",
-    "dev": "vite --host --bypass-lock",
+    "dev": "vite --bypass-lock",
+    "dev:host": "vite --host --bypass-lock",
     "tsc": "tsc",
     "build": "tsc && vite build",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0 --fix",
+    "lint:check": "eslint . --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "test": "node --import tsx --test 'src/**/*.test.ts'",
-    "precommit": "npm test",
     "prepare": "husky"
   },
   "dependencies": {
