@@ -149,6 +149,7 @@ function AttackTable({ chains }: { chains: NonNullable<Chains> }) {
     setSort((prev) => ({ key, ascending: prev.key === key ? !prev.ascending : key === "name" }));
   const heading = (key: AttackColumn | "name", label: string, title: string) => (
     <th
+      key={key}
       className={`sortable ${sort.key === key ? (sort.ascending ? "ascending" : "descending") : ""}`}
       title={`${title}. Click to sort`}
       aria-sort={sort.key === key ? (sort.ascending ? "ascending" : "descending") : "none"}
