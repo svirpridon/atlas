@@ -5,7 +5,7 @@ import { ruleset } from "../data/index.ts";
 import { PrimaryPowerSet } from "../rules";
 import { iconicPowers } from "../rules/iconic.ts";
 import { SPINES_SONIC, heroFrom, powerNamed, slot, withSlots } from "../test/builds.ts";
-import { pieceLabel } from "./labels.ts";
+import { dataDate, pieceLabel } from "./labels.ts";
 import { iconicPower } from "./powersets.tsx";
 import { slotProblems, withProblems } from "./problems.ts";
 
@@ -120,5 +120,15 @@ describe("problem tooltips", () => {
     const lines = title.split("\n");
     assert.match(lines.at(-1)!, /^⚠ Rule of five/);
     assert.equal(lines.length, 1 + hero.validation.slots.get(capped)!.length + 1);
+  });
+});
+
+describe("the game data's date", () => {
+  it("reads the export's date from the revision", () => {
+    assert.equal(dataDate("homecoming-20261207"), "December 7, 2026");
+  });
+
+  it("leaves a revision without a date as it is", () => {
+    assert.equal(dataDate("homecoming"), "homecoming");
   });
 });

@@ -158,3 +158,18 @@ export function statLabel(label: string): string {
     label,
   );
 }
+
+// When the game data was exported, from the ruleset's revision: "homecoming-20261207" ->
+// "December 7, 2026" (or the revision as it is, if it has no date).
+export function dataDate(revision: string): string {
+  const [, year, month, day] = revision.match(/(\d{4})(\d{2})(\d{2})$/) ?? [];
+  if (!year) {
+    return revision;
+  }
+  return new Date(Date.UTC(+year, +month - 1, +day)).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}

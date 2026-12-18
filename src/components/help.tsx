@@ -1,5 +1,7 @@
 import { MouseEvent, ReactNode, useState } from "react";
 
+import { ruleset } from "../data";
+import { dataDate } from "./labels.ts";
 import { useModal } from "./modal.ts";
 
 // Help: the quickstart guide (on a new build's page, and from the ? beside the menu), and how
@@ -27,7 +29,10 @@ export function QuickstartGuide() {
         </ol>
       </li>
       <li>Most interactions should be obvious: they&apos;re modeled on City of Heroes.</li>
-      <li>This builder is designed for Homecoming, level 50, and incarnate powers.</li>
+      <li>
+        This builder is designed for Homecoming, level 50, and incarnate powers. Its powers and enhancements are the
+        game&apos;s as of {dataDate(ruleset.revision)}.
+      </li>
       <li>
         Adding slots to a power isn&apos;t a thing here. Just add enhancements. The builder knows that what you filled
         with enhancements is used, and what you didn&apos;t fill isn&apos;t empty slots.

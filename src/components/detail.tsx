@@ -214,11 +214,7 @@ export default function PowerDetail({
   return (
     <div className="power-detail-column" ref={column}>
       {power && (
-        <div
-          className="power-detail"
-          style={{ top: place?.top ?? 0, visibility: place ? "visible" : "hidden" }}
-          aria-live="polite"
-        >
+        <div className="power-detail" style={{ top: place?.top ?? 0, visibility: place ? "visible" : "hidden" }}>
           <div className="detail-stack above">{above.map((each, i) => neighbor(each, i + 1)).reverse()}</div>
           <div className="detail-card" ref={card} style={{ viewTransitionName: transitionName(power) }}>
             <span className="detail-pointer" style={{ top: place?.pointer ?? 0 }} />
