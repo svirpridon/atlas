@@ -3,30 +3,35 @@ import * as ohm from "ohm-js";
 import type { Power } from "./powers.ts";
 import type { Hero } from "../models";
 
+// The game's requirement expressions, with operators binding as in C: "!" tightest, then "+",
+// comparisons, "&&" and "||".
 const requires = ohm.grammar(String.raw`
   Requires {
     Exp
-      = Addition
+      = Or
 
-    Addition
-      = Addition "+" Boolean  -- plus
-      | Boolean
+    Or
+      = Or "||" And  -- or
+      | And
 
-    Boolean
-      = Boolean "&&" Negation  -- and
-      | Boolean "||" Negation  -- or
-      | Negation
-
-    Negation
-      = "!" Compare  -- boolean
+    And
+      = And "&&" Compare  -- and
       | Compare
 
     Compare
-      = Compare ">=" Primary  -- ge
-      | Compare "<=" Primary  -- le
-      | Compare ">" Primary  -- gt
-      | Compare "==" Primary  -- eq
+      = Compare ">=" Sum  -- ge
+      | Compare "<=" Sum  -- le
+      | Compare ">" Sum  -- gt
+      | Compare "==" Sum  -- eq
       | Compare "eq" string  -- streq
+      | Sum
+
+    Sum
+      = Sum "+" Unary  -- plus
+      | Unary
+
+    Unary
+      = "!" Unary  -- not
       | Primary
 
     Primary
@@ -84,19 +89,19 @@ type Check = (context: Context) => any;
 /* eslint-disable @typescript-eslint/no-unused-vars */
 const semantics = requires.createSemantics();
 semantics.addOperation<Check>("compile", {
-  Addition_plus(left, _, right) {
+  Sum_plus(left, _, right) {
     const [a, b] = [left.compile(), right.compile()];
     return (context: Context) => a(context) + b(context);
   },
-  Boolean_and(left, _, right) {
+  And_and(left, _, right) {
     const [a, b] = [left.compile(), right.compile()];
     return (context: Context) => a(context) && b(context);
   },
-  Boolean_or(left, _, right) {
+  Or_or(left, _, right) {
     const [a, b] = [left.compile(), right.compile()];
     return (context: Context) => a(context) || b(context);
   },
-  Negation_boolean(_, exp) {
+  Unary_not(_, exp) {
     const a = exp.compile();
     return (context: Context) => !a(context);
   },
