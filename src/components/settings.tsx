@@ -201,6 +201,35 @@ function Fury({ view: { fury, setFury } }: { view: View }) {
   );
 }
 
+// The build's name, saved in the link once it's typed (Enter, or leaving the field) rather
+// than at every key: each save is a step for Back to go through, and redoes the numbers.
+function NameField({ hero, setHero }: { hero: Hero; setHero: SetHero }) {
+  const [name, setName] = useState(hero.name);
+  // A name from elsewhere (Back, or a link opened over this one) replaces what's typed.
+  const [saved, setSaved] = useState(hero.name);
+  if (hero.name !== saved) {
+    setSaved(hero.name);
+    setName(hero.name);
+  }
+  const save = () => {
+    if (name !== hero.name) {
+      setHero({ name });
+    }
+  };
+  return (
+    <input
+      className="hero-name"
+      value={name}
+      onChange={(event) => setName(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => event.key === "Enter" && save()}
+      maxLength={20}
+      placeholder="Name"
+      aria-label="Name"
+    />
+  );
+}
+
 // Everything about the build that isn't its powers and slotting (name, archetype,
 // powersets), and the ways of looking at it (click buffs, foes, Fury).
 export function SettingsDialog({ hero, setHero, totals, view, onClose }: SettingsProps & { onClose: () => void }) {
@@ -226,13 +255,7 @@ export function SettingsDialog({ hero, setHero, totals, view, onClose }: Setting
         <section>
           <h3>Character</h3>
           <div className="basics">
-            <input
-              className="hero-name"
-              onChange={(e) => setHero({ name: e.target.value })}
-              maxLength={20}
-              placeholder="Name"
-              value={hero.name}
-            />
+            <NameField hero={hero} setHero={setHero} />
             <ArchetypePicker hero={hero} setHero={setHero} />
             <PowersetPicker hero={hero} setHero={setHero} />
           </div>
