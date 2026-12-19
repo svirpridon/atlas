@@ -30,3 +30,19 @@ jobs:
         run: npx tsc
       - name: Test
         run: npm test
+      # The site as it would deploy (tsc ran above), so a change that breaks the bundle fails
+      # here rather than in the deploy from main.
+      - name: Build
+        env:
+          NODE_OPTIONS: "--max_old_space_size=4096"
+        run: npx vite build
+      # A pull request's site, to try before merging (see "Trying a pull request" in the
+      # README). Kept a week; nothing is published.
+      - name: Upload the site
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 7

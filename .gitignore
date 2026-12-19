@@ -9,6 +9,7 @@ lerna-debug.log*
 
 /game_data
 /sidekick
+/site
 /Rylas CoH Icon Pack
 node_modules
 dist
